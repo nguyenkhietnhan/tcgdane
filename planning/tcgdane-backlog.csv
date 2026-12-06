@@ -1,0 +1,35 @@
+Sprint,Epic,ID,Story,Points,MoSCoW,Status,Dependencies
+S0,EP0,F-01,"Repo, CI/CD, hosting",3,Must,To Do,
+S0,EP0,F-02,Database schema v1,3,Must,To Do,F-01
+S0,EP5,F-03,Spike: price source decision (D18),2,Must,To Do,
+S0,EP0,F-04,"App shell, nav, Sentry",3,Must,To Do,F-01
+S0,EP0,F-05,"Board, DoD, backlog setup",1,Must,To Do,
+S1,EP1,A-01,"Email sign-up, verification, default Main",5,Must,Backlog,"F-02, F-04"
+S1,EP1,A-02,"Sign-in, sign-out, password reset",3,Must,Backlog,A-01
+S1,EP1,A-03,Guest browsing with sign-in prompt,2,Must,Backlog,"A-02, C-02"
+S1,EP2,C-01,Pokemon catalog import,5,Must,Backlog,"F-02, F-03"
+S1,EP2,C-02,Text search,5,Must,Backlog,C-01
+S1,EP2,C-03,Sets browsing,3,Must,Backlog,C-01
+S1,EP2,C-04,"Item detail, basic",3,Must,Backlog,C-01
+S2,EP5,P-01,Price adapter and daily ingestion,8,Must,Backlog,"F-03, C-01"
+S2,EP5,P-02,History snapshots and stale badge,3,Must,Backlog,P-01
+S2,EP5,P-03,USD to VND and currency selector,5,Must,Backlog,F-04
+S2,EP5,P-04,Item price section and chart,5,Must,Backlog,"P-02, P-03, C-04"
+S2,EP2,P-05,Price and change in search rows,3,Must,Backlog,"P-02, C-02"
+S2,EP3,H-01,Portfolio CRUD,3,Must,Backlog,A-01
+S3,EP3,H-02,Add holding,5,Must,Backlog,"H-01, P-04"
+S3,EP3,H-03,Edit and remove holding,2,Must,Backlog,H-02
+S3,EP3,H-04,"Add from search, Adding to selector",3,Should,Backlog,"H-02, P-05"
+S3,EP3,H-05,Portfolio value and gain/loss,5,Must,Backlog,"H-02, P-03"
+S3,EP3,H-06,Missing-price flag,2,Should,Backlog,H-05
+S3,EP3,H-07,Manual price override,5,Must,Backlog,H-02
+S3,EP6,D-01,Dashboard value chart,5,Must,Backlog,"H-05, P-02"
+S4,EP3,H-08,Filters,3,Should,Backlog,"H-05, H-07"
+S4,EP3,H-09,Watchlist,3,Should,Backlog,"C-04, A-02"
+S4,EP3,H-10,"Bulk copy, move, delete",5,Should,Backlog,H-05
+S4,EP3,H-11,CSV export,3,Should,Backlog,H-05
+S4,EP10,S-01,Account deletion,3,Must,Backlog,A-01
+S4,EP10,S-02,Privacy policy and terms,2,Must,Backlog,
+S4,EPQ,Q-01,E2E tests and performance pass,5,Must,Backlog,"H-10, D-01"
+S4,EPQ,Q-02,Private beta,3,Must,Backlog,"Q-01, S-01, S-02"
+Unscheduled,EP5,P-06,Graded and sealed prices,5,Should,Backlog,"P-01, F-03"
