@@ -1,0 +1,32 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Repository state
+
+Planning phase for **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. There is no application code, so there are no build, lint or test commands yet. Add them here when story F-01 (repo, CI/CD, hosting) lands.
+
+## Source of truth
+
+- `planning/tcgdane-prd.md`: requirements. The **Decisions table (D1-D18)** at the top overrides anything else in the document, including older answers in section 14. Claims are tagged `[Observed]` or `[Inferred]`; keep that distinction when editing.
+- `planning/tcgdane-sprint-plan.md`: epics, stories with acceptance criteria, sprints, Definition of Done, cut order and risks. Where its MoSCoW differs from the PRD (H-07 price override is Must), the plan is newer.
+- `planning/tcgdane-backlog.csv`: the backlog table in machine-readable form, used for Jira import. A change to a story's sprint, points, dependencies or status must be made in both this file and the sprint plan.
+
+`README.md` summarizes the product, stack and sprint dates; update it when those change in the PRD or sprint plan.
+
+## Planned architecture
+
+Not built yet. The stack is the PRD's suggestion, adopted by the sprint plan: Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price job, Sentry. Free tiers only.
+
+Constraints that shape the design:
+
+- Pokémon only at launch, but the schema stays game-agnostic: game → set → product → variant. Prices, holdings and watches attach to the **variant** (finish, language, grade), not the product.
+- Catalog and prices come from pokemontcg.io (embedded TCGplayer prices) behind a pluggable adapter, pending spike F-03 (D18). Every price point stores its `source`. Daily snapshots start on day one, because chart history is built from them.
+- Prices are stored in USD and converted to VND with a daily FX rate; VND displays rounded to the nearest 1,000. The UI is English only.
+- A holding-level manual price override is the only way to represent Vietnam local prices.
+- Row-level security isolates user data. The user profile has a `plan` field from the start, but the MVP has no billing or paywalls.
+- Out of the MVP: scanner, social features, native apps, Google/Apple sign-in.
+
+## Jira workflow
+
+`.mcp.json` configures the Atlassian MCP server. The project skills in `.claude/skills/` cover the pipeline: `plan-prd-into-jira` (PRD to plan and CSV), `import-backlog-into-jira` (plan and CSV to Jira, with a dry run and approval before any write), and `write-pr-description`.
