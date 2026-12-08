@@ -1,27 +1,3 @@
-<!--
-Sync Impact Report (remove before committing)
-
-Version change: unfilled template -> 1.0.0 (initial ratification)
-
-Principles added:
-  I. Decisions Table Is Authoritative
-  II. MVP Scope Discipline
-  III. Game-Agnostic, Variant-Centric Data Model
-  IV. Traceable, Pluggable Price Data
-  V. Correct Money and Currency
-  VI. User Data Isolation and Control
-  VII. Free Tiers and Solo-Operable Simplicity
-
-Added sections: Technology and Product Constraints; Development Workflow and Quality Gates;
-Governance
-Removed sections: none
-
-Sources: CLAUDE.md, PRD Decisions table (D1-D18). The Definition of Done, board flow and money
-test rule come from the sprint plan; account deletion comes from the PRD MVP list (section 12).
-
-Follow-up TODOs: none for placeholders. Open decision D18 (price source) is tracked in the text.
--->
-
 # TCG Dane Constitution
 
 ## Core Principles
