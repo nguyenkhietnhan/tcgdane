@@ -54,7 +54,7 @@ description: "Task list for the delivery pipeline (F-01 / SCRUM-13)"
 
 **Independent Test**: Merge a visible text change and see it on the production address within 10 minutes (quickstart step 4).
 
-- [ ] T010 [US1] Confirm the owner has a Vercel account linked to GitHub on the free Hobby plan, and note the plan terms against the intended use (research R3). Ask the owner if this cannot be checked from the terminal. **Open:** Vercel account is linked and deploys work (project under team `nkn0704`), but the Hobby plan cannot be confirmed from the terminal. Owner to confirm.
+- [X] T010 [US1] Confirm the owner has a Vercel account linked to GitHub on the free Hobby plan, and note the plan terms against the intended use (research R3). Ask the owner if this cannot be checked from the terminal. Owner confirmed the free Hobby plan on 2026-12-10.
 - [X] T011 [US1] Import the `nguyenkhietnhan/tcgdane` repository in Vercel with the Next.js preset, production branch `main`, and no environment variables yet.
 - [X] T012 [US1] Open a pull request from `tickets/SCRUM-13` to `main` with the work from Phases 1 and 2, merge it once the Vercel preview builds, and confirm the production address shows the placeholder page.
 - [X] T013 [US1] Make a visible change to the title in `src/app/page.tsx` on a new branch, merge it through a pull request, and confirm the production address shows it within 10 minutes (SC-001).
@@ -114,9 +114,9 @@ description: "Task list for the delivery pipeline (F-01 / SCRUM-13)"
 **Purpose**: Final checks across stories and project bookkeeping.
 
 - [X] T027 Run all six scenarios in `specs/001-delivery-pipeline/quickstart.md` end to end and record any deviation.
-- [ ] T028 Confirm that GitHub and Vercel are both on free plans and nothing in the pipeline is billed (SC-005, FR-011). **Open:** GitHub side is free. Vercel plan needs the owner to confirm (same as T010).
+- [X] T028 Confirm that GitHub and Vercel are both on free plans and nothing in the pipeline is billed (SC-005, FR-011). GitHub is free. The owner confirmed the Vercel free Hobby plan on 2026-12-10.
 - [X] T029 If the plan, points, sprint or status of SCRUM-13 changed during the work, update both `planning/tcgdane-sprint-plan.md` and `planning/tcgdane-backlog.csv`. No change to plan, points or sprint; status stays To Do until Done.
-- [ ] T030 Merge the final pull request once checks are green, with a description from the `write-pr-description` skill, and move SCRUM-13 to Done once the Definition of Done is met. The Sentry condition waits for F-04. **Status:** the pull requests were merged on green checks. Moving SCRUM-13 to Done waits for the owner (Vercel plan, T010) and the Sentry condition (F-04).
+- [ ] T030 Merge the final pull request once checks are green, with a description from the `write-pr-description` skill, and move SCRUM-13 to Done once the Definition of Done is met. The Sentry condition waits for F-04. **Status:** the pull requests were merged on green checks. Moving SCRUM-13 to Done waits for the Sentry condition (F-04).
 
 ---
 
