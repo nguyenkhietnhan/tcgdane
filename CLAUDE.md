@@ -32,3 +32,11 @@ Constraints that shape the design:
 ## Jira workflow
 
 `.mcp.json` configures the Atlassian MCP server. The project skills in `.claude/skills/` cover the pipeline: `plan-prd-into-jira` (PRD to plan and CSV), `import-backlog-into-jira` (plan and CSV to Jira, with a dry run and approval before any write), and `write-pr-description`.
+
+## Branches and commits
+
+- One branch per ticket, named `tickets/<KEY>` (for example `tickets/SCRUM-13`). Do all of the ticket's work on it: code, docs, task ticks, fixes. Do not create extra branches such as `-wrap-up` or `-first-release`.
+- To test that something fails (broken lint, type error, failing test or build), use a temporary local branch. Never push it, never commit its changes to the ticket branch and never open a pull request from it. Delete it as soon as the check is done (`git branch -D`), and switch back to the ticket branch.
+- If a check needs CI or a Vercel preview to fail, break it on the ticket branch, watch the result, then undo it in a follow-up commit. Do not push a temporary branch.
+- Commit messages: a short subject (`<KEY>: what changed`, about 60 characters) plus at most one or two lines of why, when it is not obvious. No long bodies.
+- Open one pull request per ticket from its branch. Merge only when checks are green.
