@@ -1,0 +1,133 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent);
+}
+
+.siteName {
+  font-weight: bold;
+}
+
+.menu {
+  display: flex;
+  flex: 1;
+}
+
+.menuButton {
+  display: none;
+}
+
+.menuPanel {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.nav {
+  display: flex;
+  gap: 1rem;
+  margin-right: auto;
+}
+
+.link {
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+}
+
+.link[aria-current="page"] {
+  border-bottom-color: currentColor;
+  font-weight: bold;
+}
+
+.search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.field,
+.button {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--foreground) 30%, transparent);
+  border-radius: 4px;
+  color: inherit;
+  background: var(--background);
+  font: inherit;
+}
+
+.button {
+  cursor: pointer;
+}
+
+.button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.hint {
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.account {
+  position: relative;
+}
+
+.accountPanel {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: max-content;
+  padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--foreground) 30%, transparent);
+  border-radius: 4px;
+  background: var(--background);
+}
+
+.accountPanel[hidden] {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* Let the button sit beside the site name and the panel take a full row. */
+  .menu {
+    display: contents;
+  }
+
+  .menuButton {
+    display: block;
+    margin-left: auto;
+  }
+
+  .menuPanel {
+    display: none;
+    flex: none;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .menuPanel[data-open="true"] {
+    display: flex;
+  }
+
+  .nav {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .accountPanel {
+    position: static;
+    width: auto;
+    margin-top: 0.25rem;
+  }
+}
