@@ -23,10 +23,10 @@ description: "Task list for the delivery pipeline (F-01 / SCRUM-13)"
 
 **Purpose**: Protect the repository from secrets, then create the app skeleton without overwriting existing files.
 
-- [ ] T001 Extend `.gitignore` with `node_modules`, `.next`, `.env*` and an exception `!.env.example`, keeping the existing `.claude/settings.local.json` line. Commit this before any env file exists (research R6).
-- [ ] T002 Scaffold a Next.js TypeScript app (App Router, `src/` directory, ESLint, no Tailwind needed) in a temporary folder outside the repository, using the scratchpad directory (research R5).
-- [ ] T003 Copy the scaffolded files into the repository root (`package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `src/app/layout.tsx`, `src/app/page.tsx`), without overwriting `README.md`, `CLAUDE.md`, `planning/`, `.claude/` or `.specify/`. Merge any scaffold `.gitignore` entries missing from T001 into `.gitignore`.
-- [ ] T004 Replace the starter content of `src/app/page.tsx` with a minimal English-only placeholder page (title "TCG Dane"), and remove unused starter assets and styles.
+- [X] T001 Extend `.gitignore` with `node_modules`, `.next`, `.env*` and an exception `!.env.example`, keeping the existing `.claude/settings.local.json` line. Commit this before any env file exists (research R6).
+- [X] T002 Scaffold a Next.js TypeScript app (App Router, `src/` directory, ESLint, no Tailwind needed) in a temporary folder outside the repository, using the scratchpad directory (research R5).
+- [X] T003 Copy the scaffolded files into the repository root (`package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `src/app/layout.tsx`, `src/app/page.tsx`), without overwriting `README.md`, `CLAUDE.md`, `planning/`, `.claude/` or `.specify/`. Merge any scaffold `.gitignore` entries missing from T001 into `.gitignore`.
+- [X] T004 Replace the starter content of `src/app/page.tsx` with a minimal English-only placeholder page (title "TCG Dane"), and remove unused starter assets and styles.
 
 **Checkpoint**: `npm ci` and `npm run dev` work, and the placeholder page loads.
 
@@ -38,11 +38,11 @@ description: "Task list for the delivery pipeline (F-01 / SCRUM-13)"
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T005 Add the `typecheck` script (`tsc --noEmit`) and confirm `dev`, `build` and `lint` scripts exist in `package.json`.
-- [ ] T006 Install Vitest as a dev dependency and add `vitest.config.ts` and a `test` script in `package.json` that runs once, not in watch mode.
-- [ ] T007 [P] Add one real smoke test in `tests/smoke.test.ts` that asserts something about project code (for example the placeholder page's exported title), not a bare `expect(true)`.
-- [ ] T008 Verify locally that `npm run build`, `npm run lint`, `npm run typecheck` and `npm test` all pass. Then confirm `npm test` exits non-zero with the smoke test temporarily removed, and with it deliberately broken, and restore it (FR-006, quickstart step 2).
-- [ ] T009 Set the Node.js version in `package.json` (`engines`, major 24) so CI and Vercel use the same major version.
+- [X] T005 Add the `typecheck` script (`tsc --noEmit`) and confirm `dev`, `build` and `lint` scripts exist in `package.json`.
+- [X] T006 Install Vitest as a dev dependency and add `vitest.config.ts` and a `test` script in `package.json` that runs once, not in watch mode.
+- [X] T007 [P] Add one real smoke test in `tests/smoke.test.ts` that asserts something about project code (for example the placeholder page's exported title), not a bare `expect(true)`.
+- [X] T008 Verify locally that `npm run build`, `npm run lint`, `npm run typecheck` and `npm test` all pass. Then confirm `npm test` exits non-zero with the smoke test temporarily removed, and with it deliberately broken, and restore it (FR-006, quickstart step 2).
+- [X] T009 Set the Node.js version in `package.json` (`engines`, major 24) so CI and Vercel use the same major version.
 
 **Checkpoint**: Foundation ready. All four commands pass locally.
 
@@ -70,7 +70,7 @@ description: "Task list for the delivery pipeline (F-01 / SCRUM-13)"
 
 **Independent Test**: Open a pull request with a deliberately failing test, see the checks fail, then fix it and see them pass (quickstart step 2).
 
-- [ ] T015 [US2] Create `.github/workflows/ci.yml` triggered on `pull_request` and on `push` to `main`, using the Node.js 24 setup, `npm ci`, then separate steps for `npm run lint`, `npm run typecheck` and `npm test` (contracts/ci-pipeline.md). Give the job a stable name for later branch rules.
+- [X] T015 [US2] Create `.github/workflows/ci.yml` triggered on `pull_request` and on `push` to `main`, using the Node.js 24 setup, `npm ci`, then separate steps for `npm run lint`, `npm run typecheck` and `npm test` (contracts/ci-pipeline.md). Give the job a stable name for later branch rules.
 - [ ] T016 [US2] Open a pull request and confirm that the workflow runs and that its three steps show separately (US2 scenario 1). Confirm that it also runs after merging to `main` (US2 scenario 2).
 - [ ] T017 [US2] On a throwaway branch, introduce in turn a lint error, a type error and a failing test, and confirm that each makes the workflow fail (SC-003). Do not merge these.
 - [ ] T018 [US2] Check whether GitHub's free plan can require this check before merging on a private repository (research R4). If it can, enable a rule on `main` that requires a pull request and the passing CI check. If it cannot, record "merge only on green checks" as the owner's rule, to be written in T024.
@@ -99,10 +99,10 @@ description: "Task list for the delivery pipeline (F-01 / SCRUM-13)"
 
 **Independent Test**: A dummy `.env.local` does not appear in `git status`, and the documented commands work from a fresh clone (quickstart steps 1, 5 and 6).
 
-- [ ] T022 [P] [US4] Create `.env.example` listing variable names only (empty for now), with a comment saying real values live in `.env.local`, in Vercel project settings, and in GitHub repository secrets. Follow the Environment variable list in data-model.md (`name`: name only, never a value).
-- [ ] T023 [US4] Create a dummy `.env.local` with a fake value and confirm it is absent from `git status`, while `.env.example` is tracked. Then delete `.env.local`. Search the git history for secret-like values and confirm there are none (SC-004).
-- [ ] T024 [P] [US4] Update `CLAUDE.md`: replace the "no build, lint or test commands yet" statement under "Repository state" with the real `dev`, `build`, `lint`, `typecheck` and `test` commands and the CI and hosting setup.
-- [ ] T025 [P] [US4] Update `README.md`: set the F-01 status to landed, list the commands, and state the "merge only on green checks" rule if T018 found it cannot be enforced.
+- [X] T022 [P] [US4] Create `.env.example` listing variable names only (empty for now), with a comment saying real values live in `.env.local`, in Vercel project settings, and in GitHub repository secrets. Follow the Environment variable list in data-model.md (`name`: name only, never a value).
+- [X] T023 [US4] Create a dummy `.env.local` with a fake value and confirm it is absent from `git status`, while `.env.example` is tracked. Then delete `.env.local`. Search the git history for secret-like values and confirm there are none (SC-004).
+- [X] T024 [P] [US4] Update `CLAUDE.md`: replace the "no build, lint or test commands yet" statement under "Repository state" with the real `dev`, `build`, `lint`, `typecheck` and `test` commands and the CI and hosting setup.
+- [X] T025 [P] [US4] Update `README.md`: set the F-01 status to landed, list the commands, and state the "merge only on green checks" rule if T018 found it cannot be enforced.
 - [ ] T026 [US4] Follow the commands in `README.md` from a fresh clone in an empty folder and confirm that the app runs and all checks pass in under 15 minutes (SC-006).
 
 **Checkpoint**: All four user stories work.

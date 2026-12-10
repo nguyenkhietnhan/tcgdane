@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository state
 
-Planning phase for **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. There is no application code, so there are no build, lint or test commands yet. Add them here when story F-01 (repo, CI/CD, hosting) lands.
+Sprint 0 of **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. The repo holds the planning documents and an empty Next.js app (TypeScript, `src/app`, tests in `tests/`) from story F-01. There are no product features yet.
+
+Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (Vitest, single run). GitHub Actions runs lint, type check and tests on every pull request and push to `main`; Vercel deploys `main` and builds a preview per pull request. Merge only when checks are green. Environment variable names go in `.env.example`; values never get committed.
 
 ## Source of truth
 

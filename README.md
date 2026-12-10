@@ -4,7 +4,28 @@ A portfolio tracker for Pokémon TCG collectors, modelled on the feature set of 
 
 ## Status
 
-Planning phase. The repo holds the product requirements, sprint plan and backlog, and no application code yet.
+Sprint 0. The repo holds the product requirements, sprint plan and backlog, plus an empty Next.js app with CI (F-01, SCRUM-13). There are no product features yet.
+
+## Development
+
+Requires Node.js 24 and npm.
+
+| Command | What it does |
+|---|---|
+| `npm ci` | Install dependencies |
+| `npm run dev` | Start the dev server at http://localhost:3000 |
+| `npm run build` | Production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript check, no output files |
+| `npm test` | Vitest, single run. Fails if no tests are found. |
+
+Copy `.env.example` to `.env.local` for local values. Real secrets are never committed.
+
+## Delivery
+
+- GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check and tests on every pull request and push to `main`.
+- Vercel (free plan) deploys `main` to production and gives each pull request a preview address.
+- Working rule: changes reach `main` through a pull request and are merged only when the checks are green.
 
 ## Product summary
 
