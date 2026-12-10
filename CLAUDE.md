@@ -41,3 +41,7 @@ Constraints that shape the design:
 - Commit messages: a short subject (`<KEY>: what changed`, about 60 characters) plus at most one or two lines of why, when it is not obvious. No long bodies.
 - Never delete an existing branch, local or on GitHub, and do not use `--delete-branch` when closing or merging a pull request. Only the owner removes branches.
 - Open one pull request per ticket from its branch. Merge only when checks are green.
+
+## Hooks
+
+`.claude/settings.json` has a PostToolUse hook on `Write|Edit` that runs `scripts/eslint-hook.mjs`. It lints the JS/TS file Claude just wrote and, on errors, blocks with the ESLint output so Claude fixes them before going on. Warnings do not block. Other file types are skipped.
