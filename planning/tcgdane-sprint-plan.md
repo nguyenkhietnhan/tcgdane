@@ -143,7 +143,7 @@ Largest estimates: P-01 (8) because of the unknown source behaviour, and C-01 / 
 |---|---|---|---|---|---|
 | S0 | EP0 | F-01 Repo, CI/CD, hosting | 3 | Done | none |
 | S0 | EP0 | F-02 Database schema v1 | 3 | To Do | F-01 |
-| S0 | EP5 | F-03 Spike: price source decision (D18) | 2 | To Do | none |
+| S0 | EP5 | F-03 Spike: price source decision (D18) | 2 | Done | none |
 | S0 | EP0 | F-04 App shell, nav, Sentry | 3 | Done | F-01 |
 | S0 | EP0 | F-05 Board, DoD, backlog setup | 1 | To Do | none |
 | S1 | EP1 | A-01 Email sign-up, verification, default Main | 5 | Backlog | F-02, F-04 |
