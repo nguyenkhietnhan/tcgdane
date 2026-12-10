@@ -5,7 +5,7 @@ description: "Task list for the delivery pipeline (F-01 / SCRUM-13)"
 
 # Tasks: Delivery Pipeline (F-01: Repo, CI/CD, Hosting)
 
-**Input**: Design documents from `/specs/001-delivery-pipeline/`
+**Input**: Design documents from `/specs/SCRUM-13-repo-ci-cd-hosting/`
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/ci-pipeline.md, quickstart.md
 
@@ -113,7 +113,7 @@ description: "Task list for the delivery pipeline (F-01 / SCRUM-13)"
 
 **Purpose**: Final checks across stories and project bookkeeping.
 
-- [X] T027 Run all six scenarios in `specs/001-delivery-pipeline/quickstart.md` end to end and record any deviation.
+- [X] T027 Run all six scenarios in `specs/SCRUM-13-repo-ci-cd-hosting/quickstart.md` end to end and record any deviation.
 - [X] T028 Confirm that GitHub and Vercel are both on free plans and nothing in the pipeline is billed (SC-005, FR-011). GitHub is free. The owner confirmed the Vercel free Hobby plan on 2026-12-10.
 - [X] T029 If the plan, points, sprint or status of SCRUM-13 changed during the work, update both `planning/tcgdane-sprint-plan.md` and `planning/tcgdane-backlog.csv`. No change to plan, points or sprint; status stays To Do until Done.
 - [ ] T030 Merge the final pull request once checks are green, with a description from the `write-pr-description` skill, and move SCRUM-13 to Done once the Definition of Done is met. The Sentry condition waits for F-04. **Status:** the pull requests were merged on green checks. Moving SCRUM-13 to Done waits for the Sentry condition (F-04).
