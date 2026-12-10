@@ -4,9 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository state
 
-Sprint 0 of **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. The repo holds the planning documents and an empty Next.js app (TypeScript, `src/app`, tests in `tests/`) from story F-01. There are no product features yet.
+Sprint 0 of **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. The repo holds the planning documents and a Next.js app with CI (F-01), a navigation shell with placeholder pages and Sentry error monitoring (F-04). There are no product features yet.
 
-Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (Vitest, single run). GitHub Actions runs lint, type check and tests on every pull request and push to `main`; Vercel deploys `main` and builds a preview per pull request. Merge only when checks are green. Environment variable names go in `.env.example`; values never get committed.
+Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (Vitest, single run). One test file: `npm test -- tests/nav.test.ts`.
+
+GitHub Actions runs lint, type check and tests (not the build) on every pull request and push to `main`; Vercel deploys `main` and builds a preview per pull request. Merge only when checks are green. Previews need a Vercel login; `scripts/check-preview.sh [PR number]` checks one from the terminal. Environment variable names go in `.env.example`; values never get committed.
 
 ## Source of truth
 
@@ -16,9 +18,23 @@ Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`,
 
 `README.md` summarizes the product, stack and sprint dates; update it when those change in the PRD or sprint plan.
 
+`.specify/memory/constitution.md` holds the rules that specs, plans and code must follow. Keep this file consistent with it.
+
+## Current code
+
+Next.js 16 (App Router), React 19, TypeScript. This Next.js version differs from older ones: read the guide in `node_modules/next/dist/docs/` before writing code (see `AGENTS.md`). For example, error boundaries receive `retry`, and `next.config.ts` turns on `cacheComponents` and `partialPrefetching`.
+
+- `src/app/`: `/` plus placeholder pages `/explore`, `/sets` and `/portfolio`, and the root `loading`, `error`, `global-error` and `not-found` files.
+- `src/components/shell/`: the top bar, with navigation, mobile menu and account menu. Search and sign-in are shown as unavailable, and USD is the only currency.
+- `src/components/states/`: shared `Loading`, `EmptyState` and `ErrorState`.
+- `src/lib/`: `nav.ts` (section list), `site.ts` (title and description), `monitoring.ts` (Sentry options).
+- Sentry is wired up in `src/instrumentation*.ts` and `src/sentry.*.config.ts`, all using `monitoringOptions()`. It sends errors only, with no personal data, and nothing without `NEXT_PUBLIC_SENTRY_DSN`. An error boundary must call `Sentry.captureException` itself.
+- Styling is CSS Modules and `src/app/globals.css`.
+- `tests/`: Vitest, no DOM environment; components are tested with `renderToStaticMarkup`. `@/` maps to `src/`.
+
 ## Planned architecture
 
-Not built yet. The stack is the PRD's suggestion, adopted by the sprint plan: Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price job, Sentry. Free tiers only.
+The stack is the PRD's suggestion, adopted by the sprint plan: Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price job, Sentry. Free tiers only. Supabase and the price job are not built yet.
 
 Constraints that shape the design:
 
@@ -31,7 +47,11 @@ Constraints that shape the design:
 
 ## Jira workflow
 
-`.mcp.json` configures the Atlassian MCP server. The project skills in `.claude/skills/` cover the pipeline: `plan-prd-into-jira` (PRD to plan and CSV), `import-backlog-into-jira` (plan and CSV to Jira, with a dry run and approval before any write), and `write-pr-description`.
+`.mcp.json` configures the Atlassian MCP server. The project skills in `.claude/skills/` cover the pipeline: `plan-prd-into-jira` (PRD to plan and CSV), `import-backlog-into-jira` (plan and CSV to Jira, with a dry run and approval before any write), `analyze-jira-ticket` (readiness report in `planning/tickets/<KEY>.md`), and `write-pr-description`.
+
+## Spec Kit
+
+Tickets are built with the `speckit-*` skills (specify, plan, tasks, implement). Each ticket's documents live in `specs/<KEY>-<short-name>/`, for example `specs/SCRUM-16-app-shell-nav-sentry/`.
 
 ## Branches and commits
 
