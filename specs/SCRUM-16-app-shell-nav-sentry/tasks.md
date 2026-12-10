@@ -124,9 +124,9 @@ fail. Layout and keyboard behaviour are checked by hand.
 
 - [X] T038 Report errors caught by the page boundary: call `Sentry.captureException` in a `useEffect` in `src/app/error.tsx` (research R6; needs US2 and US3), and use `ErrorState` in `src/app/global-error.tsx`
 - [X] T039 [P] Update `README.md` with the Sentry setup and environment variables
-- [ ] T040 Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` (scripts in `package.json`), push, and open one pull request from `tickets/SCRUM-16`; merge only when checks are green and the preview passes quickstart scenarios 2 to 4
-- [ ] T041 (owner) After merge, run quickstart scenario 6 on production, then tick T030 in `specs/SCRUM-13-repo-ci-cd-hosting/tasks.md` if this check satisfies it
-- [ ] T042 When the story is Done, update its status in both `planning/tcgdane-sprint-plan.md` and `planning/tcgdane-backlog.csv`
+- [X] T040 Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` (scripts in `package.json`), push, and open one pull request from `tickets/SCRUM-16`; merge only when checks are green and the preview passes quickstart scenarios 2 to 4
+- [X] T041 (owner) After merge, run quickstart scenario 6 on production, then tick T030 in `specs/SCRUM-13-repo-ci-cd-hosting/tasks.md` if this check satisfies it
+- [X] T042 When the story is Done, update its status in both `planning/tcgdane-sprint-plan.md` and `planning/tcgdane-backlog.csv`
 
 ---
 

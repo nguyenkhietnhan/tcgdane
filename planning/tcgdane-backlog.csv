@@ -1,8 +1,8 @@
 Sprint,Epic,ID,Story,Points,MoSCoW,Status,Dependencies
-S0,EP0,F-01,"Repo, CI/CD, hosting",3,Must,To Do,
+S0,EP0,F-01,"Repo, CI/CD, hosting",3,Must,Done,
 S0,EP0,F-02,Database schema v1,3,Must,To Do,F-01
 S0,EP5,F-03,Spike: price source decision (D18),2,Must,To Do,
-S0,EP0,F-04,"App shell, nav, Sentry",3,Must,To Do,F-01
+S0,EP0,F-04,"App shell, nav, Sentry",3,Must,Done,F-01
 S0,EP0,F-05,"Board, DoD, backlog setup",1,Must,To Do,
 S1,EP1,A-01,"Email sign-up, verification, default Main",5,Must,Backlog,"F-02, F-04"
 S1,EP1,A-02,"Sign-in, sign-out, password reset",3,Must,Backlog,A-01
