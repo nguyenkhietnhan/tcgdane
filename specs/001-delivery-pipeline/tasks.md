@@ -71,9 +71,9 @@ description: "Task list for the delivery pipeline (F-01 / SCRUM-13)"
 **Independent Test**: Open a pull request with a deliberately failing test, see the checks fail, then fix it and see them pass (quickstart step 2).
 
 - [X] T015 [US2] Create `.github/workflows/ci.yml` triggered on `pull_request` and on `push` to `main`, using the Node.js 24 setup, `npm ci`, then separate steps for `npm run lint`, `npm run typecheck` and `npm test` (contracts/ci-pipeline.md). Give the job a stable name for later branch rules.
-- [ ] T016 [US2] Open a pull request and confirm that the workflow runs and that its three steps show separately (US2 scenario 1). Confirm that it also runs after merging to `main` (US2 scenario 2).
-- [ ] T017 [US2] On a throwaway branch, introduce in turn a lint error, a type error and a failing test, and confirm that each makes the workflow fail (SC-003). Do not merge these.
-- [ ] T018 [US2] Check whether GitHub's free plan can require this check before merging on a private repository (research R4). If it can, enable a rule on `main` that requires a pull request and the passing CI check. If it cannot, record "merge only on green checks" as the owner's rule, to be written in T024.
+- [X] T016 [US2] Open a pull request and confirm that the workflow runs and that its three steps show separately (US2 scenario 1). Confirm that it also runs after merging to `main` (US2 scenario 2).
+- [X] T017 [US2] On a throwaway branch, introduce in turn a lint error, a type error and a failing test, and confirm that each makes the workflow fail (SC-003). Do not merge these.
+- [X] T018 [US2] Check whether GitHub's free plan can require this check before merging on a private repository (research R4). If it can, enable a rule on `main` that requires a pull request and the passing CI check. If it cannot, record "merge only on green checks" as the owner's rule, to be written in T024.
 
 **Checkpoint**: User Stories 1 and 2 both work. A red check is visible before merge.
 

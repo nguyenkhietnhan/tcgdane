@@ -25,7 +25,7 @@ Copy `.env.example` to `.env.local` for local values. Real secrets are never com
 
 - GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check and tests on every pull request and push to `main`.
 - Vercel (free plan) deploys `main` to production and gives each pull request a preview address.
-- Working rule: changes reach `main` through a pull request and are merged only when the checks are green.
+- Working rule: changes reach `main` through a pull request and are merged only when the checks are green. GitHub's free plan cannot enforce this on a private repository (branch protection and rulesets return a 403 asking for GitHub Pro), so it is a personal rule, not a technical block.
 
 ## Product summary
 
