@@ -9,7 +9,7 @@ The interface between the repository and its automation.
 | `dev` | Start the local dev server | n/a |
 | `build` | Production build | Non-zero on failure |
 | `lint` | ESLint over the source | Non-zero on any error |
-| `typecheck` | TypeScript check with no output files | Non-zero on any type error |
+| `typecheck` | Generate Next.js route types (`next typegen`), then TypeScript check with no output files | Non-zero on any type error |
 | `test` | Vitest, single run | Non-zero on a failing test or when no tests are found |
 
 ## GitHub Actions workflow (`.github/workflows/ci.yml`)

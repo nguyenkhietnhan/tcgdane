@@ -44,5 +44,5 @@ No `NEEDS CLARIFICATION` remained in the Technical Context. The items below reco
 
 ## R7. Quality of the check run
 
-- **Decision**: `package.json` scripts `lint`, `typecheck` (`tsc --noEmit`) and `test`. CI runs `npm ci` and then the three scripts as separate steps, so each result is visible.
+- **Decision**: `package.json` scripts `lint`, `typecheck` (`next typegen && tsc --noEmit`, because the route types are generated, not committed) and `test`. CI runs `npm ci` and then the three scripts as separate steps, so each result is visible.
 - **Rationale**: One command per check is easy to document and run locally.
