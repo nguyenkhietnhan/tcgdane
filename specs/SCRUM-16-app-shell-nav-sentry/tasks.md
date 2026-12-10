@@ -89,9 +89,9 @@ fail. Layout and keyboard behaviour are checked by hand.
 - [X] T025 [P] [US2] Add the four names from `contracts/ui-shell.md` (Environment variables), without values, to `.env.example`
 - [X] T026 [US2] Run quickstart scenario 1 with no Sentry variables set (lint, typecheck, test, build all pass), as described in `specs/SCRUM-16-app-shell-nav-sentry/quickstart.md`
 - [X] T027 [US2] (owner) Create a free Sentry Next.js project, turn on "Prevent Storing of IP Addresses", and add `NEXT_PUBLIC_SENTRY_DSN` (and optionally the three source map variables) in the Vercel project settings for Preview and Production, per `specs/SCRUM-16-app-shell-nav-sentry/quickstart.md` (Prerequisites)
-- [ ] T028 [US2] Commit temporary `src/app/sentry-test/page.tsx` (button that throws in the browser) and `src/app/api/sentry-test/route.ts` (`await connection()`, then throw), and push `tickets/SCRUM-16`
-- [ ] T029 [US2] (owner) Trigger both errors on the preview and confirm in Sentry, within 5 minutes, two issues with environment `preview` and no user, IP, cookies or headers (quickstart scenario 5 in `specs/SCRUM-16-app-shell-nav-sentry/quickstart.md`)
-- [ ] T030 [US2] Remove `src/app/sentry-test/page.tsx` and `src/app/api/sentry-test/route.ts` in a follow-up commit
+- [X] T028 [US2] Commit temporary `src/app/sentry-test/page.tsx` (button that throws in the browser) and `src/app/api/sentry-test/route.ts` (`await connection()`, then throw), and push `tickets/SCRUM-16`
+- [X] T029 [US2] (owner) Trigger both errors on the preview and confirm in Sentry, within 5 minutes, two issues with environment `preview` and no user, IP, cookies or headers (quickstart scenario 5 in `specs/SCRUM-16-app-shell-nav-sentry/quickstart.md`)
+- [X] T030 [US2] Remove `src/app/sentry-test/page.tsx` and `src/app/api/sentry-test/route.ts` in a follow-up commit
 
 **Checkpoint**: both kinds of error are proven on the preview and the test code is gone.
 
