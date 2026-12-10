@@ -54,11 +54,11 @@ description: "Task list for the delivery pipeline (F-01 / SCRUM-13)"
 
 **Independent Test**: Merge a visible text change and see it on the production address within 10 minutes (quickstart step 4).
 
-- [ ] T010 [US1] Confirm the owner has a Vercel account linked to GitHub on the free Hobby plan, and note the plan terms against the intended use (research R3). Ask the owner if this cannot be checked from the terminal.
-- [ ] T011 [US1] Import the `nguyenkhietnhan/tcgdane` repository in Vercel with the Next.js preset, production branch `main`, and no environment variables yet.
-- [ ] T012 [US1] Open a pull request from `tickets/SCRUM-13` to `main` with the work from Phases 1 and 2, merge it once the Vercel preview builds, and confirm the production address shows the placeholder page.
-- [ ] T013 [US1] Make a visible change to the title in `src/app/page.tsx` on a new branch, merge it through a pull request, and confirm the production address shows it within 10 minutes (SC-001).
-- [ ] T014 [US1] Check that a build failure keeps the previous production version online (FR-003): on a throwaway branch, break the build and confirm that Vercel reports the failure in the preview only. Do not merge it.
+- [ ] T010 [US1] Confirm the owner has a Vercel account linked to GitHub on the free Hobby plan, and note the plan terms against the intended use (research R3). Ask the owner if this cannot be checked from the terminal. **Open:** Vercel account is linked and deploys work (project under team `nkn0704`), but the Hobby plan cannot be confirmed from the terminal. Owner to confirm.
+- [X] T011 [US1] Import the `nguyenkhietnhan/tcgdane` repository in Vercel with the Next.js preset, production branch `main`, and no environment variables yet.
+- [X] T012 [US1] Open a pull request from `tickets/SCRUM-13` to `main` with the work from Phases 1 and 2, merge it once the Vercel preview builds, and confirm the production address shows the placeholder page.
+- [X] T013 [US1] Make a visible change to the title in `src/app/page.tsx` on a new branch, merge it through a pull request, and confirm the production address shows it within 10 minutes (SC-001).
+- [X] T014 [US1] Check that a build failure keeps the previous production version online (FR-003): on a throwaway branch, break the build and confirm that Vercel reports the failure in the preview only. Do not merge it.
 
 **Checkpoint**: User Story 1 works on its own. Production updates on merge.
 
@@ -85,9 +85,9 @@ description: "Task list for the delivery pipeline (F-01 / SCRUM-13)"
 
 **Independent Test**: Open a pull request with a visible change, load the preview, and confirm production is unchanged (quickstart step 3).
 
-- [ ] T019 [US3] Open a pull request with a visible text change in `src/app/page.tsx`, and confirm that a preview address appears on the pull request and loads the change (US3 scenario 1).
-- [ ] T020 [US3] Push a second change to the same pull request and confirm that the preview shows the latest version (US3 scenario 2).
-- [ ] T021 [US3] Confirm that the production address does not show the unmerged change (US3 scenario 3), then close the pull request without merging.
+- [X] T019 [US3] Open a pull request with a visible text change in `src/app/page.tsx`, and confirm that a preview address appears on the pull request and loads the change (US3 scenario 1).
+- [X] T020 [US3] Push a second change to the same pull request and confirm that the preview shows the latest version (US3 scenario 2).
+- [X] T021 [US3] Confirm that the production address does not show the unmerged change (US3 scenario 3), then close the pull request without merging. Checked on PR #4 before merge: production did not show the change. The PR was then merged for T013 instead of closed.
 
 **Checkpoint**: Previews work independently of the other stories.
 
@@ -103,7 +103,7 @@ description: "Task list for the delivery pipeline (F-01 / SCRUM-13)"
 - [X] T023 [US4] Create a dummy `.env.local` with a fake value and confirm it is absent from `git status`, while `.env.example` is tracked. Then delete `.env.local`. Search the git history for secret-like values and confirm there are none (SC-004).
 - [X] T024 [P] [US4] Update `CLAUDE.md`: replace the "no build, lint or test commands yet" statement under "Repository state" with the real `dev`, `build`, `lint`, `typecheck` and `test` commands and the CI and hosting setup.
 - [X] T025 [P] [US4] Update `README.md`: set the F-01 status to landed, list the commands, and state the "merge only on green checks" rule if T018 found it cannot be enforced.
-- [ ] T026 [US4] Follow the commands in `README.md` from a fresh clone in an empty folder and confirm that the app runs and all checks pass in under 15 minutes (SC-006).
+- [X] T026 [US4] Follow the commands in `README.md` from a fresh clone in an empty folder and confirm that the app runs and all checks pass in under 15 minutes (SC-006).
 
 **Checkpoint**: All four user stories work.
 
@@ -113,10 +113,10 @@ description: "Task list for the delivery pipeline (F-01 / SCRUM-13)"
 
 **Purpose**: Final checks across stories and project bookkeeping.
 
-- [ ] T027 Run all six scenarios in `specs/001-delivery-pipeline/quickstart.md` end to end and record any deviation.
-- [ ] T028 Confirm that GitHub and Vercel are both on free plans and nothing in the pipeline is billed (SC-005, FR-011).
-- [ ] T029 If the plan, points, sprint or status of SCRUM-13 changed during the work, update both `planning/tcgdane-sprint-plan.md` and `planning/tcgdane-backlog.csv`.
-- [ ] T030 Merge the final pull request once checks are green, with a description from the `write-pr-description` skill, and move SCRUM-13 to Done once the Definition of Done is met. The Sentry condition waits for F-04.
+- [X] T027 Run all six scenarios in `specs/001-delivery-pipeline/quickstart.md` end to end and record any deviation.
+- [ ] T028 Confirm that GitHub and Vercel are both on free plans and nothing in the pipeline is billed (SC-005, FR-011). **Open:** GitHub side is free. Vercel plan needs the owner to confirm (same as T010).
+- [X] T029 If the plan, points, sprint or status of SCRUM-13 changed during the work, update both `planning/tcgdane-sprint-plan.md` and `planning/tcgdane-backlog.csv`. No change to plan, points or sprint; status stays To Do until Done.
+- [ ] T030 Merge the final pull request once checks are green, with a description from the `write-pr-description` skill, and move SCRUM-13 to Done once the Definition of Done is met. The Sentry condition waits for F-04. **Status:** the pull requests were merged on green checks. Moving SCRUM-13 to Done waits for the owner (Vercel plan, T010) and the Sentry condition (F-04).
 
 ---
 
