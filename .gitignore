@@ -1,1 +1,29 @@
 .claude/settings.local.json
+
+# Dependencies and build output
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment files: only the example is tracked
+.env*
+!.env.example
+
+# Misc
+.DS_Store
+Thumbs.db
+*.log
+build/
+.vercel
+*.pem
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+npm-debug.log*
