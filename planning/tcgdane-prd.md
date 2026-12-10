@@ -36,7 +36,7 @@ These come from the owner's answers to the clarifying questions in v0.1. They ov
 | D15 | Prices for Vietnam | Vietnamese users see US prices converted to VND. Local Vietnamese prices are entered through the **manual price override**, which is **enough for the MVP**. No local marketplace source is planned. See 4.5 note. |
 | D16 | Sign-in | **Email only** in the MVP. Google and Apple later. |
 | D17 | Brand | Product and domain name: **TCG Dane**. |
-| D18 | Free price source | **Not chosen yet.** Decide before week 3 (section 16). |
+| D18 | Free price source | **TCGCSV** (daily TCGplayer prices) for prices, **TCGdex** for the catalog and as the price fallback. No graded prices in the MVP. Decided 2026-12-11, see `planning/decisions/D18-price-source.md`. |
 
 ---
 
@@ -619,7 +619,7 @@ Key metrics: day-1 and day-30 retention, items per user, scan match rate, paywal
 | 3 | Brand and domain name | TCG Dane |
 
 **Still open**
-1. Which free price source to start with (D18). Check current free-tier terms for pokemontcg.io and any alternative before week 3.
+1. Whether TCGplayer allows its prices to be shown publicly. No source read gives an explicit licence (D18). Settle this before any paid plan.
 2. Is the domain for TCG Dane registered? Which TLD (.com, .vn)? Not yet stated.
 
 ---
@@ -658,21 +658,23 @@ Source: screenshot of the signed-in Explore page on app.getcollectr.com (web). A
 
 "Price data provider" means the service that supplies the price of each card or sealed product. Your reading was right: you want to fetch prices automatically from external APIs.
 
-**Budget note (D12, D14):** you hold no keys and will use free tiers first. The MVP therefore starts with pokemontcg.io, which is free with a key, and its embedded TCGplayer prices. Paid providers such as PriceCharting are added later through the adapter.
+**Budget note (D12, D14):** you hold no keys and will use free tiers first. The MVP therefore takes prices from TCGCSV and the catalog from TCGdex, both free with no key (D18). pokemontcg.io, the earlier choice, is deprecated: it takes no new registrations and existing keys stop on 2027-03-01. Paid providers such as PriceCharting can be added later through the adapter.
 
-**Important:** the table below is from general knowledge and was **not verified** in this research. API access rules and terms change often. Check each provider's current terms (especially caching, display and commercial use) before building on it.
+**Important:** TCGCSV, TCGdex and pokemontcg.io were checked on 2026-12-11. The other rows are from general knowledge and were **not verified**. API access rules and terms change often. Check each provider's current terms (especially caching, display and commercial use) before building on it.
 
 | Source | What it offers | Notes to verify |
 |---|---|---|
-| Pokémon TCG API (pokemontcg.io) | Pokémon card catalog, sets, images. Includes embedded TCGplayer and Cardmarket price snapshots | Free with an API key. Good starting point for the catalog. Sealed product coverage is doubtful |
-| TCGplayer API | Market, low and mid prices for the US market | Access for new applicants has been limited in the past. Confirm whether a new key can be obtained |
-| PriceCharting API | Raw, graded and sealed prices | Paid subscription. Check license for showing prices in a public app |
+| **TCGCSV** (tcgcsv.com) | Daily mirror of TCGplayer USD prices, including sealed products. Daily archives since 2024-02-08 | **Chosen for prices.** Free, no key. One-person project. One sync a day. No graded prices |
+| **TCGdex** (tcgdex.dev) | Pokémon catalog, sets, images, with TCGplayer and Cardmarket prices | **Chosen for the catalog** and as price fallback. Free, no key. Some images missing |
+| Pokémon TCG API (pokemontcg.io) | Pokémon card catalog, sets, images, embedded prices | Deprecated. Not used |
+| TCGplayer API | Market, low and mid prices for the US market | Not granting new API access (checked 2026-12-11) |
+| PriceCharting API | Raw, graded and sealed prices | Paid. Search results say public display needs a separate commercial licence. Not used in the MVP |
 | eBay APIs | Active listings (Browse API). Sold-item data is restricted to approved partners | Terms limit how long data may be stored. An affiliate program may give referral income |
 
-**Recommended approach** [Inferred]
-1. Take the **catalog** from pokemontcg.io.
-2. Take **prices** from one provider first. Choose the one whose terms allow public display. Build ingestion as a **pluggable adapter**, with a `source` field on every price point, so a second provider can be added without a rewrite.
+**Approach** (sources decided in D18, the rest [Inferred])
+1. Take the **catalog** from TCGdex.
+2. Take **prices** from TCGCSV, matched to the catalog by TCGplayer product ID. Build ingestion as a **pluggable adapter**, with a `source` field on every price point, so a second provider can be added without a rewrite.
 3. Use eBay for **live listing links** in phase 2.
 4. Store prices in USD. Convert to VND with a daily FX rate from a free FX API.
 5. Run ingestion once a day. Keep the last known price and its date, and show a "stale" badge when a feed is late.
-6. Chart history: either import history from the provider or build it from your own daily snapshots. With own snapshots, long ranges fill in slowly after launch. Start snapshots on day one.
+6. Chart history: build it from your own daily snapshots, started on day one. TCGCSV archives can backfill it once, downloaded slowly.

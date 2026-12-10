@@ -39,7 +39,7 @@ The stack is the PRD's suggestion, adopted by the sprint plan: Next.js on Vercel
 Constraints that shape the design:
 
 - Pokémon only at launch, but the schema stays game-agnostic: game → set → product → variant. Prices, holdings and watches attach to the **variant** (finish, language, grade), not the product.
-- Catalog and prices come from pokemontcg.io (embedded TCGplayer prices) behind a pluggable adapter, pending spike F-03 (D18). Every price point stores its `source`. Daily snapshots start on day one, because chart history is built from them.
+- The catalog comes from TCGdex and prices from TCGCSV (daily TCGplayer prices), matched by TCGplayer product ID, behind a pluggable adapter (D18, `planning/decisions/D18-price-source.md`). TCGdex prices are the fallback. Call TCGCSV from a server job only, once a day, with a custom User-Agent. Every price point stores its `source`. Daily snapshots start on day one, because chart history is built from them.
 - Prices are stored in USD and converted to VND with a daily FX rate; VND displays rounded to the nearest 1,000. The UI is English only.
 - A holding-level manual price override is the only way to represent Vietnam local prices.
 - Row-level security isolates user data. The user profile has a `plan` field from the start, but the MVP has no billing or paywalls.
