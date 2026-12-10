@@ -26,6 +26,7 @@ Copy `.env.example` to `.env.local` for local values. Real secrets are never com
 - GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check and tests on every pull request and push to `main`.
 - Vercel (free plan) deploys `main` to production and gives each pull request a preview address.
 - Working rule: changes reach `main` through a pull request and are merged only when the checks are green. GitHub's free plan cannot enforce this on a private repository (branch protection and rulesets return a 403 asking for GitHub Pro), so it is a personal rule, not a technical block.
+- Previews are behind Vercel login (Deployment Protection). To check one from the terminal, create a Protection Bypass for Automation secret in Vercel (Project Settings > Deployment Protection), put it in `.env.local` as `VERCEL_AUTOMATION_BYPASS_SECRET=...` (ignored by git; a fresh clone needs its own copy), then run `scripts/check-preview.sh [PR number]`. It finds the preview link on the pull request and checks for HTTP 200 and the page title.
 
 ## Product summary
 
