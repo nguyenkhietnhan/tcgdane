@@ -1,0 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
+import { monitoringOptions } from "@/lib/monitoring";
+
+Sentry.init(monitoringOptions());

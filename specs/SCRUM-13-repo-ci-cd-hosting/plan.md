@@ -2,7 +2,7 @@
 
 **Branch**: `tickets/SCRUM-13` | **Date**: 2026-12-09 | **Spec**: [spec.md](spec.md)
 
-**Input**: Feature specification from `/specs/001-delivery-pipeline/spec.md`
+**Input**: Feature specification from `/specs/SCRUM-13-repo-ci-cd-hosting/spec.md`
 
 ## Summary
 
@@ -52,7 +52,7 @@ No violations, so Complexity Tracking is empty. Re-check after Phase 1: still pa
 ### Documentation (this feature)
 
 ```text
-specs/001-delivery-pipeline/
+specs/SCRUM-13-repo-ci-cd-hosting/
 ├── plan.md
 ├── research.md
 ├── data-model.md

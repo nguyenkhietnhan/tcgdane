@@ -4,7 +4,7 @@ A portfolio tracker for Pokémon TCG collectors, modelled on the feature set of 
 
 ## Status
 
-Sprint 0. The repo holds the product requirements, sprint plan and backlog, plus an empty Next.js app with CI (F-01, SCRUM-13). There are no product features yet.
+Sprint 0. The repo holds the product requirements, sprint plan and backlog, plus a Next.js app with CI (F-01, SCRUM-13), a navigation shell with placeholder pages and Sentry error monitoring (F-04, SCRUM-16). There are no product features yet.
 
 ## Development
 
@@ -27,6 +27,20 @@ Copy `.env.example` to `.env.local` for local values. Real secrets are never com
 - Vercel (free plan) deploys `main` to production and gives each pull request a preview address.
 - Working rule: changes reach `main` through a pull request and are merged only when the checks are green. GitHub's free plan cannot enforce this on a private repository (branch protection and rulesets return a 403 asking for GitHub Pro), so it is a personal rule, not a technical block.
 - Previews are behind Vercel login (Deployment Protection). To check one from the terminal, create a Protection Bypass for Automation secret in Vercel (Project Settings > Deployment Protection), put it in `.env.local` as `VERCEL_AUTOMATION_BYPASS_SECRET=...` (ignored by git; a fresh clone needs its own copy), then run `scripts/check-preview.sh [PR number]`. It finds the preview link on the pull request and checks for HTTP 200 and the page title.
+
+## Error monitoring
+
+Errors in the browser and on the server are sent to Sentry (free plan), labelled `production`, `preview` or `development`. No user details, cookies, headers, request bodies or query strings are sent. Without a DSN nothing is sent, and the app builds and runs normally.
+
+Setup:
+
+1. Create a Sentry project (platform Next.js) and turn on "Prevent Storing of IP Addresses" in its Security & Privacy settings.
+2. In the Vercel project settings, add the variables below for Preview and Production, then redeploy.
+
+| Variable | Needed for |
+|---|---|
+| `NEXT_PUBLIC_SENTRY_DSN` | Sending errors |
+| `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Optional: uploading source maps during the build, for readable stack traces |
 
 ## Product summary
 

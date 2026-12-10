@@ -88,9 +88,15 @@ Given that feature description, do this:
    1. If the user explicitly provided `SPECIFY_FEATURE_DIRECTORY` (e.g., via environment variable, argument, or configuration), use it as-is
    2. Otherwise, auto-generate it under `specs/`:
       - Check `.specify/init-options.json` for `feature_numbering` (preferred) or `branch_numbering` (deprecated, migration only — will be removed in a future release)
+      - If `"ticket"`: prefix is the Jira ticket ID, uppercase (e.g., `SCRUM-16`). Take it from the first of these that has one:
+        1. The user input (a key such as `SCRUM-16`, or a Jira URL)
+        2. The current git branch, when it is named `tickets/<KEY>`
+        3. Otherwise, ask the user for the ticket ID and wait. Do not fall back to a number.
       - If `"timestamp"`: prefix is `YYYYMMDD-HHMMSS` (current timestamp)
       - If `"sequential"` or absent: prefix is `NNN` (next available 3-digit number after scanning existing directories in `specs/`)
-      - Construct the directory name: `<prefix>-<short-name>` (e.g., `003-user-auth` or `20260319-143022-user-auth`)
+      - In `"ticket"` mode, build `<short-name>` from the ticket's name, not from the wording of the request: use the title in `planning/tickets/<KEY>.md` if that file exists, else the Jira summary, else the feature description. Leave out the story ID (e.g., `F-04`) and write it in lowercase kebab-case (`F-04 App shell, nav, Sentry` → `app-shell-nav-sentry`)
+      - Construct the directory name: `<prefix>-<short-name>` (e.g., `SCRUM-16-app-shell-nav-sentry`, `003-user-auth` or `20260319-143022-user-auth`)
+      - If `"ticket"` mode and a directory starting with `<KEY>-` already exists in `specs/`, reuse it and update its `spec.md` instead of creating a second one or overwriting it with the template
       - Set `SPECIFY_FEATURE_DIRECTORY` to `specs/<directory-name>`
       - If `branch_numbering` was used (and `feature_numbering` was absent), emit a one-line warning: "⚠️ `branch_numbering` in init-options.json is deprecated. Rename to `feature_numbering`."
 
@@ -105,7 +111,7 @@ Given that feature description, do this:
        "feature_directory": "<resolved feature dir>"
      }
      ```
-     Write the actual resolved directory path value (for example, `specs/003-user-auth`), not the literal string `SPECIFY_FEATURE_DIRECTORY`.
+     Write the actual resolved directory path value (for example, `specs/SCRUM-16-app-shell-nav-sentry`), not the literal string `SPECIFY_FEATURE_DIRECTORY`.
      This allows downstream commands (`/speckit-plan`, `/speckit-tasks`, etc.) to locate the feature directory without relying on git branch name conventions.
 
    **IMPORTANT**:
