@@ -38,8 +38,8 @@ Rationale: more games and a paid tier must be addable without a rewrite or a mig
 - Every price point MUST store its `source`.
 - Daily price snapshots MUST start on day one, because chart history is built from them.
 - The MVP MUST work on free sources, with no paid API key required (D14).
-- pokemontcg.io with embedded TCGplayer prices is the working source until spike F-03 settles
-  D18. Code outside the adapter MUST NOT depend on that provider.
+- TCGCSV is the price source and TCGdex the catalog source and price fallback (D18).
+  Code outside the adapter MUST NOT depend on a specific provider.
 
 ### V. Correct Money and Currency
 
@@ -96,4 +96,4 @@ Rationale: wrong price math destroys trust in a portfolio tracker.
   deviation MUST be written down in the plan with its justification.
 - `CLAUDE.md` holds runtime development guidance and MUST stay consistent with this document.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-09
+**Version**: 1.0.1 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-11

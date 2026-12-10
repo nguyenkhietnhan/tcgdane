@@ -13,7 +13,7 @@ Source: `planning/tcgdane-prd.md` v0.4. Plan date: 2026-12-07.
   - *In Testing* = automated tests pass plus a manual smoke test on the preview deploy.
 - **Definition of Done:** acceptance criteria met, CI green, deployed to preview, no new Sentry errors, analytics event added where the PRD lists one.
 - **Stack (PRD suggestion):** Next.js on Vercel, Supabase (Postgres and email auth), a scheduled job for ingestion, Sentry.
-- **Price source:** pokemontcg.io with embedded TCGplayer prices behind a pluggable adapter. Confirmed or changed by spike F-03 (D18).
+- **Price source:** TCGCSV (daily TCGplayer prices) behind a pluggable adapter, with the catalog from TCGdex and its prices as fallback. Decided by spike F-03 (D18), see `planning/decisions/D18-price-source.md`.
 
 ## 1. Epics
 | Epic | Name | PRD ref |
@@ -143,7 +143,7 @@ Largest estimates: P-01 (8) because of the unknown source behaviour, and C-01 / 
 |---|---|---|---|---|---|
 | S0 | EP0 | F-01 Repo, CI/CD, hosting | 3 | Done | none |
 | S0 | EP0 | F-02 Database schema v1 | 3 | To Do | F-01 |
-| S0 | EP5 | F-03 Spike: price source decision (D18) | 2 | To Do | none |
+| S0 | EP5 | F-03 Spike: price source decision (D18) | 2 | Done | none |
 | S0 | EP0 | F-04 App shell, nav, Sentry | 3 | Done | F-01 |
 | S0 | EP0 | F-05 Board, DoD, backlog setup | 1 | To Do | none |
 | S1 | EP1 | A-01 Email sign-up, verification, default Main | 5 | Backlog | F-02, F-04 |

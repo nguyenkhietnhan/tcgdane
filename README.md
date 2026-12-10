@@ -52,7 +52,7 @@ Setup:
 
 ## Planned stack
 
-Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price job and Sentry, all on free tiers. The planned price source is pokemontcg.io with its embedded TCGplayer prices, still to be confirmed in Sprint 0.
+Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price job and Sentry, all on free tiers. The card catalog comes from [TCGdex](https://tcgdex.dev) and prices from [TCGCSV](https://tcgcsv.com), a daily mirror of TCGplayer prices.
 
 ## Timeline
 
