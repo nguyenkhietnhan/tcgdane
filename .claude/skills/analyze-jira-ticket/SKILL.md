@@ -38,7 +38,7 @@ If Jira cannot be reached or the ticket does not exist, stop and say so. Do not 
 
 Precedence when they disagree:
 
-1. The PRD **Decisions table (D1-D18)** overrides everything else, including older answers in PRD section 14.
+1. The PRD **Decisions table (D1-D19)** overrides everything else, including older answers in PRD section 14.
 2. The sprint plan is newer than the rest of the PRD (for example, H-07 price override is Must in the plan).
 3. The CSV should mirror the sprint plan; any difference is itself a conflict.
 4. Jira shows the live status. A different status in the plan or CSV is expected progress, not a conflict. Differences in scope, acceptance criteria, points, sprint, dependencies or priority are conflicts.

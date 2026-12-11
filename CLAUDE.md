@@ -12,7 +12,7 @@ GitHub Actions runs lint, type check and tests (not the build) on every pull req
 
 ## Source of truth
 
-- `planning/tcgdane-prd.md`: requirements. The **Decisions table (D1-D18)** at the top overrides anything else in the document, including older answers in section 14. Claims are tagged `[Observed]` or `[Inferred]`; keep that distinction when editing.
+- `planning/tcgdane-prd.md`: requirements. The **Decisions table (D1-D19)** at the top overrides anything else in the document, including older answers in section 14. Claims are tagged `[Observed]` or `[Inferred]`; keep that distinction when editing.
 - `planning/tcgdane-sprint-plan.md`: epics, stories with acceptance criteria, sprints, Definition of Done, cut order and risks. Where its MoSCoW differs from the PRD (H-07 price override is Must), the plan is newer.
 - `planning/tcgdane-backlog.csv`: the backlog table in machine-readable form, used for Jira import. A change to a story's sprint, points, dependencies or status must be made in both this file and the sprint plan.
 
@@ -40,7 +40,8 @@ Constraints that shape the design:
 
 - Pokémon only at launch, but the schema stays game-agnostic: game → set → product → variant. Prices, holdings and watches attach to the **variant** (finish, language, grade), not the product.
 - The catalog comes from TCGdex and prices from TCGCSV (daily TCGplayer prices), matched by TCGplayer product ID, behind a pluggable adapter (D18, `planning/decisions/D18-price-source.md`). TCGdex prices are the fallback. Call TCGCSV from a server job only, once a day, with a custom User-Agent. Every price point stores its `source`. Daily snapshots start on day one, because chart history is built from them.
-- Prices are stored in USD and converted to VND with a daily FX rate; VND displays rounded to the nearest 1,000. The UI is English only.
+- Market prices are stored in USD and converted to VND with a daily FX rate; VND displays rounded to the nearest 1,000. The UI is English only.
+- User-entered amounts (cost per unit, price override) are stored in both USD and VND with the entered currency, converted at the purchase date's rate (override: the day it is set) and not re-converted when rates change. Holdings merge only when variant, condition, purchase date and cost all match (D19).
 - A holding-level manual price override is the only way to represent Vietnam local prices.
 - Row-level security isolates user data. The user profile has a `plan` field from the start, but the MVP has no billing or paywalls.
 - Out of the MVP: scanner, social features, native apps, Google/Apple sign-in.

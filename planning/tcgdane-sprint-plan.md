@@ -75,6 +75,7 @@ Source: `planning/tcgdane-prd.md` v0.4. Plan date: 2026-12-07.
   - A "stale" badge shows if the price is older than 48 hours. Items without a price show "insufficient data".
 - **P-03 USD to VND conversion and currency selector (5).** As a Vietnam user, I want prices in VND.
   - A daily FX rate is stored. The selector switches USD and VND and the choice is saved on the profile.
+  - Past daily rates are available, so a user-entered amount can be converted at its purchase date.
   - VND is rounded to the nearest 1,000. A note states prices are US market values converted.
 - **P-04 Item price section and chart (5).** As a user, I want price and history on the card page.
   - Shows market price per variant and a chart with ranges 1D, 7D, 1M, 3M, 6M. A range with too little history shows "not enough history".
@@ -87,7 +88,8 @@ Source: `planning/tcgdane-prd.md` v0.4. Plan date: 2026-12-07.
 - **H-01 Portfolio CRUD (3).** As a user, I want several portfolios.
   - Create, rename and delete. Deleting a non-empty portfolio asks for confirmation. "Main" cannot be deleted. No limit on portfolios.
 - **H-02 Add holding (5).** As a user, I want to record what I own.
-  - Choose portfolio, variant, condition, quantity and optional cost per unit. The same variant and condition merges quantity.
+  - Choose portfolio, variant, condition, quantity and optional cost per unit. Quantity merges only when variant, condition, purchase date and cost (amount and currency) all match; otherwise a separate holding is created.
+  - Purchase date can be chosen and defaults to today. The cost is converted at that date's FX rate and saved in both USD and VND.
   - Portfolio total updates immediately.
 - **H-03 Edit and remove holding (2).** Quantity, condition and cost can be edited. Removal asks no more than one confirmation. Totals update.
 - **H-04 Add from search with "Adding to" selector (3).** A portfolio selector sits on the Explore page. The + button on a row adds to it. The row shows "Qty: n" owned.

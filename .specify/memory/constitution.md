@@ -4,7 +4,7 @@
 
 ### I. Decisions Table Is Authoritative
 
-- The Decisions table (D1-D18) in `planning/tcgdane-prd.md` MUST override anything else in the
+- The Decisions table (D1-D19) in `planning/tcgdane-prd.md` MUST override anything else in the
   PRD, including older answers in section 14.
 - Where the sprint plan's MoSCoW differs from the PRD, the sprint plan MUST be followed.
 - Specs and plans MUST NOT contradict a decision. A change of decision MUST be recorded in the
@@ -43,7 +43,11 @@ Rationale: more games and a paid tier must be addable without a rewrite or a mig
 
 ### V. Correct Money and Currency
 
-- Prices MUST be stored in USD and converted to VND with a daily FX rate (D1).
+- Market prices MUST be stored in USD and converted to VND with a daily FX rate (D1).
+- An amount a user enters (cost per unit, price override) MUST be stored in both USD and VND,
+  together with the currency it was entered in. It MUST be converted at the FX rate of the
+  purchase date, or for a price override, of the day it is set. Later rate changes MUST NOT
+  alter the stored amounts (D19).
 - VND MUST be displayed rounded to the nearest 1,000.
 - Vietnam local prices MUST be represented only by the holding-level manual price override
   (D15). The MVP MUST NOT add a local marketplace source.
@@ -96,4 +100,4 @@ Rationale: wrong price math destroys trust in a portfolio tracker.
   deviation MUST be written down in the plan with its justification.
 - `CLAUDE.md` holds runtime development guidance and MUST stay consistent with this document.
 
-**Version**: 1.0.1 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-11
+**Version**: 1.1.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-11
