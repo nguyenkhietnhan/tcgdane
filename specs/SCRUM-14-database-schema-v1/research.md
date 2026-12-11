@@ -51,5 +51,5 @@ Checked on 2026-12-11.
 
 - **Decision**: One free project for preview and production, split before beta (spec clarification). Migrations are applied by hand with `supabase link` and `supabase db push`.
 - **Rationale**: Changes are rare and one person operates it. Automatic deployment can come with the split.
-- **Not verified**: The exact `link` and `push` steps were not in the pages read; check them against the CLI's help when doing this.
+- **Verified** (CLI 3.6.0, when applying): `db push` targets the local database unless `--remote` is passed.
 - **Note**: Free projects pause after one week without activity, and have no automatic backups.

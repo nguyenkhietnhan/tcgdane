@@ -31,7 +31,7 @@ Supabase Postgres. Tables and access rules are SQL migrations in `supabase/migra
 | `npx supabase test db` | Run the database tests |
 | `npx supabase db reset` | Rebuild from empty after changing a migration |
 
-To apply new migrations to the hosted project: `npx supabase login`, `npx supabase link --project-ref <project ref>`, then `npx supabase db push`.
+To apply new migrations to the hosted project: `npx supabase login`, `npx supabase link --project-ref <project ref>`, then `npx supabase db push --remote --dry-run` to preview and `npx supabase db push --remote` to apply. Without `--remote`, the command targets the local database.
 
 ## Delivery
 

@@ -41,7 +41,8 @@ Follow the temporary-branch rule in `CLAUDE.md`. With Docker: on a temporary loc
 ```bash
 npx supabase login
 npx supabase link --project-ref <project ref>
-npx supabase db push
+npx supabase db push --remote --dry-run    # preview
+npx supabase db push --remote              # without --remote it targets the local database
 ```
 
 **Expected**: both migrations are listed as applied; the dashboard's Security Advisor reports no table without row-level security; reading `game` with the public key returns Pokémon, and reading `portfolio` with it is refused.

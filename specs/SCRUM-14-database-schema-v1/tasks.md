@@ -126,10 +126,10 @@ Holdings created in these tests use an ungraded card with condition `NM`, so the
 
 - [X] T025 [P] Add the names `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` to `.env.example`, with comments and no values; mark the last one server-only
 - [X] T026 [P] Document the database in `CLAUDE.md` (commands, `supabase/` layout, new `database` CI job, applied migrations are never edited) and update `README.md` setup
-- [ ] T027 The owner creates a free Supabase project and signs in; then apply the migrations with the commands in quickstart.md §4, checking them against `npx supabase <command> --help` first (research.md §8)
-- [ ] T028 Check the hosted project against the expected results in quickstart.md §4
+- [X] T027 The owner creates a free Supabase project and signs in; then apply the migrations with the commands in quickstart.md §4, checking them against `npx supabase <command> --help` first (research.md §8)
+- [X] T028 Check the hosted project against the expected results in quickstart.md §4
 - [X] T029 Run `npm run lint`, `npm run typecheck` and `npm test`, and confirm both CI jobs and the Vercel preview pass on the pull request
-- [ ] T030 Update the F-02 status in both `planning/tcgdane-sprint-plan.md` and `planning/tcgdane-backlog.csv`
+- [X] T030 Update the F-02 status in both `planning/tcgdane-sprint-plan.md` and `planning/tcgdane-backlog.csv`
 
 ---
 
