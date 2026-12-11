@@ -1,17 +1,17 @@
 ---
 name: run-ticket
-description: Run one Jira ticket automatically from analysis to a merged pull request - analyze, gate, specify, clarify, plan, tasks, implement, open the PR, code review, fix, merge, and move the ticket to In Testing.
+description: Run one Jira ticket automatically from analysis to an approved, unmerged pull request - analyze, gate, specify, clarify, plan, tasks, implement, open the PR, code review, fix, and move the ticket to In Testing. The merge happens after QA, not in this skill.
 argument-hint: "<ticket key, e.g. SCRUM-18>"
 disable-model-invocation: true
 ---
 
 # Run a ticket
 
-Take one ticket from analysis to **In Testing** without waiting for the user. QA comes after and is not part of this skill.
+Take one ticket from analysis to **In Testing** without waiting for the user. The pull request is **not merged** here: it is merged only after QA finishes testing. QA and the merge come after and are not part of this skill (a separate QA workflow will handle them).
 
 ```
 analyze → gate → [In Progress] → specify → clarify → plan → tasks → implement
-        → pull request → [Code Review] → review ─ good ──→ merge → [In Testing]
+        → pull request → [Code Review] → review ─ good ──→ [In Testing] → stop (PR stays open)
                                             └─ needs fixes → [In Progress] → implement → review again
 ```
 
@@ -28,7 +28,7 @@ If no ticket key is given, ask for one. One ticket per run.
 - **Keep going.** The user is not watching. When a step ends with a question or "suggested next command", handle it as described here and start the next step. A finished sub-skill is not the end of the run.
 - **Invoke each step with the Skill tool** and follow it, except where this file says otherwise. Where they differ, this file wins.
 - **Each retry loop runs at most 3 times.** Then stop (see "Stopping"). Never get past a loop by weakening it: no ticking unfinished tasks, deleting or skipping tests, or dropping a requirement.
-- **Never** force-push, delete a branch, use `--delete-branch`, apply anything to the hosted database or production settings, spend money, or put a secret in a file, commit or comment (the repository is public).
+- **Never** merge the pull request, force-push, delete a branch, use `--delete-branch`, apply anything to the hosted database or production settings, spend money, or put a secret in a file, commit or comment (the repository is public).
 - `CLAUDE.md` rules for branches and commits apply throughout.
 
 ## State and resuming
@@ -95,7 +95,7 @@ Then check the result yourself:
 
 While there are unfinished tasks or failing checks, add 1 to `implement_retries` and invoke `speckit-implement` again, telling it what is left.
 
-**Manual tasks** (need the hosted database, a dashboard, an account or a physical device) are not retried and stay unticked. List them for the PR. If merging without one would break production, such as code that needs a migration that is not applied yet, stop before step 7's merge.
+**Manual tasks** (need the hosted database, a dashboard, an account or a physical device) are not retried and stay unticked. List them for the PR. If merging without one would break production, such as code that needs a migration that is not applied yet, stop before moving the ticket to In Testing in step 7, and say so in the PR and on the ticket.
 
 ## 6. Pull request
 
@@ -112,7 +112,7 @@ While there are unfinished tasks or failing checks, add 1 to `implement_retries`
 1. Wait for CI: `gh pr checks <number> --watch`. If no checks have appeared yet, wait and try again; no checks is not the same as passing.
 2. Note the head commit: `gh pr view <number> --json headRefOid`.
 3. Start a fresh `general-purpose` agent to run `speckit-review` for the ticket, so the code is not judged by whoever wrote it. Ask it to return the verdict and, for each blocker, the file path, line number, problem and suggested fix.
-4. `speckit-review` is read-only and waits for the user afterwards. That applies to the agent; you do the commenting, fixing and merging below.
+4. `speckit-review` is read-only and waits for the user afterwards. That applies to the agent; you do the commenting and fixing below. Nothing in this skill merges the pull request.
 
 Decide:
 
@@ -122,11 +122,11 @@ Decide:
 
 ### If good
 
-1. Comment on the PR (`gh pr comment`): `Looks good to me.` plus what was checked and any non-blocking findings.
-2. Merge exactly the commit that was reviewed: `gh pr merge <number> --merge --match-head-commit <sha>`. If GitHub refuses because the head changed or there is a conflict, go back to step 6.
-3. Confirm with `gh pr view <number> --json state` that it is merged.
-4. Comment on the ticket: `Code review passed. Looks good to me. Merged: <PR URL>`, plus manual steps still to do, which the tester needs to know.
-5. Move the ticket to **In Testing**.
+1. Comment on the PR (`gh pr comment`): `Looks good to me.` plus what was checked, the reviewed commit SHA and any non-blocking findings.
+2. **Do not merge.** Leave the PR open. The merge is done after QA finishes testing.
+3. Comment on the ticket: `Code review passed. Looks good to me. Pull request (not merged, waiting for QA): <PR URL>, reviewed commit <sha>`, plus manual steps still to do, which the tester needs to know.
+4. Move the ticket to **In Testing**.
+5. Save the state file with `step` set to `in-testing`, then **stop the run** and give the final report. If a later run finds the ticket In Testing with an open PR, it does nothing.
 
 ### If it needs fixing
 
@@ -160,4 +160,4 @@ Stop only when this file says to, or when something fails that you cannot fix (a
 
 ## Final report
 
-A few lines: ticket status, PR link, retries used in each loop, decisions made on the user's behalf (from section 9 and the spec's Clarifications), and manual steps left.
+A few lines: ticket status, PR link (open, not merged, waiting for QA), retries used in each loop, decisions made on the user's behalf (from section 9 and the spec's Clarifications), and manual steps left.
