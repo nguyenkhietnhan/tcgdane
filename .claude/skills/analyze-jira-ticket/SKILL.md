@@ -118,7 +118,7 @@ Ready or not, and why.
 
 Keep all eight headings so reports can be compared. Keep the length in proportion to the ticket.
 
-**If the file already exists,** read it first, re-analyze from fresh sources, then update it. Under "Changes since last analysis", give the previous date and verdict and what differs: ticket edits, new comments, dependency status, conflicts or questions resolved or added. Write "No changes" if nothing differs. Keep any notes or answers the user added to the file, and use those answers in the analysis.
+**If the file already exists,** read it first, re-analyze from fresh sources, then update it. Under "Changes since last analysis", give the previous date and verdict and what differs: ticket edits, new comments, dependency status, conflicts or questions resolved or added. Write "No changes" if nothing differs. Keep any notes or answers the user added to the file, and use those answers in the analysis. Keep section 9 "Auto review" (written by `review-ticket-analysis`) unchanged at the end: fix the defects it lists and use its owner answers.
 
 ## 6. Reply in chat
 
