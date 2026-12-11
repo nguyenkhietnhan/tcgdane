@@ -66,7 +66,8 @@ supabase/                       # new
 ├── config.toml
 ├── migrations/
 │   ├── <timestamp>_catalog_and_prices.sql    # 6 tables, access rules, Pokémon row
-│   └── <timestamp>_collector_data.sql        # 4 tables, access rules, condition trigger
+│   ├── <timestamp>_collector_data.sql        # 4 tables, access rules, condition trigger
+│   └── <timestamp>_reject_nan_and_narrow_condition_check.sql  # added after review
 └── tests/database/
     ├── catalog.test.sql
     ├── access_coverage.test.sql

@@ -80,7 +80,7 @@ The price of a variant from `effective_date` until the next row for the same sou
 | variant_id | bigint | → variant, deleted with it |
 | source | text | required, not blank |
 | effective_date | date | required |
-| market_price_usd | numeric(12,2) | required, ≥ 0 |
+| market_price_usd | numeric(12,2) | required, ≥ 0, not `NaN` |
 
 Primary key: (variant_id, source, effective_date). No other columns, to keep rows small.
 
@@ -135,7 +135,8 @@ This feature does not create profiles automatically (A-01).
 
 Rules:
 - The three cost columns are all set or all empty; the same for the three override columns.
-- Ungraded card: `condition` required. Sealed product or graded variant: `condition` empty. Enforced by a trigger.
+- No amount may be `NaN`, which Postgres would otherwise accept as ≥ 0.
+- Ungraded card: `condition` required. Sealed product or graded variant: `condition` empty. Enforced by a trigger when a holding is added or its variant or condition is set, so a later catalog correction does not block other edits.
 - No unique rule on (portfolio_id, variant_id): merging is the app's job (D19).
 - The database rounds amounts to the column's decimals, so the app rounds before saving.
 - "Today" is the database's date (UTC), which is a day behind Vietnam before 07:00. The app should send the collector's date (H-02).

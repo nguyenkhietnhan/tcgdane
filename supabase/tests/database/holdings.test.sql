@@ -90,6 +90,13 @@ select throws_ok(
   format('a negative %s is refused', col)
 )
 from unnest(array['cost_usd', 'cost_vnd', 'override_usd', 'override_vnd']) as col;
+-- NaN counts as greater than zero in Postgres, so it needs its own rule.
+select throws_ok(
+  format('update public.holding set %I = %L where id = %L', col, 'NaN', '20000000-0000-0000-0000-000000000001'),
+  '23514', null,
+  format('a %s that is not a number is refused', col)
+)
+from unnest(array['cost_usd', 'cost_vnd', 'override_usd', 'override_vnd']) as col;
 select throws_ok(
   format('update public.holding set %I = %L where id = %L', col, 'EUR', '20000000-0000-0000-0000-000000000001'),
   '23514', null,
@@ -191,6 +198,30 @@ select throws_ok(
   $$update public.holding set variant_id = public.test_variant('card') where id = '20000000-0000-0000-0000-000000000002'$$,
   '23514', null,
   'a holding without a condition cannot be switched to an ungraded card'
+);
+
+-- A catalog correction turns the card into a sealed product. Holdings made
+-- before it keep their condition and can still be edited.
+reset role;
+update public.product set type = 'sealed' where key = 'card';
+set local role authenticated;
+
+select lives_ok(
+  $$update public.holding set quantity = 2 where id = '20000000-0000-0000-0000-000000000001'$$,
+  'after a catalog correction the quantity can still be changed'
+);
+select lives_ok(
+  $$update public.holding set cost_usd = 1, cost_vnd = 25000, cost_currency = 'USD' where id = '20000000-0000-0000-0000-000000000001'$$,
+  'so can the cost'
+);
+select throws_ok(
+  $$update public.holding set condition = 'LP' where id = '20000000-0000-0000-0000-000000000001'$$,
+  '23514', null,
+  'a new condition is still checked against the corrected catalog'
+);
+select lives_ok(
+  $$update public.holding set condition = null where id = '20000000-0000-0000-0000-000000000001'$$,
+  'the outdated condition can be removed'
 );
 
 select * from finish();

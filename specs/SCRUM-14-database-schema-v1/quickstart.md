@@ -25,7 +25,7 @@ npx supabase db reset    # rebuild from empty after changing a migration
 | Test area | Proves | Spec |
 |---|---|---|
 | Catalog | Two finishes sharing a marketplace ID are accepted; optional fields may be empty; repeating a load adds no rows; a price without a source is refused; the Pokémon game exists | Story 2, SC-004 |
-| Access coverage | Every `public` table has row-level security on and at least one policy; `anon` has no privilege on collector tables; neither `anon` nor `authenticated` can write catalog tables | SC-002 |
+| Access coverage | Every `public` table has row-level security on and at least one policy; `anon` has no privilege on collector tables; neither `anon` nor `authenticated` can write catalog tables; `authenticated` reaches private views only with `security_invoker`; every policy on a private table uses `auth.uid()` | SC-002 |
 | Isolation | Every row of the "What callers can expect" table in the [access contract](./contracts/data-access.md), with two collectors and a visitor | Story 1, SC-001 |
 | Holdings | Incomplete cost or override refused; amounts come back exactly, including large dong values; condition rule for ungraded, sealed and graded; zero quantity refused; same variant twice accepted; duplicate watch refused | Story 3 |
 | Deletion | Deleting a user leaves none of their rows and keeps the other user's; deleting a portfolio removes its holdings; deleting a held variant is refused | SC-005, FR-019 |
@@ -45,6 +45,6 @@ npx supabase db push --remote --dry-run    # preview
 npx supabase db push --remote              # without --remote it targets the local database
 ```
 
-**Expected**: both migrations are listed as applied; the dashboard's Security Advisor reports no table without row-level security; reading `game` with the public key returns Pokémon, and reading `portfolio` with it is refused.
+**Expected**: all migrations are listed as applied; the dashboard's Security Advisor reports no table without row-level security; reading `game` with the public key returns Pokémon, and reading `portfolio` with it is refused.
 
 Passwords and tokens are typed in or set as environment variables, never committed.

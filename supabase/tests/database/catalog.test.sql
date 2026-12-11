@@ -1,7 +1,7 @@
 -- Catalog and prices: spec.md User Story 2.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(73);
+select plan(74);
 
 -- One load, as a server job would run it: insert, or update on conflict, on the
 -- keys in contracts/data-access.md "Re-running imports".
@@ -152,6 +152,11 @@ select throws_ok(
   $$insert into public.price_point values (public.test_variant('ts1-1', 'Normal'), 'tcgcsv', '2026-04-01', -0.01)$$,
   '23514', null,
   'a negative price is refused'
+);
+select throws_ok(
+  $$insert into public.price_point values (public.test_variant('ts1-1', 'Normal'), 'tcgcsv', '2026-04-01', 'NaN')$$,
+  '23514', null,
+  'a price that is not a number is refused'
 );
 
 -- Scenario 6 and price on a past date.
