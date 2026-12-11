@@ -83,3 +83,4 @@ One person, full time.
 - [Product requirements document](planning/tcgdane-prd.md)
 - [Sprint plan](planning/tcgdane-sprint-plan.md)
 - [Backlog (CSV)](planning/tcgdane-backlog.csv)
+- [Definition of Done](planning/definition-of-done.md)
