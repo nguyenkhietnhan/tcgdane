@@ -28,7 +28,7 @@
 
 - [X] T003 Create `supabase/tests/database/smoke.test.sql` with one assertion that always passes
 - [X] T004 Add a `database` job to `.github/workflows/ci.yml` beside `checks`: checkout, Node 24 with npm cache, `npm ci`, `npx supabase db start`, `npx supabase test db`; no secrets
-- [ ] T005 With the owner's approval, push `tickets/SCRUM-14`, open its pull request as a draft, and confirm that both the `checks` and `database` jobs pass
+- [X] T005 With the owner's approval, push `tickets/SCRUM-14`, open its pull request as a draft, and confirm that both the `checks` and `database` jobs pass
 
 **Checkpoint**: A database test runs in CI.
 
@@ -128,7 +128,7 @@ Holdings created in these tests use an ungraded card with condition `NM`, so the
 - [X] T026 [P] Document the database in `CLAUDE.md` (commands, `supabase/` layout, new `database` CI job, applied migrations are never edited) and update `README.md` setup
 - [ ] T027 The owner creates a free Supabase project and signs in; then apply the migrations with the commands in quickstart.md §4, checking them against `npx supabase <command> --help` first (research.md §8)
 - [ ] T028 Check the hosted project against the expected results in quickstart.md §4
-- [ ] T029 Run `npm run lint`, `npm run typecheck` and `npm test`, and confirm both CI jobs and the Vercel preview pass on the pull request
+- [X] T029 Run `npm run lint`, `npm run typecheck` and `npm test`, and confirm both CI jobs and the Vercel preview pass on the pull request
 - [ ] T030 Update the F-02 status in both `planning/tcgdane-sprint-plan.md` and `planning/tcgdane-backlog.csv`
 
 ---
