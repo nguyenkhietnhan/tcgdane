@@ -16,7 +16,8 @@ GitHub Actions runs lint, type check and tests (not the build), plus a `database
 
 - `planning/tcgdane-prd.md`: requirements. The **Decisions table (D1-D19)** at the top overrides anything else in the document, including older answers in section 14. Claims are tagged `[Observed]` or `[Inferred]`; keep that distinction when editing.
 - `planning/tcgdane-sprint-plan.md`: epics, stories with acceptance criteria, sprints, Definition of Done, cut order and risks. Where its MoSCoW differs from the PRD (H-07 price override is Must), the plan is newer.
-- `planning/tcgdane-backlog.csv`: the backlog table in machine-readable form, used for Jira import. A change to a story's sprint, points, dependencies or status must be made in both this file and the sprint plan.
+- `planning/tcgdane-backlog.csv`: the backlog table in machine-readable form, used for Jira import. A change to a story's sprint, points, dependencies or status must be made in both this file and the sprint plan. `tests/backlog-sync.test.ts` checks that they agree.
+- `planning/definition-of-done.md`: what Done means, the six board columns, and how each item is checked. The constitution wins if they differ.
 
 `README.md` summarizes the product, stack and sprint dates; update it when those change in the PRD or sprint plan.
 
