@@ -89,7 +89,7 @@ Source: `planning/tcgdane-prd.md` v0.4. Plan date: 2026-12-07.
   - Create, rename and delete. Deleting a non-empty portfolio asks for confirmation. "Main" cannot be deleted. No limit on portfolios.
 - **H-02 Add holding (5).** As a user, I want to record what I own.
   - Choose portfolio, variant, condition, quantity and optional cost per unit. Quantity merges only when variant, condition, purchase date and cost (amount and currency) all match; otherwise a separate holding is created.
-  - Purchase date can be chosen and defaults to today. The cost is converted at that date's FX rate and saved in both USD and VND.
+  - Purchase date can be chosen and defaults to today. The cost is converted at that date's FX rate (if that date has none, the nearest earlier date's, or failing that the nearest later one) and saved in both USD and VND.
   - Portfolio total updates immediately.
 - **H-03 Edit and remove holding (2).** Quantity, condition and cost can be edited. Removal asks no more than one confirmation. Totals update.
 - **H-04 Add from search with "Adding to" selector (3).** A portfolio selector sits on the Explore page. The + button on a row adds to it. The row shows "Qty: n" owned.

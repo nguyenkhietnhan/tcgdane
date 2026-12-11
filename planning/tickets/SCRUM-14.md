@@ -91,7 +91,7 @@ Supabase CLI with SQL migrations in `supabase/migrations/`. No app code or Supab
 
 1. **Set up Supabase.** Create the free project, add the CLI as a dev dependency, run `supabase init`, add variable names to `.env.example`. *Check:* the CLI links to the project.
 2. **Catalog and price migration:** game, card_set, product (type card or sealed), variant, price_point. Include M1-M4 and seed the Pokémon game row. *Check:* applies to an empty database; a duplicate price point is rejected.
-3. **User data migration:** profile, portfolio, holding, watch, with cascading deletes. Holding has a purchase date (default today), cost and override price each in USD and VND with the entered currency, and no unique rule on (portfolio, variant). The converted amount may be empty (proposal, see question 1). *Check:* deleting a test user leaves no rows behind; two rows of the same variant with different purchase dates are accepted.
+3. **User data migration:** profile, portfolio, holding, watch, with cascading deletes. Holding has a purchase date (default today), cost and override price each in USD and VND with the entered currency, and no unique rule on (portfolio, variant). When a cost or override is set, both amounts and the entered currency are required. *Check:* deleting a test user leaves no rows behind; two rows of the same variant with different purchase dates are accepted.
 4. **Security rules** for every table, including protection of `plan` and the check that a holding's portfolio belongs to the user. *Check:* Supabase's security advisor reports no table without RLS.
 5. **Database tests** (`supabase test db`) for two users and a signed-out visitor, run in a new CI job, where Docker is available. *Check:* the job fails if a policy is removed.
 6. **Apply to the hosted project and document:** commands in `CLAUDE.md`/README, status in the sprint plan and CSV.
@@ -104,9 +104,9 @@ Supabase CLI with SQL migrations in `supabase/migrations/`. No app code or Supab
    - The holding has a purchase date, defaulting to today. The entered amount is converted at that date's FX rate, in either direction (VND to USD or USD to VND), and both amounts are saved. Later rate changes do not alter them.
    - Editing the amount or the purchase date converts again.
    - A portfolio can hold several rows of the same variant when purchase date, cost or condition differs, so the holding table has no unique rule on (portfolio, variant). H-02 merges quantity only when all of them match.
-   - Proposed details: if a date has no rate, use the latest earlier one; the override price uses the rate of the day it is set.
-   - Follow-ups: P-03 needs historical daily rates (no source checked yet), and constitution V should mention the stored VND amounts.
-   - Gap (proposal, not yet agreed): "latest earlier rate" fails when the purchase date is older than every stored rate, such as a card bought in 2019. Choose an FX source with long history; if a date still has no rate, save only the entered amount, so the converted column must allow empty values.
+   - If a date has no rate, use the rate of the nearest earlier date (decided by the owner). The override price uses the rate of the day it is set (D19).
+   - Follow-up: P-03 needs historical daily rates (no source checked yet).
+   - If there is no earlier rate either, such as a card bought in 2019 when rates start in 2026, use the nearest later date's rate (decided by the owner). Both amounts are therefore always saved with a cost.
    - For H-05: cost is fixed at the purchase-date rate while market value uses today's, so gain/loss percent will differ between USD and VND. This follows from the answer; cover it with a unit test and consider a note in the UI.
 2. **How long will price history fit in the free database?** D18 measured 45,837 price rows for one day, about 16.7 million a year. At an assumed 100-150 bytes per row with index, that is 5-7 MB a day, which would fill a 500 MB limit in roughly 2.5-3.5 months. Both the row size and the Supabase limit are unverified. Proposal: keep price_point narrow (no surrogate ID), measure after the first real runs, and decide on thinning old data in P-02. It also limits any backfill from TCGCSV archives.
 3. **Does a Supabase project already exist, and is one project enough for both preview and production?** Proposal: one project until beta.
