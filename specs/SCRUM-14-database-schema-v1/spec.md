@@ -8,6 +8,14 @@
 
 **Input**: User description: "planning\tickets\SCRUM-14.md" (readiness report for SCRUM-14, story F-02)
 
+## Clarifications
+
+### Session 2026-12-11
+
+- Q: How should daily card prices be saved, so that price history fits in the free database? → A: Check prices daily, but save a new price record only when the price changes; the last saved price stands for the days in between.
+- Q: Which conditions can a collector choose for an ungraded card? → A: Near Mint, Lightly Played, Moderately Played, Heavily Played or Damaged. Sealed products and graded cards have no condition.
+- Q: Should preview versions of the app and the live site share one hosted database, or have one each? → A: One shared database for now, split before beta users arrive (Q-02).
+
 ## User Scenarios & Testing *(mandatory)*
 
 This is groundwork with no screens. The "users" here are the owner, who builds later stories on this data model, and the collectors and visitors whose data and access it protects.
@@ -33,7 +41,7 @@ A collector's profile, portfolios, holdings and watched items can be seen and ch
 
 ### User Story 2 - The catalog and prices have a home (Priority: P1)
 
-The owner can record games, sets, products, the variants of each product and a dated price for each variant, with where the price came from. Anyone, signed in or not, can read this information; only the system's own background jobs can change it. Loading the same data twice does not create duplicates.
+The owner can record games, sets, products, the variants of each product and each variant's price changes over time, with where each price came from. Anyone, signed in or not, can read this information; only the system's own background jobs can change it. Loading the same data twice does not create duplicates.
 
 **Why this priority**: The catalog import (C-01) and the daily price job (P-01) cannot start without it.
 
@@ -46,7 +54,8 @@ The owner can record games, sets, products, the variants of each product and a d
 3. **Given** a card with no marketplace product ID, rarity or image, or a sealed product with no card number, **When** it is recorded, **Then** it is accepted.
 4. **Given** a price already recorded for a variant, date and source, **When** the same one is recorded again, **Then** no second record is created.
 5. **Given** a price, **When** it is recorded without a source, **Then** it is refused.
-6. **Given** a signed-out visitor or a signed-in collector, **When** they read the catalog and prices, **Then** they can; **When** they try to add, change or delete any of it, **Then** they cannot.
+6. **Given** a variant whose price was checked today and has not changed, **When** it is read, **Then** the last saved price is its current price, and today shows as the last check.
+7. **Given** a signed-out visitor or a signed-in collector, **When** they read the catalog and prices, **Then** they can; **When** they try to add, change or delete any of it, **Then** they cannot.
 
 ---
 
@@ -83,11 +92,13 @@ The owner can create the whole data structure on an empty database from files ke
 
 ### Edge Cases
 
+- A condition outside the allowed list is refused, as is a condition on a sealed or graded holding, or an ungraded card without one.
 - A quantity of zero, a negative quantity or a negative amount is refused. A cost of zero is allowed (a gift).
 - Removing a catalog variant that someone holds or watches is refused, so no collection silently loses items.
 - Deleting a portfolio removes its holdings.
 - A graded copy and an ungraded copy of the same card are different variants, as are two languages of it.
 - A new record type added without access rules must be caught by the automated checks, not exposed.
+- The price on a day with no record is the most recent earlier price from the same source. Before the first record there is no price.
 - Money amounts must come back exactly as saved, with no rounding drift, including large dong amounts.
 
 ## Requirements *(mandatory)*
@@ -100,14 +111,15 @@ The owner can create the whole data structure on an empty database from files ke
 - **FR-002**: A variant MUST be identified by its finish, language and, where graded, grading company and grade.
 - **FR-003**: A variant MUST be able to hold the references needed to match it with outside sources: the catalog source's card ID, the marketplace product ID and the finish. Several variants MUST be able to share one marketplace product ID.
 - **FR-004**: Card number, rarity, image and outside references MUST be optional.
-- **FR-005**: The system MUST store a price as an exact US dollar amount for one variant on one date, and every price MUST record its source.
+- **FR-005**: The system MUST store a price as an exact US dollar amount for one variant, effective from a date, and every price MUST record its source. A new price record is needed only when the price differs from the previous one from that source.
+- **FR-005a**: The system MUST be able to record, for each variant and source, the date its price was last checked, so an unchanged price can be told apart from an outdated one.
 - **FR-006**: The system MUST prevent duplicates of games, sets, products, variants and prices (one price per variant, date and source), so imports and price updates can be safely re-run.
 
 **Collector data**
 
 - **FR-007**: The system MUST store a profile for each collector with a plan, which is "free" unless the system sets it otherwise, and a preferred display currency (USD by default, or VND).
 - **FR-008**: A collector MUST be able to have several named portfolios, each containing holdings.
-- **FR-009**: A holding MUST record one variant, a whole quantity of at least one, a condition where it applies, and a purchase date that defaults to today.
+- **FR-009**: A holding MUST record one variant, a whole quantity of at least one, a condition, and a purchase date that defaults to today. The condition of an ungraded card MUST be one of Near Mint, Lightly Played, Moderately Played, Heavily Played or Damaged; holdings of sealed products and graded cards have none.
 - **FR-010**: A holding MAY record a cost per unit and an override price. Each one, when present, MUST include both the US dollar and the dong amount and the currency the collector typed, as exact amounts that are never recalculated by the database (D19).
 - **FR-011**: A portfolio MUST accept several holdings of the same variant.
 - **FR-012**: A collector MUST be able to watch a variant, at most once per variant.
@@ -134,7 +146,8 @@ The owner can create the whole data structure on an empty database from files ke
 - **Set**: A release within a game, with a name and release date.
 - **Product**: A card or a sealed item belonging to a set. Cards usually have a number, rarity and image.
 - **Variant**: A specific version of a product (finish, language, grade). Everything priced, owned or watched is a variant.
-- **Price**: The market value in US dollars of a variant on a date, from a named source.
+- **Price**: The market value in US dollars of a variant from a given date until the next change, from a named source.
+- **Price check**: The date a variant's price was last checked with a source.
 - **Profile**: A collector's settings: plan and preferred currency. One per account.
 - **Portfolio**: A named group of holdings owned by one collector.
 - **Holding**: A quantity of a variant in a portfolio, with condition, purchase date, and optional cost and override price.
@@ -155,9 +168,9 @@ The owner can create the whole data structure on an empty database from files ke
 
 - **Out of scope**, each added by its own story with its own change step: exchange rates (P-03), recent searches (C-02), creating the profile and "Main" portfolio at sign-up and blocking unverified users from saving (A-01), account deletion screens (S-01). Also out: any screen, data import or price fetching.
 - Converting between currencies, and merging holdings when variant, condition, purchase date and cost all match, are done by the app (P-03, H-02), not by this feature.
-- Condition is one of Near Mint, Lightly Played, Moderately Played, Heavily Played or Damaged. It is empty for sealed products and graded variants. The product documents list no values, so this is a proposal.
 - Condition does not change market value, because the chosen price source prices by finish only (D18).
 - Only the market price is stored per price record; other figures can be added later.
-- Price history may outgrow the free database allowance within months (estimated, not verified). Price records are kept small now; thinning old data is decided in P-02.
-- One hosted database serves both preview and production until beta.
+- Saving only changed prices is done by the daily price job (P-01), and charts repeat the last price across unchanged days (P-04).
+- Saving only changes reduces the growth of price history by an amount not yet measured. It is measured after the first real runs, and thinning old data is decided in P-02 if still needed.
+- One hosted database serves both preview and production. It is split into two before beta users arrive (Q-02); the split is not part of this feature.
 - The planned stack is used. A hosted database account is needed to finish this work, not to start it.
