@@ -1,0 +1,7 @@
+hooks:
+  before_specify:
+    - extension: tickets
+      command: switch-ticket-branch
+      description: Switch to tickets/<KEY> before writing the spec
+      optional: false
+      enabled: true
