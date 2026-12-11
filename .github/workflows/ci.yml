@@ -22,3 +22,18 @@ jobs:
         run: npm run typecheck
       - name: Test
         run: npm test
+
+  database:
+    name: database
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Start an empty database with all migrations
+        run: npx supabase db start
+      - name: Database tests
+        run: npx supabase test db

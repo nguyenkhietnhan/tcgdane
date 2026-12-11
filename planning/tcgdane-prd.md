@@ -37,6 +37,7 @@ These come from the owner's answers to the clarifying questions in v0.1. They ov
 | D16 | Sign-in | **Email only** in the MVP. Google and Apple later. |
 | D17 | Brand | Product and domain name: **TCG Dane**. |
 | D18 | Free price source | **TCGCSV** (daily TCGplayer prices) for prices, **TCGdex** for the catalog and as the price fallback. No graded prices in the MVP. Decided 2026-12-11, see `planning/decisions/D18-price-source.md`. |
+| D19 | Currency of user-entered amounts | Cost per unit and price override are stored in **both USD and VND**, with the currency the user typed. A holding has a **purchase date** (default today). Cost is converted at that date's FX rate, an override at the rate of the day it is set. If that date has no rate, the rate of the nearest earlier date is used; if there is no earlier rate, the nearest later one. Later rate changes do not alter the stored amounts; editing the amount or purchase date converts again. Holdings merge only when variant, condition, purchase date and cost all match. Decided 2026-12-11. |
 
 ---
 
@@ -181,7 +182,7 @@ Each feature lists: description, user stories with acceptance criteria (AC), flo
 | US-3.6 | As a user, I want to override the price of an item I own (for example a card in a different condition than the market price assumes). | A manual price replaces the market price for that holding only. A "Has Price Override" filter lists these holdings. [Observed: filter in screenshot. The override behavior itself is Inferred] |
 
 **Flow (happy):** Open item, choose "Add", pick portfolio, set variant, condition, quantity, optional cost, save.
-**Alternate:** Same item, same variant and condition already exists, so quantity is merged [Inferred]. Delete a portfolio that has items, so a confirmation is shown, then items are removed [Inferred].
+**Alternate:** A holding with the same variant, condition, purchase date and cost already exists, so quantity is merged. If any of these differs, a separate holding is created [Decided: D19]. Delete a portfolio that has items, so a confirmation is shown, then items are removed [Inferred].
 **Rules:**
 - Line value = unit market price (for the selected variant, condition or grade) × quantity.
 - Portfolio value = sum of line values.

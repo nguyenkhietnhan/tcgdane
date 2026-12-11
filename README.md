@@ -4,7 +4,7 @@ A portfolio tracker for Pokémon TCG collectors, modelled on the feature set of 
 
 ## Status
 
-Sprint 0. The repo holds the product requirements, sprint plan and backlog, plus a Next.js app with CI (F-01, SCRUM-13), a navigation shell with placeholder pages and Sentry error monitoring (F-04, SCRUM-16). There are no product features yet.
+Sprint 0. The repo holds the product requirements, sprint plan and backlog, plus a Next.js app with CI (F-01, SCRUM-13), a navigation shell with placeholder pages and Sentry error monitoring (F-04, SCRUM-16) and the database schema (F-02, SCRUM-14), which the app does not use yet. There are no product features yet.
 
 ## Development
 
@@ -21,9 +21,21 @@ Requires Node.js 24 and npm.
 
 Copy `.env.example` to `.env.local` for local values. Real secrets are never committed.
 
+## Database
+
+Supabase Postgres. Tables and access rules are SQL migrations in `supabase/migrations/`, with tests in `supabase/tests/database/`. Running them locally needs Docker:
+
+| Command | What it does |
+|---|---|
+| `npx supabase db start` | Start an empty local database and apply all migrations |
+| `npx supabase test db` | Run the database tests |
+| `npx supabase db reset` | Rebuild from empty after changing a migration |
+
+To apply new migrations to the hosted project: `npx supabase login`, `npx supabase link --project-ref <project ref>`, then `npx supabase db push --remote --dry-run` to preview and `npx supabase db push --remote` to apply. Without `--remote`, the command targets the local database.
+
 ## Delivery
 
-- GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check and tests on every pull request and push to `main`.
+- GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check and tests, and the database tests, on every pull request and push to `main`.
 - Vercel (free plan) deploys `main` to production and gives each pull request a preview address.
 - Working rule: changes reach `main` through a pull request and are merged only when the checks are green. GitHub's free plan cannot enforce this on a private repository (branch protection and rulesets return a 403 asking for GitHub Pro), so it is a personal rule, not a technical block.
 - Previews are behind Vercel login (Deployment Protection). To check one from the terminal, create a Protection Bypass for Automation secret in Vercel (Project Settings > Deployment Protection), put it in `.env.local` as `VERCEL_AUTOMATION_BYPASS_SECRET=...` (ignored by git; a fresh clone needs its own copy), then run `scripts/check-preview.sh [PR number]`. It finds the preview link on the pull request and checks for HTTP 200 and the page title.
