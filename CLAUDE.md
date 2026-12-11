@@ -4,11 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository state
 
-Sprint 0 of **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. The repo holds the planning documents and a Next.js app with CI (F-01), a navigation shell with placeholder pages and Sentry error monitoring (F-04). There are no product features yet.
+Sprint 0 of **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. The repo holds the planning documents and a Next.js app with CI (F-01), a navigation shell with placeholder pages and Sentry error monitoring (F-04). The database schema (F-02) is in `supabase/`; the app does not connect to it yet. There are no product features yet.
 
 Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (Vitest, single run). One test file: `npm test -- tests/nav.test.ts`.
 
-GitHub Actions runs lint, type check and tests (not the build) on every pull request and push to `main`; Vercel deploys `main` and builds a preview per pull request. Merge only when checks are green. Previews need a Vercel login; `scripts/check-preview.sh [PR number]` checks one from the terminal. Environment variable names go in `.env.example`; values never get committed.
+Database commands (need Docker): `npx supabase db start` (empty local database with all migrations), `npx supabase test db` (pgTAP tests), `npx supabase db reset` (rebuild after changing a migration). Without Docker, rely on the `database` CI job.
+
+GitHub Actions runs lint, type check and tests (not the build), plus a `database` job that builds the database from empty and runs its tests, on every pull request and push to `main`; Vercel deploys `main` and builds a preview per pull request. Merge only when checks are green. Previews need a Vercel login; `scripts/check-preview.sh [PR number]` checks one from the terminal. Environment variable names go in `.env.example`; values never get committed.
 
 ## Source of truth
 
@@ -30,11 +32,14 @@ Next.js 16 (App Router), React 19, TypeScript. This Next.js version differs from
 - `src/lib/`: `nav.ts` (section list), `site.ts` (title and description), `monitoring.ts` (Sentry options).
 - Sentry is wired up in `src/instrumentation*.ts` and `src/sentry.*.config.ts`, all using `monitoringOptions()`. It sends errors only, with no personal data, and nothing without `NEXT_PUBLIC_SENTRY_DSN`. An error boundary must call `Sentry.captureException` itself.
 - Styling is CSS Modules and `src/app/globals.css`.
+- `supabase/migrations/`: SQL migrations (catalog and prices, then collector data). Never edit one that has been applied to the hosted database; add a new one with `npx supabase migration new <name>`.
+- Every new table needs, in the same migration: `revoke all` from `anon` and `authenticated`, explicit grants (including to `service_role`), row-level security and a policy. `access_coverage.test.sql` fails otherwise; a table anyone may read must also be added to its `public_read` list.
+- `supabase/tests/database/`: pgTAP tests. Who may do what is described in `specs/SCRUM-14-database-schema-v1/contracts/data-access.md`.
 - `tests/`: Vitest, no DOM environment; components are tested with `renderToStaticMarkup`. `@/` maps to `src/`.
 
 ## Planned architecture
 
-The stack is the PRD's suggestion, adopted by the sprint plan: Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price job, Sentry. Free tiers only. Supabase and the price job are not built yet.
+The stack is the PRD's suggestion, adopted by the sprint plan: Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price job, Sentry. Free tiers only. The database schema exists; auth, the app's connection to Supabase and the price job are not built yet.
 
 Constraints that shape the design:
 
