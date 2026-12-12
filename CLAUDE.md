@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository state
 
-Sprint 0 of **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. The repo holds the planning documents and a Next.js app (in `apps/web/`) with CI (F-01), a navigation shell with placeholder pages and Sentry error monitoring (F-04). The database schema (F-02) is in `supabase/`. Email sign-up with verification (A-01) is the first feature; sign-in is not built yet.
+Sprint 0 of **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. The repo holds the planning documents and a Next.js app (in `apps/web/`) with CI (F-01), a navigation shell with placeholder pages and Sentry error monitoring (F-04). The database schema (F-02) is in `supabase/`. Email sign-up with verification (A-01) is the first feature; sign-in is not built yet. A script imports the Pokémon catalog from TCGdex (C-01): `npm run import:catalog -- [--set <id>]...` (see `apps/web/CLAUDE.md`).
 
 Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (Vitest, single run), `npm run e2e` (Playwright browser tests in `e2e/web`; first run `npx playwright install chromium`). One test file: `npm test -- tests/nav.test.ts` (the path is relative to `apps/web`).
 
