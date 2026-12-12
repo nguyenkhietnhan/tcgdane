@@ -42,8 +42,8 @@ description: "Task list for SCRUM-48"
 **Independent Test**: quickstart.md step 7.
 
 - [x] T010 [US2] Add the job `e2e-web` to `.github/workflows/ci.yml` per research.md item 7 (checkout, Node 24 with npm cache, `npm ci`, `npx playwright install --with-deps chromium`, `npx supabase db start`, `npm run e2e`, `actions/upload-artifact@v4` with `if: failure()` for `e2e/web/playwright-report/` and `e2e/web/test-results/`); leave `checks` and `database` unchanged
-- [ ] T011 [US2] Commit and push so CI runs; confirm `e2e-web` passes (done in the pull request step, when CI is available)
-- [ ] T012 [US2] Prove failure: push a deliberately broken assertion on the ticket branch, confirm `e2e-web` fails and uploads the report, then undo it in a follow-up commit and confirm the job passes (manual, needs CI)
+- [x] T011 [US2] Commit and push so CI runs; confirm `e2e-web` passes (done in the pull request step, when CI is available)
+- [x] T012 [US2] Prove failure: push a deliberately broken assertion on the ticket branch, confirm `e2e-web` fails and uploads the report, then undo it in a follow-up commit and confirm the job passes (manual, needs CI)
 
 ## Phase 5: User Story 3 - Conventions and separate runners (P3)
 
