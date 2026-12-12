@@ -11,7 +11,7 @@ test.describe("sign-up form validation", () => {
     await signUp.goto();
     await signUp.fillAndSubmit("new.user2@example.com", "1234567");
 
-    await expect(signUp.passwordError).toHaveText("WRONG ON PURPOSE");
+    await expect(signUp.passwordError).toHaveText("Use at least 8 characters.");
     await expect(page.getByRole("heading", { name: "Check your email" })).toHaveCount(0);
   });
 
