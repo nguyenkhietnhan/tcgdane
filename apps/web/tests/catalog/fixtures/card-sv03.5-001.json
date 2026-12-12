@@ -1,0 +1,78 @@
+{
+ "id": "sv03.5-001",
+ "localId": "001",
+ "name": "Bulbasaur",
+ "image": "https://assets.tcgdex.net/en/sv/sv03.5/001",
+ "rarity": "Common",
+ "variants": {
+  "firstEdition": false,
+  "holo": false,
+  "normal": true,
+  "reverse": true,
+  "wPromo": false
+ },
+ "variants_detailed": [
+  {
+   "type": "normal",
+   "size": "standard",
+   "thirdParty": {
+    "cardmarket": 733596,
+    "tcgplayer": 502552,
+    "cardtrader": 261065
+   },
+   "variantId": "endfynwn4n10gzq"
+  },
+  {
+   "type": "reverse",
+   "size": "standard",
+   "thirdParty": {
+    "cardmarket": 733596,
+    "tcgplayer": 502552,
+    "cardtrader": 261065
+   },
+   "variantId": "cm4kqul3x1bwlz1f"
+  },
+  {
+   "type": "normal",
+   "size": "standard",
+   "stamp": [
+    "set-logo"
+   ],
+   "thirdParty": {
+    "cardmarket": 720365
+   },
+   "variantId": "3takscxpcqodqyjzqnsbuwq6"
+  },
+  {
+   "type": "reverse",
+   "size": "standard",
+   "foil": "cosmos",
+   "thirdParty": {
+    "cardmarket": 794908
+   },
+   "variantId": "3ts5hd5swdcuwzv63t639rp"
+  }
+ ],
+ "pricing": {
+  "tcgplayer": {
+   "unit": "USD",
+   "updated": "2026-12-12T12:33:55.756Z",
+   "reverse-holofoil": {
+    "productId": 502552,
+    "lowPrice": 0.01,
+    "midPrice": 0.39,
+    "highPrice": 30,
+    "marketPrice": 0.37,
+    "directLowPrice": 0.4
+   },
+   "normal": {
+    "productId": 502552,
+    "lowPrice": 0.01,
+    "midPrice": 0.26,
+    "highPrice": 14.77,
+    "marketPrice": 0.25,
+    "directLowPrice": 0.24
+   }
+  }
+ }
+}
