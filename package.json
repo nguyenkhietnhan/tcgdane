@@ -2,31 +2,20 @@
   "name": "tcgdane",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "apps/*",
+    "e2e/*"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
-  },
-  "dependencies": {
-    "@sentry/nextjs": "^11.26.0",
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.120.0",
-    "next": "16.5.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "dev": "npm run dev -w @tcgdane/web",
+    "build": "npm run build -w @tcgdane/web",
+    "start": "npm run start -w @tcgdane/web",
+    "lint": "npm run lint -w @tcgdane/web",
+    "typecheck": "npm run typecheck -w @tcgdane/web",
+    "test": "npm run test -w @tcgdane/web"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.1",
-    "supabase": "^3.6.0",
-    "typescript": "^5",
-    "vitest": "^5.1.2"
+    "supabase": "^3.6.0"
   },
   "engines": {
     "node": ">=24"

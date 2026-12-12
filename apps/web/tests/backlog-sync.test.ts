@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 type Story = { sprint: string; points: string; deps: string };
 
 const planning = (file: string) =>
-  readFileSync(path.join(__dirname, "..", "planning", file), "utf8").replace(/\r\n/g, "\n");
+  readFileSync(path.join(__dirname, "..", "..", "..", "planning", file), "utf8").replace(/\r\n/g, "\n");
 
 const normalize = (deps: string) =>
   deps
