@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Checks the Vercel preview of a pull request: HTTP 200 and the page shows the site title.
 # Usage: scripts/check-preview.sh [PR number]   (default: the PR of the current branch)
-# Needs: gh (logged in), curl, and VERCEL_AUTOMATION_BYPASS_SECRET in .env.local or the environment.
+# Needs: gh (logged in), curl, and VERCEL_AUTOMATION_BYPASS_SECRET in .env.local (repository root or apps/web) or the environment.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if [ -z "${VERCEL_AUTOMATION_BYPASS_SECRET:-}" ] && [ -f .env.local ]; then
-  VERCEL_AUTOMATION_BYPASS_SECRET=$(grep -E '^VERCEL_AUTOMATION_BYPASS_SECRET=' .env.local | head -1 | cut -d= -f2- | tr -d '\r')
-fi
+for env_file in .env.local apps/web/.env.local; do
+  if [ -z "${VERCEL_AUTOMATION_BYPASS_SECRET:-}" ] && [ -f "$env_file" ]; then
+    VERCEL_AUTOMATION_BYPASS_SECRET=$(grep -E '^VERCEL_AUTOMATION_BYPASS_SECRET=' "$env_file" | head -1 | cut -d= -f2- | tr -d '\r')
+  fi
+done
 : "${VERCEL_AUTOMATION_BYPASS_SECRET:?Set VERCEL_AUTOMATION_BYPASS_SECRET in .env.local}"
 
 pr="${1:-}"

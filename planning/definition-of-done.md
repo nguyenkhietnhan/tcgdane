@@ -25,4 +25,4 @@ The board has six columns, in this order:
 
 ## Keeping the backlog consistent
 
-A change to a story's sprint, points, dependencies or status is made in both `planning/tcgdane-sprint-plan.md` and `planning/tcgdane-backlog.csv`. The test `tests/backlog-sync.test.ts` fails when the two disagree.
+A change to a story's sprint, points, dependencies or status is made in both `planning/tcgdane-sprint-plan.md` and `planning/tcgdane-backlog.csv`. The test `apps/web/tests/backlog-sync.test.ts` fails when the two disagree.

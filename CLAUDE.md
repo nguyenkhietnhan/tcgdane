@@ -4,41 +4,41 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository state
 
-Sprint 0 of **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. The repo holds the planning documents and a Next.js app with CI (F-01), a navigation shell with placeholder pages and Sentry error monitoring (F-04). The database schema (F-02) is in `supabase/`. Email sign-up with verification (A-01) is the first feature; sign-in is not built yet.
+Sprint 0 of **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. The repo holds the planning documents and a Next.js app (in `apps/web/`) with CI (F-01), a navigation shell with placeholder pages and Sentry error monitoring (F-04). The database schema (F-02) is in `supabase/`. Email sign-up with verification (A-01) is the first feature; sign-in is not built yet.
 
-Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (Vitest, single run). One test file: `npm test -- tests/nav.test.ts`.
+Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (Vitest, single run). One test file: `npm test -- tests/nav.test.ts` (the path is relative to `apps/web`).
 
 Database commands (need Docker): `npx supabase db start` (empty local database with all migrations), `npx supabase test db` (pgTAP tests), `npx supabase db reset` (rebuild after changing a migration). Without Docker, rely on the `database` CI job.
 
-GitHub Actions runs lint, type check and tests (not the build), plus a `database` job that builds the database from empty and runs its tests, on every pull request and push to `main`; Vercel deploys `main` and builds a preview per pull request. Merge only when checks are green. Previews need a Vercel login; `scripts/check-preview.sh [PR number]` checks one from the terminal. Environment variable names go in `.env.example`; values never get committed.
+GitHub Actions runs lint, type check and tests (not the build), plus a `database` job that builds the database from empty and runs its tests, on every pull request and push to `main`; Vercel deploys `main` and builds a preview per pull request. Merge only when checks are green. Previews need a Vercel login; `scripts/check-preview.sh [PR number]` checks one from the terminal. Environment variable names go in `apps/web/.env.example`; values never get committed. Vercel's Root Directory is `apps/web`.
 
 ## Source of truth
 
 - `planning/tcgdane-prd.md`: requirements. The **Decisions table (D1-D19)** at the top overrides anything else in the document, including older answers in section 14. Claims are tagged `[Observed]` or `[Inferred]`; keep that distinction when editing.
 - `planning/tcgdane-sprint-plan.md`: epics, stories with acceptance criteria, sprints, Definition of Done, cut order and risks. Where its MoSCoW differs from the PRD (H-07 price override is Must), the plan is newer.
-- `planning/tcgdane-backlog.csv`: the backlog table in machine-readable form, used for Jira import. A change to a story's sprint, points, dependencies or status must be made in both this file and the sprint plan. `tests/backlog-sync.test.ts` checks that they agree.
+- `planning/tcgdane-backlog.csv`: the backlog table in machine-readable form, used for Jira import. A change to a story's sprint, points, dependencies or status must be made in both this file and the sprint plan. `apps/web/tests/backlog-sync.test.ts` checks that they agree.
 - `planning/definition-of-done.md`: what Done means, the six board columns, and how each item is checked. The constitution wins if they differ.
 
 `README.md` summarizes the product, stack and sprint dates; update it when those change in the PRD or sprint plan.
 
 `.specify/memory/constitution.md` holds the rules that specs, plans and code must follow. Keep this file consistent with it.
 
-## Current code
+## Layout
 
-Next.js 16 (App Router), React 19, TypeScript. This Next.js version differs from older ones: read the guide in `node_modules/next/dist/docs/` before writing code (see `AGENTS.md`). For example, error boundaries receive `retry`, and `next.config.ts` turns on `cacheComponents` and `partialPrefetching`.
+npm workspace; run every command from the root, the root scripts forward to `apps/web`.
 
-- `src/app/`: `/` plus placeholder pages `/explore`, `/sets` and `/portfolio`, and the root `loading`, `error`, `global-error` and `not-found` files.
-- `src/components/shell/`: the top bar, with navigation, mobile menu and account menu. Search is shown as unavailable, the account menu links to sign-up (sign-in is shown as coming soon), and USD is the only currency.
-- `src/components/states/`: shared `Loading`, `EmptyState` and `ErrorState`.
-- `src/lib/`: `nav.ts` (section list), `site.ts` (title and description), `monitoring.ts` (Sentry options), `auth.ts` (sign-up rules and error messages), `supabase/` (environment check and the server client).
-- Sign-up (A-01): `/sign-up` (form and server actions in `src/app/sign-up/`) and `/auth/confirm` (the link in the verification email; it verifies and signs the user in). Supabase Auth settings live in `supabase/config.jsonc` (confirmation on, 8-character passwords, one email a minute) with the email template in `supabase/templates/`. The hosted project needs the same settings by hand.
-- Sentry is wired up in `src/instrumentation*.ts` and `src/sentry.*.config.ts`, all using `monitoringOptions()`. It sends errors only, with no personal data, and nothing without `NEXT_PUBLIC_SENTRY_DSN`. An error boundary must call `Sentry.captureException` itself.
-- Styling is CSS Modules and `src/app/globals.css`.
+- `apps/web/`: the Next.js app (`src/`, `tests/`, config, `.env.example`). App-specific rules are in `apps/web/CLAUDE.md`; read it before changing app code. Local env values go in `apps/web/.env.local`.
+- `supabase/`: migrations and pgTAP tests. The `supabase` CLI is a root dev dependency.
+- `planning/`, `specs/`, `scripts/`, `.github/`, `.claude/`, `.specify/`: shared, at the root.
+- Later: `e2e/web` (Playwright, SCRUM-48), `apps/mobile`. The workspace patterns already cover `apps/*` and `e2e/*`.
+- Paths in the rest of this file are from the repository root. Paths in `apps/web/CLAUDE.md` are from `apps/web/`.
+
+## Database
+
 - `supabase/migrations/`: SQL migrations (catalog and prices, then collector data). Never edit one that has been applied to the hosted database; add a new one with `npx supabase migration new <name>`.
 - A trigger on `auth.users` gives each new account a profile and a portfolio "Main". Policies on profile, portfolio, holding and watch let a collector read their own rows, but saving needs a verified email (`public.is_verified()`). Pgtap tests that insert users must set `email_confirmed_at` and clear the rows the trigger made.
 - Every new table needs, in the same migration: `revoke all` from `anon` and `authenticated`, explicit grants (including to `service_role`), row-level security and a policy. `access_coverage.test.sql` fails otherwise; a table anyone may read must also be added to its `public_read` list.
 - `supabase/tests/database/`: pgTAP tests. Who may do what is described in `specs/SCRUM-14-database-schema-v1/contracts/data-access.md`.
-- `tests/`: Vitest, no DOM environment; components are tested with `renderToStaticMarkup`. `@/` maps to `src/`.
 
 ## Planned architecture
 
@@ -73,4 +73,4 @@ Tickets are built with the `speckit-*` skills (specify, plan, tasks, implement).
 
 ## Hooks
 
-`.claude/settings.json` has a PostToolUse hook on `Write|Edit` that runs `scripts/eslint-hook.mjs`. It lints the JS/TS file Claude just wrote and, on errors, blocks with the ESLint output so Claude fixes them before going on. Warnings do not block. Other file types are skipped.
+`.claude/settings.json` has a PostToolUse hook on `Write|Edit` that runs `scripts/eslint-hook.mjs`. It lints the JS/TS file Claude just wrote, running ESLint from the nearest folder that has an `eslint.config.mjs` (`apps/web`; files outside any app, such as `scripts/`, are skipped) and, on errors, blocks with the ESLint output so Claude fixes them before going on. Warnings do not block. Other file types are skipped.

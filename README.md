@@ -8,7 +8,7 @@ Sprint 0. The repo holds the product requirements, sprint plan and backlog, plus
 
 ## Development
 
-Requires Node.js 24 and npm.
+Requires Node.js 24 and npm. The repository is an npm workspace: the web app is in `apps/web/`, and `supabase/`, `planning/`, `specs/` and `scripts/` stay at the root. Run every command from the root; the root scripts forward to the app.
 
 | Command | What it does |
 |---|---|
@@ -19,7 +19,7 @@ Requires Node.js 24 and npm.
 | `npm run typecheck` | TypeScript check, no output files |
 | `npm test` | Vitest, single run. Fails if no tests are found. |
 
-Copy `.env.example` to `.env.local` for local values. Real secrets are never committed.
+Copy `apps/web/.env.example` to `apps/web/.env.local` for local values. Real secrets are never committed.
 
 ## Database
 
@@ -36,9 +36,9 @@ To apply new migrations to the hosted project: `npx supabase login`, `npx supaba
 ## Delivery
 
 - GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check and tests, and the database tests, on every pull request and push to `main`.
-- Vercel (free plan) deploys `main` to production and gives each pull request a preview address.
+- Vercel (free plan) deploys `main` to production and gives each pull request a preview address. The Vercel project's Root Directory is `apps/web`, with source files outside the root directory included.
 - Working rule: changes reach `main` through a pull request and are merged only when the checks are green. GitHub's free plan cannot enforce this on a private repository (branch protection and rulesets return a 403 asking for GitHub Pro), so it is a personal rule, not a technical block.
-- Previews are behind Vercel login (Deployment Protection). To check one from the terminal, create a Protection Bypass for Automation secret in Vercel (Project Settings > Deployment Protection), put it in `.env.local` as `VERCEL_AUTOMATION_BYPASS_SECRET=...` (ignored by git; a fresh clone needs its own copy), then run `scripts/check-preview.sh [PR number]`. It finds the preview link on the pull request and checks for HTTP 200 and the page title.
+- Previews are behind Vercel login (Deployment Protection). To check one from the terminal, create a Protection Bypass for Automation secret in Vercel (Project Settings > Deployment Protection), put it in `.env.local` at the repository root (or in `apps/web/.env.local`) as `VERCEL_AUTOMATION_BYPASS_SECRET=...` (ignored by git; a fresh clone needs its own copy), then run `scripts/check-preview.sh [PR number]`. It finds the preview link on the pull request and checks for HTTP 200 and the page title.
 
 ## Error monitoring
 
