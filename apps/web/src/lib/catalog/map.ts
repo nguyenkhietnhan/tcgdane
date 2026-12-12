@@ -67,13 +67,16 @@ function productIdFromPricing(card: CardDetail, keys: string[]): number | null {
 }
 
 function productIdFromDetails(card: CardDetail, finish: (typeof FINISHES)[number]): number | null {
-  const details = card.variants_detailed ?? [];
-  const withId = details.filter((detail) => isId(detail.thirdParty?.tcgplayer));
-  const pick =
-    (finish.flag === "firstEdition"
+  const withId = (card.variants_detailed ?? []).filter((detail) => isId(detail.thirdParty?.tcgplayer));
+  const match =
+    finish.flag === "firstEdition"
       ? withId.find((detail) => detail.stamp?.includes("1st-edition"))
-      : withId.find((detail) => detail.type === finish.detailType)) ?? withId[0];
-  return pick ? (pick.thirdParty?.tcgplayer ?? null) : null;
+      : withId.find((detail) => detail.type === finish.detailType);
+  if (match) return match.thirdParty?.tcgplayer ?? null;
+  // No detail is for this finish. Use an ID only when every detail agrees on it, so a finish
+  // never takes another finish's product ID.
+  const ids = new Set(withId.map((detail) => detail.thirdParty?.tcgplayer));
+  return ids.size === 1 ? [...ids][0]! : null;
 }
 
 export function mapVariants(card: CardDetail): VariantRow[] {

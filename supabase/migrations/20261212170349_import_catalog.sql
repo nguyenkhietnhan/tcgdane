@@ -48,6 +48,7 @@ declare
   v_variant jsonb;
   v_old_variant public.variant;
   v_tcgplayer integer;
+  v_keep integer;
   v_result text := 'unchanged';
 begin
   if p_card is null
@@ -99,12 +100,16 @@ begin
       insert into public.variant (product_id, finish, language, tcgdex_card_id, tcgplayer_product_id)
       values (v_product_id, v_variant ->> 'finish', 'en', p_card ->> 'tcgdex_card_id', v_tcgplayer);
       if v_result = 'unchanged' then v_result := 'updated'; end if;
-    elsif v_old_variant.tcgdex_card_id is distinct from p_card ->> 'tcgdex_card_id'
-       or v_old_variant.tcgplayer_product_id is distinct from v_tcgplayer then
-      update public.variant
-         set tcgdex_card_id = p_card ->> 'tcgdex_card_id', tcgplayer_product_id = v_tcgplayer
-       where id = v_old_variant.id;
-      if v_result = 'unchanged' then v_result := 'updated'; end if;
+    else
+      -- A run that finds no product ID keeps the one already stored.
+      v_keep := coalesce(v_tcgplayer, v_old_variant.tcgplayer_product_id);
+      if v_old_variant.tcgdex_card_id is distinct from p_card ->> 'tcgdex_card_id'
+         or v_old_variant.tcgplayer_product_id is distinct from v_keep then
+        update public.variant
+           set tcgdex_card_id = p_card ->> 'tcgdex_card_id', tcgplayer_product_id = v_keep
+         where id = v_old_variant.id;
+        if v_result = 'unchanged' then v_result := 'updated'; end if;
+      end if;
     end if;
   end loop;
 

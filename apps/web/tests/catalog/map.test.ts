@@ -81,6 +81,32 @@ describe("variant mapping", () => {
     expect(variants).toEqual([{ finish: "Normal", tcgplayerProductId: 123 }]);
   });
 
+  it("never gives a finish another finish's product ID", () => {
+    const variants = mapVariants(
+      bare({
+        variants: { normal: true, reverse: true },
+        variants_detailed: [
+          { type: "reverse", thirdParty: { tcgplayer: 222 } },
+          { type: "holo", thirdParty: { tcgplayer: 444 } },
+        ],
+      }),
+    );
+    expect(variants).toEqual([
+      { finish: "Normal", tcgplayerProductId: null },
+      { finish: "Reverse Holofoil", tcgplayerProductId: 222 },
+    ]);
+  });
+
+  it("uses the one product ID when every detail agrees on it (one product, several finishes)", () => {
+    const variants = mapVariants(
+      bare({
+        variants: { normal: true, holo: true },
+        variants_detailed: [{ type: "reverse", thirdParty: { tcgplayer: 333 } }],
+      }),
+    );
+    expect(variants.map((v) => v.tcgplayerProductId)).toEqual([333, 333]);
+  });
+
   it("leaves the product ID empty when the source has none", () => {
     expect(mapVariants(bare({ variants: { holo: true } }))).toEqual([
       { finish: "Holofoil", tcgplayerProductId: null },

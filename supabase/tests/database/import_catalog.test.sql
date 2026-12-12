@@ -1,7 +1,7 @@
 -- Catalog import functions: SCRUM-21 spec.md User Stories 1 to 3.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(24);
 
 -- Sets
 select is(public.import_catalog_set('ic1', 'Import Set', date '2026-01-01'), 'added',
@@ -56,6 +56,17 @@ select is(public.import_catalog_card($j$
 $j$::jsonb), 'updated', 'a product ID found later is updated');
 select is((select tcgplayer_product_id from public.variant v join public.product p on p.id = v.product_id
            where p.key = 'ic1-1' and v.finish = 'Holofoil'), 777, 'the new product ID is stored');
+
+-- A run that finds no product ID keeps the stored one
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-1","name":"Card One","number":"1","rarity":"Rare Holo",
+   "image_url":"https://example.com/1/high.webp","tcgdex_card_id":"ic1-1",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":null},
+               {"finish":"Reverse Holofoil","tcgplayer_product_id":500},
+               {"finish":"Holofoil","tcgplayer_product_id":777}]}
+$j$::jsonb), 'unchanged', 'a missing product ID in a later run changes nothing');
+select is((select tcgplayer_product_id from public.variant v join public.product p on p.id = v.product_id
+           where p.key = 'ic1-1' and v.finish = 'Normal'), 500, 'and the stored product ID is kept');
 
 select is(public.import_catalog_card($j$
   {"set_code":"ic1","key":"ic1-2","name":"Bare Card","number":"2","rarity":null,

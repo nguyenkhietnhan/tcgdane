@@ -89,3 +89,9 @@ MVP is US1 plus US2 (a card is useless without its variants). US3 proves repeata
 ## Phase 7: Convergence
 
 - [X] T024 Move the `--set` argument parsing and the exit-status rule (0 done, 1 any failure, 2 bad arguments or missing variables) out of `apps/web/scripts/import-catalog.ts` into `apps/web/src/lib/catalog/cli.ts`, and test them in `apps/web/tests/catalog/cli.test.ts` (including two cards that share a number staying separate in `runImport`), per FR-011 and Edge Cases (partial)
+
+## Review fixes (round 1)
+
+- [X] T025 Fix `productIdFromDetails` in `apps/web/src/lib/catalog/map.ts`: drop the `?? withId[0]` fallback; use a detail's ID only when it matches the finish, or when every detail that has an ID agrees on one ID; otherwise leave the ID empty. Add tests in `apps/web/tests/catalog/map.test.ts` (Normal and Reverse with only the reverse detail having an ID gives an empty Normal ID; details that all agree still give that ID)
+- [X] T026 Fix `supabase/migrations/20261212170349_import_catalog.sql` (not applied to the hosted database yet): keep the stored `variant.tcgplayer_product_id` when the incoming one is null, and count a change only when the kept value differs. Add pgTAP cases in `supabase/tests/database/import_catalog.test.sql`: a run with a null ID leaves the stored ID and reports `unchanged`
+- [X] T027 Change `apps/web/package.json` script `import:catalog` to `--env-file-if-exists=.env.local`
