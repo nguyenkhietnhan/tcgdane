@@ -28,3 +28,8 @@ build/
 !.yarn/releases
 !.yarn/versions
 npm-debug.log*
+
+# Playwright (e2e/web)
+playwright-report/
+test-results/
+e2e/**/.auth/

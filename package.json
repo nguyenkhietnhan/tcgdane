@@ -12,7 +12,8 @@
     "start": "npm run start -w @tcgdane/web",
     "lint": "npm run lint -w @tcgdane/web",
     "typecheck": "npm run typecheck -w @tcgdane/web",
-    "test": "npm run test -w @tcgdane/web"
+    "test": "npm run test -w @tcgdane/web",
+    "e2e": "npm run e2e -w @tcgdane/e2e-web"
   },
   "devDependencies": {
     "supabase": "^3.6.0"

@@ -8,7 +8,7 @@ Sprint 0. The repo holds the product requirements, sprint plan and backlog, plus
 
 ## Development
 
-Requires Node.js 24 and npm. The repository is an npm workspace: the web app is in `apps/web/`, and `supabase/`, `planning/`, `specs/` and `scripts/` stay at the root. Run every command from the root; the root scripts forward to the app.
+Requires Node.js 24 and npm. The repository is an npm workspace: the web app is in `apps/web/`, and `e2e/web/` holds the Playwright browser tests, and `supabase/`, `planning/`, `specs/` and `scripts/` stay at the root. Run every command from the root; the root scripts forward to the app.
 
 | Command | What it does |
 |---|---|
@@ -18,6 +18,7 @@ Requires Node.js 24 and npm. The repository is an npm workspace: the web app is 
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript check, no output files |
 | `npm test` | Vitest, single run. Fails if no tests are found. |
+| `npm run e2e` | Playwright browser tests in `e2e/web` (starts the app itself). Run `npx playwright install chromium` once first. |
 
 Copy `apps/web/.env.example` to `apps/web/.env.local` for local values. Real secrets are never committed.
 
@@ -35,7 +36,7 @@ To apply new migrations to the hosted project: `npx supabase login`, `npx supaba
 
 ## Delivery
 
-- GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check and tests, and the database tests, on every pull request and push to `main`.
+- GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check and tests, the database tests, and the Playwright browser tests (job `e2e-web`, not a required check until it is stable), on every pull request and push to `main`.
 - Vercel (free plan) deploys `main` to production and gives each pull request a preview address. The Vercel project's Root Directory is `apps/web`, with source files outside the root directory included.
 - Working rule: changes reach `main` through a pull request and are merged only when the checks are green. GitHub's free plan cannot enforce this on a private repository (branch protection and rulesets return a 403 asking for GitHub Pro), so it is a personal rule, not a technical block.
 - Previews are behind Vercel login (Deployment Protection). To check one from the terminal, create a Protection Bypass for Automation secret in Vercel (Project Settings > Deployment Protection), put it in `.env.local` at the repository root (or in `apps/web/.env.local`) as `VERCEL_AUTOMATION_BYPASS_SECRET=...` (ignored by git; a fresh clone needs its own copy), then run `scripts/check-preview.sh [PR number]`. It finds the preview link on the pull request and checks for HTTP 200 and the page title.

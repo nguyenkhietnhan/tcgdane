@@ -1,0 +1,31 @@
+# CLAUDE.md (e2e/web)
+
+Playwright browser tests for the web app in `apps/web`. Paths here are from `e2e/web/`. The root `CLAUDE.md` rules also apply.
+
+## Run
+
+- First time: `npx playwright install chromium` (from the repo root; on Linux add `--with-deps`).
+- `npm run e2e` from the repo root. The config starts the app itself (`npm run dev` locally; build and start in CI). If an app is already running at `E2E_BASE_URL` (default `http://localhost:3000`), a local run reuses it; CI always starts its own.
+- Type check: `npm run typecheck -w @tcgdane/e2e-web`.
+- Output goes to `playwright-report/` and `test-results/` (git-ignored). A failure keeps a screenshot; a retried test (one retry in CI, none locally) keeps a trace. Open a report with `npx playwright show-report e2e/web/playwright-report`.
+
+## Layout
+
+- `specs/*.spec.ts`: the tests. Only `*.spec.ts` files are run. Vitest (`apps/web/tests/**/*.test.ts`) never sees them, and Playwright never sees Vitest files.
+- `pages/*.page.ts`: one page object per page: locators and actions, no test decisions.
+- `fixtures/`, `helpers/`: shared setup and utilities (empty for now).
+- Saved sign-in state would go in `.auth/` (git-ignored); sign-in is not built yet.
+
+## Conventions
+
+- Every test title starts with the ticket key and the manual test case ID from `planning/testcases/`, for example `SCRUM-18 TC-008: ...`. The ID must exist in that file. A test without one is not allowed. The ticket key is part of the title because TC numbers repeat between tickets.
+- Assert the visible text a user sees, written out in the spec (not imported from app code), so a copy change is noticed.
+- Prefer role and label locators (`getByRole`, `getByLabel`). Use ids only where the app gives no accessible name.
+- Test data: never real addresses or secrets. Use `example.com` addresses. A test that creates an account must delete it (later tickets). Variable names are listed in `apps/web/.env.example`; values are never committed.
+- Keep specs independent: no test depends on another one's result.
+
+## Notes
+
+- The sample spec (sign-up validation) needs no database, no email and no Supabase variables, because validation fails before any call to Supabase. The `e2e-web` CI job still starts the local database, ready for the email-link test (a later ticket).
+- `e2e-web` is not a required check until it is stable.
+- Out of scope for now: email-link sign-up test, sign-in session setup, mobile tests (`e2e/mobile`, a different tool).
