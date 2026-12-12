@@ -6,11 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Sprint 0 of **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. The repo holds the planning documents and a Next.js app (in `apps/web/`) with CI (F-01), a navigation shell with placeholder pages and Sentry error monitoring (F-04). The database schema (F-02) is in `supabase/`. Email sign-up with verification (A-01) is the first feature; sign-in is not built yet.
 
-Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (Vitest, single run). One test file: `npm test -- tests/nav.test.ts` (the path is relative to `apps/web`).
+Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (Vitest, single run), `npm run e2e` (Playwright browser tests in `e2e/web`; first run `npx playwright install chromium`). One test file: `npm test -- tests/nav.test.ts` (the path is relative to `apps/web`).
 
 Database commands (need Docker): `npx supabase db start` (empty local database with all migrations), `npx supabase test db` (pgTAP tests), `npx supabase db reset` (rebuild after changing a migration). Without Docker, rely on the `database` CI job.
 
-GitHub Actions runs lint, type check and tests (not the build), plus a `database` job that builds the database from empty and runs its tests, on every pull request and push to `main`; Vercel deploys `main` and builds a preview per pull request. Merge only when checks are green. Previews need a Vercel login; `scripts/check-preview.sh [PR number]` checks one from the terminal. Environment variable names go in `apps/web/.env.example`; values never get committed. Vercel's Root Directory is `apps/web`.
+GitHub Actions runs lint, type check and tests (not the build), plus a `database` job that builds the database from empty and runs its tests, and an `e2e-web` job that runs the Playwright tests (not a required check until it is stable), on every pull request and push to `main`; Vercel deploys `main` and builds a preview per pull request. Merge only when checks are green. Previews need a Vercel login; `scripts/check-preview.sh [PR number]` checks one from the terminal. Environment variable names go in `apps/web/.env.example`; values never get committed. Vercel's Root Directory is `apps/web`.
 
 ## Source of truth
 
@@ -30,7 +30,8 @@ npm workspace; run every command from the root, the root scripts forward to `app
 - `apps/web/`: the Next.js app (`src/`, `tests/`, config, `.env.example`). App-specific rules are in `apps/web/CLAUDE.md`; read it before changing app code. Local env values go in `apps/web/.env.local`.
 - `supabase/`: migrations and pgTAP tests. The `supabase` CLI is a root dev dependency.
 - `planning/`, `specs/`, `scripts/`, `.github/`, `.claude/`, `.specify/`: shared, at the root.
-- Later: `e2e/web` (Playwright, SCRUM-48), `apps/mobile`. The workspace patterns already cover `apps/*` and `e2e/*`.
+- `e2e/web/`: Playwright browser tests (SCRUM-48). Conventions are in `e2e/web/CLAUDE.md`; read it before adding a spec.
+- Later: `apps/mobile`. The workspace patterns already cover `apps/*` and `e2e/*`.
 - Paths in the rest of this file are from the repository root. Paths in `apps/web/CLAUDE.md` are from `apps/web/`.
 
 ## Database

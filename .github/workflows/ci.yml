@@ -37,3 +37,29 @@ jobs:
         run: npx supabase db start
       - name: Database tests
         run: npx supabase test db
+
+  e2e-web:
+    name: e2e-web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start the local database
+        run: npx supabase db start
+      - name: End-to-end tests
+        run: npm run e2e
+      - name: Upload the report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-web-report
+          path: |
+            e2e/web/playwright-report/
+            e2e/web/test-results/
+          if-no-files-found: ignore
