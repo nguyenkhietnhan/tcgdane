@@ -46,10 +46,10 @@ describe("TopBar", () => {
     expect(html).toContain(">USD</option>");
   });
 
-  it("has a closed account menu with an unavailable sign-in", () => {
+  it("has a closed account menu that links to sign-up, with sign-in not yet available", () => {
     expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>Account</);
-    expect(html).toMatch(/<button[^>]*aria-disabled="true"[^>]*>Sign in</);
-    expect(html).toContain("Coming soon");
+    expect(html).toMatch(/<a[^>]*href="\/sign-up"[^>]*>Sign up</);
+    expect(html).toContain("Sign in is coming soon");
   });
 
   it("has a closed Menu button for small screens", () => {

@@ -4,7 +4,7 @@ A portfolio tracker for Pokémon TCG collectors, modelled on the feature set of 
 
 ## Status
 
-Sprint 0. The repo holds the product requirements, sprint plan and backlog, plus a Next.js app with CI (F-01, SCRUM-13), a navigation shell with placeholder pages and Sentry error monitoring (F-04, SCRUM-16) and the database schema (F-02, SCRUM-14), which the app does not use yet. There are no product features yet.
+Sprint 0. The repo holds the product requirements, sprint plan and backlog, plus a Next.js app with CI (F-01, SCRUM-13), a navigation shell with placeholder pages and Sentry error monitoring (F-04, SCRUM-16), the database schema (F-02, SCRUM-14) and email sign-up with verification (A-01, SCRUM-18). Sign-in is not built yet.
 
 ## Development
 
