@@ -1,0 +1,131 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const signUpCall = vi.fn();
+const resendCall = vi.fn();
+const captureException = vi.fn();
+// Set by a test to make the client itself fail, like a network error would.
+let clientFails = false;
+
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => {
+    if (clientFails) throw new Error("network down for secret@example.com");
+    return { auth: { signUp: signUpCall, resend: resendCall } };
+  },
+}));
+vi.mock("@sentry/nextjs", () => ({
+  captureException: (...args: unknown[]) => captureException(...args),
+}));
+
+import { resendVerification, signUp } from "@/app/sign-up/actions";
+import { IDLE } from "@/app/sign-up/state";
+
+function form(email: string, password: string) {
+  const data = new FormData();
+  data.set("email", email);
+  data.set("password", password);
+  return data;
+}
+
+beforeEach(() => {
+  signUpCall.mockReset();
+  resendCall.mockReset();
+  captureException.mockReset();
+  clientFails = false;
+});
+
+describe("signUp", () => {
+  it("asks the user to check their email", async () => {
+    signUpCall.mockResolvedValue({
+      data: { user: { identities: [{ id: "1" }] } },
+      error: null,
+    });
+    const state = await signUp(IDLE, form(" Me@Example.com ", "12345678"));
+    expect(state).toEqual({ status: "check-email", email: "me@example.com" });
+    expect(signUpCall).toHaveBeenCalledWith({ email: "me@example.com", password: "12345678" });
+  });
+
+  it("rejects a weak password and a malformed email without calling Supabase", async () => {
+    const weak = await signUp(IDLE, form("a@b.co", "1234567"));
+    expect(weak).toMatchObject({ status: "error", fieldErrors: { password: expect.any(String) } });
+    const bad = await signUp(IDLE, form("nope", "12345678"));
+    expect(bad).toMatchObject({ status: "error", fieldErrors: { email: expect.any(String) } });
+    expect(signUpCall).not.toHaveBeenCalled();
+  });
+
+  it("shows 'already in use' when Supabase hides a duplicate (no identities)", async () => {
+    signUpCall.mockResolvedValue({ data: { user: { identities: [] } }, error: null });
+    const state = await signUp(IDLE, form("a@b.co", "12345678"));
+    expect(state).toMatchObject({
+      status: "error",
+      fieldErrors: { email: "This email is already in use." },
+    });
+  });
+
+  it("shows 'already in use' when Supabase returns the error", async () => {
+    signUpCall.mockResolvedValue({ data: {}, error: { code: "user_already_exists" } });
+    const state = await signUp(IDLE, form("a@b.co", "12345678"));
+    expect(state).toMatchObject({ fieldErrors: { email: "This email is already in use." } });
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("shows a server-side weak password error", async () => {
+    signUpCall.mockResolvedValue({ data: {}, error: { code: "weak_password" } });
+    const state = await signUp(IDLE, form("a@b.co", "12345678"));
+    expect(state).toMatchObject({ fieldErrors: { password: "Use at least 8 characters." } });
+  });
+
+  it("reports an unknown provider error without the email or password", async () => {
+    signUpCall.mockResolvedValue({
+      data: {},
+      error: { code: "boom", status: 500, message: "secret@example.com failed" },
+    });
+    const state = await signUp(IDLE, form("secret@example.com", "hunter2hunter2"));
+    expect(state).toMatchObject({ status: "error", message: "Something went wrong. Try again." });
+    const reported = JSON.stringify(captureException.mock.calls);
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(reported).not.toContain("secret@example.com");
+    expect(reported).not.toContain("hunter2hunter2");
+  });
+
+  it("keeps the email and reports a thrown error without personal data", async () => {
+    clientFails = true;
+    const state = await signUp(IDLE, form("secret@example.com", "hunter2hunter2"));
+    expect(state).toMatchObject({
+      status: "error",
+      email: "secret@example.com",
+      message: "Something went wrong. Try again.",
+    });
+    const reported = JSON.stringify(captureException.mock.calls);
+    expect(reported).not.toContain("secret@example.com");
+    expect(reported).not.toContain("hunter2hunter2");
+  });
+});
+
+describe("resendVerification", () => {
+  it("sends a new email", async () => {
+    resendCall.mockResolvedValue({ error: null });
+    expect(await resendVerification(" Me@Example.com ")).toEqual({ status: "sent" });
+    expect(resendCall).toHaveBeenCalledWith({ type: "signup", email: "me@example.com" });
+  });
+
+  it("returns the wait time when asked too soon", async () => {
+    resendCall.mockResolvedValue({
+      error: {
+        code: "over_email_send_rate_limit",
+        message: "you can only request this after 42 seconds",
+      },
+    });
+    expect(await resendVerification("a@b.co")).toMatchObject({
+      status: "error",
+      retryAfterSeconds: 42,
+    });
+  });
+
+  it("returns a generic message when the client fails", async () => {
+    clientFails = true;
+    expect(await resendVerification("a@b.co")).toEqual({
+      status: "error",
+      message: "Something went wrong. Try again.",
+    });
+  });
+});

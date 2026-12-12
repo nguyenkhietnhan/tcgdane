@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository state
 
-Sprint 0 of **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. The repo holds the planning documents and a Next.js app with CI (F-01), a navigation shell with placeholder pages and Sentry error monitoring (F-04). The database schema (F-02) is in `supabase/`; the app does not connect to it yet. There are no product features yet.
+Sprint 0 of **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. The repo holds the planning documents and a Next.js app with CI (F-01), a navigation shell with placeholder pages and Sentry error monitoring (F-04). The database schema (F-02) is in `supabase/`. Email sign-up with verification (A-01) is the first feature; sign-in is not built yet.
 
 Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (Vitest, single run). One test file: `npm test -- tests/nav.test.ts`.
 
@@ -28,19 +28,21 @@ GitHub Actions runs lint, type check and tests (not the build), plus a `database
 Next.js 16 (App Router), React 19, TypeScript. This Next.js version differs from older ones: read the guide in `node_modules/next/dist/docs/` before writing code (see `AGENTS.md`). For example, error boundaries receive `retry`, and `next.config.ts` turns on `cacheComponents` and `partialPrefetching`.
 
 - `src/app/`: `/` plus placeholder pages `/explore`, `/sets` and `/portfolio`, and the root `loading`, `error`, `global-error` and `not-found` files.
-- `src/components/shell/`: the top bar, with navigation, mobile menu and account menu. Search and sign-in are shown as unavailable, and USD is the only currency.
+- `src/components/shell/`: the top bar, with navigation, mobile menu and account menu. Search is shown as unavailable, the account menu links to sign-up (sign-in is shown as coming soon), and USD is the only currency.
 - `src/components/states/`: shared `Loading`, `EmptyState` and `ErrorState`.
-- `src/lib/`: `nav.ts` (section list), `site.ts` (title and description), `monitoring.ts` (Sentry options).
+- `src/lib/`: `nav.ts` (section list), `site.ts` (title and description), `monitoring.ts` (Sentry options), `auth.ts` (sign-up rules and error messages), `supabase/` (environment check and the server client).
+- Sign-up (A-01): `/sign-up` (form and server actions in `src/app/sign-up/`) and `/auth/confirm` (the link in the verification email; it verifies and signs the user in). Supabase Auth settings live in `supabase/config.jsonc` (confirmation on, 8-character passwords, one email a minute) with the email template in `supabase/templates/`. The hosted project needs the same settings by hand.
 - Sentry is wired up in `src/instrumentation*.ts` and `src/sentry.*.config.ts`, all using `monitoringOptions()`. It sends errors only, with no personal data, and nothing without `NEXT_PUBLIC_SENTRY_DSN`. An error boundary must call `Sentry.captureException` itself.
 - Styling is CSS Modules and `src/app/globals.css`.
 - `supabase/migrations/`: SQL migrations (catalog and prices, then collector data). Never edit one that has been applied to the hosted database; add a new one with `npx supabase migration new <name>`.
+- A trigger on `auth.users` gives each new account a profile and a portfolio "Main". Policies on profile, portfolio, holding and watch let a collector read their own rows, but saving needs a verified email (`public.is_verified()`). Pgtap tests that insert users must set `email_confirmed_at` and clear the rows the trigger made.
 - Every new table needs, in the same migration: `revoke all` from `anon` and `authenticated`, explicit grants (including to `service_role`), row-level security and a policy. `access_coverage.test.sql` fails otherwise; a table anyone may read must also be added to its `public_read` list.
 - `supabase/tests/database/`: pgTAP tests. Who may do what is described in `specs/SCRUM-14-database-schema-v1/contracts/data-access.md`.
 - `tests/`: Vitest, no DOM environment; components are tested with `renderToStaticMarkup`. `@/` maps to `src/`.
 
 ## Planned architecture
 
-The stack is the PRD's suggestion, adopted by the sprint plan: Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price job, Sentry. Free tiers only. The database schema exists; auth, the app's connection to Supabase and the price job are not built yet.
+The stack is the PRD's suggestion, adopted by the sprint plan: Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price job, Sentry. Free tiers only. The database schema exists and the app connects to Supabase Auth for sign-up; sign-in, session refresh and the price job are not built yet.
 
 Constraints that shape the design:
 

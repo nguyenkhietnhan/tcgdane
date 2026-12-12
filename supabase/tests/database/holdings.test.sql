@@ -3,7 +3,11 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
-insert into auth.users (id) values ('00000000-0000-0000-0000-00000000000a');
+insert into auth.users (id, email_confirmed_at) values ('00000000-0000-0000-0000-00000000000a', now());
+-- The sign-up trigger gives every account a profile and "Main". These tests set up
+-- their own rows, so start from an empty slate. Accounts are verified (SCRUM-18).
+delete from public.portfolio;
+delete from public.profile;
 
 insert into public.game (slug, name) values ('testgame', 'Test Game');
 insert into public.card_set (game_id, code, name)

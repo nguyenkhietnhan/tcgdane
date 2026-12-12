@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type KeyboardEvent, useRef, useState } from "react";
 import styles from "./shell.module.css";
 
@@ -28,16 +29,11 @@ export function AccountMenu() {
         Account
       </button>
       <div id="account-panel" className={styles.accountPanel} hidden={!open}>
-        <button
-          type="button"
-          className={styles.button}
-          aria-disabled="true"
-          aria-describedby="sign-in-hint"
-        >
-          Sign in
-        </button>
+        <Link href="/sign-up" className={styles.button}>
+          Sign up
+        </Link>
         <span id="sign-in-hint" className={styles.hint}>
-          Coming soon
+          Sign in is coming soon
         </span>
       </div>
     </div>
