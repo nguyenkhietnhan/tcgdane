@@ -10,7 +10,7 @@ disable-model-invocation: true
 Take one ticket from analysis to **In Testing** without waiting for the user. The pull request is **not merged** here: it is merged only after QA finishes testing. QA and the merge come after and are not part of this skill (a separate QA workflow will handle them).
 
 ```
-analyze → gate → [In Progress] → specify → clarify → plan → tasks → implement
+analyze → gate → [In Progress] → specify → clarify → update Jira ticket → test cases → plan → tasks → implement
         → pull request → [Code Review] → review ─ good ──→ [In Testing] → stop (PR stays open)
                                             └─ needs fixes → [In Progress] → implement → review again
 ```
@@ -79,6 +79,19 @@ Also settle every remaining `[NEEDS CLARIFICATION]` marker and any assumption th
 
 One exception: if a question is "owner only" as defined in `review-ticket-analysis` (money, legal risk, more personal data or access, scope change, going against a PRD decision, risk to real data, an action only the owner can take), do not answer it. Stop and ask.
 
+## 3a. Update the Jira ticket after specify
+
+`spec.md` is now final, so make the ticket carry the full requirements. Take the `## User Scenarios & Testing` section of `specs/<KEY>-*/spec.md` (user stories with their acceptance scenarios, and Edge Cases), exactly as the spec words it, and put it in the ticket description with `editJiraIssue`:
+
+1. Read the current description with `getJiraIssue`. Keep all of it.
+2. Append one section headed `User Scenarios & Testing (from spec.md after clarify)`. If a section with that heading is already there (a rerun), replace it instead of adding a second one.
+3. Do not change other fields, the status or the acceptance criteria field. Do not add anything the spec does not say.
+4. Read the ticket again and check the section is there and complete. If the edit fails, retry once, then stop (see "Stopping").
+
+## 3b. Generate test cases
+
+Invoke `generate-testcases` with the path of `specs/<KEY>-*/spec.md` as its input file (not the Jira key). It writes `planning/testcases/<KEY>_TestCases.md`, which is committed with the ticket's work in step 6. Overwrite an existing file. Mention the file in the PR description and in the ticket comment in step 6.
+
 ## 4. Plan and tasks
 
 Invoke `speckit-plan`, then `speckit-tasks`. If the plan fails its constitution check and cannot be changed to pass, stop.
@@ -105,7 +118,7 @@ While there are unfinished tasks or failing checks, add 1 to `implement_retries`
 4. Invoke `write-pr-description`. Add a "Manual steps" section if there are manual tasks.
 5. If the branch has no open PR, create one: `gh pr create --base main --head tickets/<KEY> --title "<KEY>: <title>" --body-file <file>`. Put the body file in a temporary folder, not the repository. If a PR is already open, update its body with `gh pr edit`.
 6. Move the ticket to **Code Review**.
-7. Comment on the ticket: `Pull request ready for code review: <PR URL>` plus a one-line summary.
+7. Comment on the ticket: `Pull request ready for code review: <PR URL>` plus a one-line summary and the path of the test cases file.
 
 ## 7. Code review
 
