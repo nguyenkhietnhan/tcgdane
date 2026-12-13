@@ -71,13 +71,15 @@ Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price j
 
 One person, full time.
 
-| Sprint | Dates | Goal |
-|---|---|---|
-| S0 | Dec 7-11, 2026 | Deployed empty app, database schema, price source decided |
-| S1 | Dec 14-25, 2026 | Sign up, sign in, search and browse the catalog |
-| S2 | Dec 28, 2026 - Jan 8, 2027 | Daily prices in USD or VND with charts, portfolios |
-| S3 | Jan 11-22, 2027 | Holdings, value and gain/loss, dashboard, price override |
-| S4 | Jan 25 - Feb 5, 2027 | Compliance, testing, private beta with 20-50 users |
+| Sprint | Version | Dates | Goal |
+|---|---|---|---|
+| S0 | v0.1.0 | Dec 7-11, 2026 | Deployed empty app, database schema, price source decided |
+| S1 | v0.2.0 | Dec 14-25, 2026 | Sign up, sign in, search and browse the catalog |
+| S2 | v0.3.0 | Dec 28, 2026 - Jan 8, 2027 | Daily prices in USD or VND with charts, portfolios |
+| S3 | v0.4.0 | Jan 11-22, 2027 | Holdings, value and gain/loss, dashboard, price override |
+| S4 | v0.5.0 | Jan 25 - Feb 5, 2027 | Compliance, testing, private beta with 20-50 users |
+
+Each sprint ends in one Jira version (release). It ships only when its sprint goal and release criteria are met; see the sprint plan, section 5.
 
 ## Documents
 
