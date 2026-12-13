@@ -1,6 +1,6 @@
 ---
 name: switch-ticket-branch
-description: Switch to a Jira ticket's git branch, tickets/<ISSUE-KEY>, creating it from main if needed and making sure it exists both locally and on origin. Use when the user asks to check out, switch to, create or start the branch for a ticket (for example "switch to SCRUM-17"). Also run by analyze-jira-ticket and, as a hook, by speckit-specify before they write anything.
+description: Switch to a Jira ticket's git branch, tickets/<ISSUE-KEY>, creating it from dev if needed and making sure it exists both locally and on origin. Use when the user asks to check out, switch to, create or start the branch for a ticket (for example "switch to SCRUM-17"). Also run by analyze-jira-ticket and, as a hook, by speckit-specify before they write anything.
 ---
 
 # Switch to the ticket branch
@@ -21,7 +21,7 @@ Given only a story ID such as `F-02`, find the key in Jira with `searchJiraIssue
 4. Switch, using the first case that applies:
    - The branch exists locally: `git switch tickets/<KEY>`
    - It exists only on origin: `git switch --track origin/tickets/<KEY>`
-   - It does not exist: `git switch --no-track -c tickets/<KEY> origin/main`
+   - It does not exist: `git switch --no-track -c tickets/<KEY> origin/dev`
 5. Sync with origin:
    - The branch is not on origin: `git push -u origin tickets/<KEY>`
    - It is on origin: `git pull --ff-only origin tickets/<KEY>`
