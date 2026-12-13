@@ -287,6 +287,10 @@
         "confirmation": {
           "subject": "Confirm your email for TCG Dane",
           "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Reset your TCG Dane password",
+          "content_path": "./supabase/templates/recovery.html"
         }
       },
 

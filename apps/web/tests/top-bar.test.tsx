@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { TopBar } from "@/components/shell/TopBar";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/sets" }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
+vi.mock("@/app/sign-in/actions", () => ({ signOut: async () => {} }));
 
 const html = renderToStaticMarkup(<TopBar />);
 
@@ -46,10 +48,11 @@ describe("TopBar", () => {
     expect(html).toContain(">USD</option>");
   });
 
-  it("has a closed account menu that links to sign-up, with sign-in not yet available", () => {
+  it("has a closed account menu that links to sign-in and sign-up while signed out", () => {
     expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>Account</);
+    expect(html).toMatch(/<a[^>]*href="\/sign-in"[^>]*>Sign in</);
     expect(html).toMatch(/<a[^>]*href="\/sign-up"[^>]*>Sign up</);
-    expect(html).toContain("Sign in is coming soon");
+    expect(html).not.toContain("Sign in is coming soon");
   });
 
   it("has a closed Menu button for small screens", () => {
