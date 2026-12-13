@@ -20,7 +20,8 @@ export class SignInPage {
     this.emailError = page.locator("#email-error");
     this.passwordError = page.locator("#password-error");
     // The message above the form for a wrong password or a service failure.
-    this.formError = page.getByRole("alert");
+    // Scoped to the page content: Next adds its own empty alert for route changes.
+    this.formError = page.locator("main").getByRole("alert");
   }
 
   async goto() {
