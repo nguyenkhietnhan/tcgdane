@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { SignUpPage } from "../pages/sign-up.page";
+import { SignUpPage } from "../../pages/sign-up.page";
 
 // Test titles start with the ticket and the manual test case ID in
 // planning/testcases/. Validation fails before any call to Supabase, so these

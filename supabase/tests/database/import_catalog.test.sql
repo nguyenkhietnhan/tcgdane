@@ -1,0 +1,108 @@
+-- Catalog import functions: SCRUM-21 spec.md User Stories 1 to 3.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(24);
+
+-- Sets
+select is(public.import_catalog_set('ic1', 'Import Set', date '2026-01-01'), 'added',
+  'a new set is added');
+select is(public.import_catalog_set('ic1', 'Import Set', date '2026-01-01'), 'unchanged',
+  'the same set again is unchanged');
+select is(public.import_catalog_set('ic1', 'Import Set Renamed', date '2026-01-01'), 'updated',
+  'a changed set name is updated');
+select is((select count(*)::int from public.card_set where code = 'ic1'), 1,
+  'the set exists once');
+
+-- Cards
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-1","name":"Card One","number":"1","rarity":"Rare",
+   "image_url":"https://example.com/1/high.webp","tcgdex_card_id":"ic1-1",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":500},
+               {"finish":"Reverse Holofoil","tcgplayer_product_id":500},
+               {"finish":"Holofoil","tcgplayer_product_id":null}]}
+$j$::jsonb), 'added', 'a new card is added');
+select is((select count(*)::int from public.variant v join public.product p on p.id = v.product_id
+           where p.key = 'ic1-1'), 3, 'one variant per finish');
+select is((select tcgplayer_product_id from public.variant v join public.product p on p.id = v.product_id
+           where p.key = 'ic1-1' and v.finish = 'Holofoil'), null,
+  'a variant without a product ID keeps it empty');
+select is((select language from public.variant v join public.product p on p.id = v.product_id
+           where p.key = 'ic1-1' and v.finish = 'Normal'), 'en', 'language is en');
+
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-1","name":"Card One","number":"1","rarity":"Rare",
+   "image_url":"https://example.com/1/high.webp","tcgdex_card_id":"ic1-1",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":500},
+               {"finish":"Reverse Holofoil","tcgplayer_product_id":500},
+               {"finish":"Holofoil","tcgplayer_product_id":null}]}
+$j$::jsonb), 'unchanged', 'the same card again is unchanged');
+
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-1","name":"Card One","number":"1","rarity":"Rare Holo",
+   "image_url":"https://example.com/1/high.webp","tcgdex_card_id":"ic1-1",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":500},
+               {"finish":"Reverse Holofoil","tcgplayer_product_id":500},
+               {"finish":"Holofoil","tcgplayer_product_id":null}]}
+$j$::jsonb), 'updated', 'a changed rarity is updated');
+select is((select rarity from public.product where key = 'ic1-1'), 'Rare Holo',
+  'the new rarity is stored');
+
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-1","name":"Card One","number":"1","rarity":"Rare Holo",
+   "image_url":"https://example.com/1/high.webp","tcgdex_card_id":"ic1-1",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":500},
+               {"finish":"Reverse Holofoil","tcgplayer_product_id":500},
+               {"finish":"Holofoil","tcgplayer_product_id":777}]}
+$j$::jsonb), 'updated', 'a product ID found later is updated');
+select is((select tcgplayer_product_id from public.variant v join public.product p on p.id = v.product_id
+           where p.key = 'ic1-1' and v.finish = 'Holofoil'), 777, 'the new product ID is stored');
+
+-- A run that finds no product ID keeps the stored one
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-1","name":"Card One","number":"1","rarity":"Rare Holo",
+   "image_url":"https://example.com/1/high.webp","tcgdex_card_id":"ic1-1",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":null},
+               {"finish":"Reverse Holofoil","tcgplayer_product_id":500},
+               {"finish":"Holofoil","tcgplayer_product_id":777}]}
+$j$::jsonb), 'unchanged', 'a missing product ID in a later run changes nothing');
+select is((select tcgplayer_product_id from public.variant v join public.product p on p.id = v.product_id
+           where p.key = 'ic1-1' and v.finish = 'Normal'), 500, 'and the stored product ID is kept');
+
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-2","name":"Bare Card","number":"2","rarity":null,
+   "image_url":null,"tcgdex_card_id":"ic1-2",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":null}]}
+$j$::jsonb), 'added', 'a card with no rarity, image or product ID is added');
+select is((select rarity is null and image_url is null from public.product where key = 'ic1-2'), true,
+  'its rarity and image stay empty');
+
+-- Failures write nothing
+select throws_ok($j$select public.import_catalog_card(
+  '{"set_code":"ic1","key":"ic1-3","name":"No Variants","number":"3","variants":[]}'::jsonb)$j$,
+  'a card needs at least one variant', 'a card without variants is refused');
+select is((select count(*)::int from public.product where key = 'ic1-3'), 0,
+  'and nothing is written for it');
+select throws_ok($j$select public.import_catalog_card(
+  '{"set_code":"nope","key":"x-1","name":"X","number":"1","variants":[{"finish":"Normal"}]}'::jsonb)$j$,
+  'unknown set nope', 'an unknown set is refused');
+select throws_ok($j$select public.import_catalog_card(
+  '{"set_code":"ic1","key":"ic1-4","name":" ","number":"4","variants":[{"finish":"Normal"}]}'::jsonb)$j$,
+  '23514', null, 'an invalid value is refused');
+select is((select count(*)::int from public.product where key = 'ic1-4'), 0,
+  'and the card is not left half-written');
+
+-- Access
+select is(
+  (select bool_or(has_function_privilege(r, f, 'execute'))
+     from unnest(array['anon', 'authenticated']) r,
+          unnest(array['public.import_catalog_set(text, text, date)',
+                       'public.import_catalog_card(jsonb)']) f),
+  false, 'visitors and collectors cannot run the import functions');
+select is(
+  (select bool_and(has_function_privilege('service_role', f, 'execute'))
+     from unnest(array['public.import_catalog_set(text, text, date)',
+                       'public.import_catalog_card(jsonb)']) f),
+  true, 'the service role can run them');
+
+select * from finish();
+rollback;

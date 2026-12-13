@@ -17,6 +17,8 @@ analyze → gate → [In Progress] → specify → clarify → update Jira ticke
                                                   └─ fail → PR line comments → fix → rerun (max 3)
              → merge PR into dev → [Done] → regression suite on dev ─ pass ──→ merge dev into main → end
                                                   └─ fail → rerun up to 3 times → still failing → Jira bug
+No automation test cases → skip the Playwright steps (8, 9.1-9.3), still wait for CI and merge into dev → [Done]
+No specs under e2e/web/regression → skip the regression run, merge dev into main
 ```
 
 Ticket:
@@ -169,12 +171,16 @@ Decide:
 
 ## 8. Implement the Playwright tests
 
+**Skip check.** Read `planning/testcases/<KEY>_TestCases.md`. If no case is labelled `automation` and none is labelled `regression`, there is nothing to automate: do not run `implement-playwright-tests` or `review-playwright-tests` and do not run any Playwright spec. Note "No automation or regression test cases, Playwright skipped" in the PR comment and the final report, save the state file with `step` set to `e2e-review`, and go to step 9 points 4-6 (wait for green CI, merge into `dev`), then step 10 and on. Otherwise continue below.
+
 1. Invoke `implement-playwright-tests` with `planning/testcases/<KEY>_TestCases.md`. Its run of the new specs must pass; if a test fails because of an app bug rather than a test mistake, do not weaken the test (see step 10 for how failures are handled).
 2. Run `npm run lint` and `npm run typecheck` and fix what they report.
 3. Commit the specs and anything else the skill produced on `tickets/<KEY>` (`<KEY>: add Playwright tests`), then `git push`.
 4. Save the state file with `step` set to `e2e-review`.
 
 ## 9. Review the Playwright tests, then merge into dev
+
+If step 8 was skipped, do only points 4-6 here.
 
 1. Note the head commit (`gh pr view <number> --json headRefOid`). Start a fresh `general-purpose` agent to run `review-playwright-tests` for the ticket, so the tests are not judged by whoever wrote them. Ask it to return the verdict, the test run result, and for each problem the file path, line number, problem and suggested fix. The skill's "read-only" and "ask the user" rules apply to that agent only; you do the commenting and fixing. Skip its Jira report step 10 (you post the report yourself).
 2. **If there are failures or lines to fix**:
@@ -196,12 +202,12 @@ Decide:
 
 ## 10. Move the ticket to Done
 
-Move the ticket to **Done** and comment: `Pull request merged into dev: <PR URL>. Playwright tests reviewed and passing.` Save the state file with `step` set to `regression`.
+Move the ticket to **Done** and comment: `Pull request merged into dev: <PR URL>. Playwright tests reviewed and passing.` (If Playwright was skipped, say `No automation test cases, Playwright skipped.` instead of the second sentence.) Save the state file with `step` set to `regression`.
 
 ## 11. Regression on dev, then merge into main
 
-1. `git fetch origin`, check out `dev` and `git pull`. Run the regression suite (the specs under `e2e/web/regression`, using the project's e2e command from `e2e/web/CLAUDE.md`).
-2. **If it passes**: merge `dev` into `main` (`gh pr create --base main --head dev` and merge it, or the repository's usual way; no force-push, no `--delete-branch`). Comment on the ticket with the result and that `dev` was merged into `main`. Switch back to a clean state and **end the run**.
+1. `git fetch origin`, check out `dev` and `git pull`. **If there are no spec files under `e2e/web/regression`, skip the regression run** and go straight to point 2 (merge `dev` into `main`), saying in the ticket comment that there was no regression suite to run. Otherwise run the regression suite (the specs under `e2e/web/regression`, using the project's e2e command from `e2e/web/CLAUDE.md`).
+2. **If it passes (or was skipped)**: merge `dev` into `main` (`gh pr create --base main --head dev` and merge it, or the repository's usual way; no force-push, no `--delete-branch`). Comment on the ticket with the result and that `dev` was merged into `main`. Switch back to a clean state and **end the run**.
 3. **If it fails**: run the failing tests again, up to 3 times in total (`regression_reruns`), to tell a flaky test from a real bug.
    - If any rerun passes the failing test, and the suite is green overall, treat it as flaky: note it in the report, and continue as in point 2.
    - If it still fails on all 3 runs, do **not** merge into `main`. Invoke `jira-bug-ticket` with the failing test names, the error output, the commit of `dev`, and a link to the ticket. Approval is given in advance for this bug only: create it without asking, after the duplicate check. Link it to `<KEY>`, comment on `<KEY>` with the bug key, and stop.
