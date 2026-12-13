@@ -12,16 +12,19 @@ export class SignInPage {
   readonly formError: Locator;
 
   constructor(private readonly page: Page) {
+    // After a client-side navigation Next keeps the previous page in the DOM, hidden.
+    // Role queries skip hidden elements, so scope to the visible main to avoid its fields.
+    const main = page.getByRole("main");
     this.heading = page.getByRole("heading", { name: "Sign in" });
-    this.email = page.getByLabel("Email");
-    this.password = page.getByLabel("Password");
-    this.submit = page.getByRole("button", { name: "Sign in" });
-    this.forgotPassword = page.getByRole("link", { name: "Forgot your password?" });
-    this.emailError = page.locator("#email-error");
-    this.passwordError = page.locator("#password-error");
+    this.email = main.getByLabel("Email");
+    this.password = main.getByLabel("Password");
+    this.submit = main.getByRole("button", { name: "Sign in" });
+    this.forgotPassword = main.getByRole("link", { name: "Forgot your password?" });
+    this.emailError = main.locator("#email-error");
+    this.passwordError = main.locator("#password-error");
     // The message above the form for a wrong password or a service failure.
     // Scoped to the page content: Next adds its own empty alert for route changes.
-    this.formError = page.locator("main").getByRole("alert");
+    this.formError = main.getByRole("alert");
   }
 
   async goto() {
