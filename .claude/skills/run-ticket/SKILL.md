@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Run a ticket
 
-Take one ticket from analysis to **In Testing** without waiting for the user. The pull request is **not merged** here: it is merged only after QA finishes testing. QA and the merge come after and are not part of this skill (a separate QA workflow will handle them).
+Take one ticket from analysis to **In Testing** without waiting for the user. The pull request is **not merged** here: it is merged into `dev` only after QA finishes testing. QA and the merge come after and are not part of this skill (a separate QA workflow will handle them).
 
 ```
 analyze → gate → [In Progress] → specify → clarify → update Jira ticket → test cases → plan → tasks → implement
@@ -113,10 +113,10 @@ While there are unfinished tasks or failing checks, add 1 to `implement_retries`
 ## 6. Pull request
 
 1. Commit the ticket's work on `tickets/<KEY>`. Check `git status` first so nothing unrelated or secret is included.
-2. `git fetch origin`; if the branch is behind `origin/main`, `git merge origin/main` and rerun the checks. Resolve only trivial conflicts; otherwise abort the merge and stop.
+2. `git fetch origin`; if the branch is behind `origin/dev`, `git merge origin/dev` and rerun the checks. The `dev` branch is where finished tickets are merged, so the pull request targets `dev`, not `main`. Resolve only trivial conflicts; otherwise abort the merge and stop.
 3. `git push`.
 4. Invoke `write-pr-description`. Add a "Manual steps" section if there are manual tasks.
-5. If the branch has no open PR, create one: `gh pr create --base main --head tickets/<KEY> --title "<KEY>: <title>" --body-file <file>`. Put the body file in a temporary folder, not the repository. If a PR is already open, update its body with `gh pr edit`.
+5. If the branch has no open PR, create one: `gh pr create --base dev --head tickets/<KEY> --title "<KEY>: <title>" --body-file <file>`. Put the body file in a temporary folder, not the repository. If a PR is already open, update its body with `gh pr edit`, and if its base is not `dev`, change it with `gh pr edit <number> --base dev`.
 6. Move the ticket to **Code Review**.
 7. Comment on the ticket: `Pull request ready for code review: <PR URL>` plus a one-line summary and the path of the test cases file.
 

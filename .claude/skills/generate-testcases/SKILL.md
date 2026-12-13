@@ -63,6 +63,23 @@ Give every case zero, one or two labels, decided case by case from the case itse
 - Both labels are independent: a case may have both, one or neither. When unsure, leave the label off and say why in the case's **Label reason**.
 - Give the reason in one short clause per label, naming the property that decided it (for example "form validation visible in the browser" or "checks database rows, not a browser"). Do not mark by habit.
 
+## Regression folder
+
+Every case labelled `regression` gets a **Regression folder**: the name of the folder under `e2e/web/regression/` where its test is kept (for example `regression/catalog`). The suite is grouped by what is tested, not by ticket, so the name comes from the case, not from the ticket key.
+
+Choose the name like this:
+
+1. **Look at what exists first.** List the folders already under `e2e/web/regression/` and the `Regression folder` values in other files in `planning/testcases/`. If one fits, reuse it exactly. Do not create a near-duplicate (`sign-up` and `signup`, `catalog` and `catalog-import`).
+2. **Otherwise name the thing the case exercises, in this order of preference:**
+   - a **page or screen** the user works on, when the case is a browser flow (`sign-up`, `sign-in`, `portfolio`, `card-detail`);
+   - else the **function or capability** under test, when there is no page (`catalog` for catalog import and its data rules, `prices`, `fx-rates`);
+   - never the ticket key, the sprint, a test type (`e2e`, `smoke`) or a tool (`playwright`, `supabase`).
+3. **Group by feature, not by case.** Cases of one ticket that test the same page or capability share one folder. Split a ticket across folders only when its regression cases really test different pages or capabilities. Keep the number of folders small; a folder holding one case is fine only if no existing folder fits.
+4. **Format:** lowercase, kebab-case, one word where possible, singular or the product's own term (`catalog`, not `catalog-importer-script`). Write it as `regression/<name>`.
+5. Say in one clause, in the **Label reason**, why that name fits when it is not obvious.
+
+A case without the `regression` label has no Regression folder (write nothing for it).
+
 ## Output
 
 Write English Markdown to `planning/testcases/<KEY>_TestCases.md` (create the folder if needed). Use the Jira key; for a file with no key, use the story ID inside it, else the file's name without extension. If the file exists, overwrite it, since it is a generated artifact; say so.
@@ -90,6 +107,7 @@ Use this structure exactly:
 - **Priority:** P1
 - **Labels:** automation, regression (or "none")
 - **Label reason:** <automation: why or why not; regression: why or why not>
+- **Regression folder:** regression/<name> (only for cases labelled regression; leave this line out otherwise)
 - **Source:** AC-1 (<criterion quoted or briefly paraphrased>)
 - **Objective:** <one sentence>
 - **Preconditions:** <state the system and test data must be in, or N/A>
@@ -120,6 +138,7 @@ Rules for the table:
 - Every acceptance criterion and every listed edge case appears in the Source column of at least one case, or in "Not covered or unclear" with a reason.
 - No case lacks a source; remove any that does.
 - Every case has a Labels line and a reason for each label given or withheld, and the label counts in the header match the body.
+- Every `regression` case has a Regression folder, and none without that label has one. Folder names follow the rules above and reuse existing ones.
 - The summary table, the counts and the body agree, and priorities run P1 then P2 then P3.
 
-Finish by telling the user the file path, the counts per priority, the counts per label, and anything placed under "Not covered or unclear".
+Finish by telling the user the file path, the counts per priority, the counts per label, the regression folders used (and which are new), and anything placed under "Not covered or unclear".
