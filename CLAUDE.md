@@ -10,7 +10,7 @@ Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`,
 
 Database commands (need Docker): `npx supabase db start` (empty local database with all migrations), `npx supabase test db` (pgTAP tests), `npx supabase db reset` (rebuild after changing a migration). Without Docker, rely on the `database` CI job.
 
-GitHub Actions runs lint, type check and tests (not the build), plus a `database` job that builds the database from empty and runs its tests, and an `e2e-web` job that runs the Playwright tests (not a required check until it is stable), on every pull request and push to `main`; Vercel deploys `main` and builds a preview per pull request. Merge only when checks are green. Previews need a Vercel login; `scripts/check-preview.sh [PR number]` checks one from the terminal. Environment variable names go in `apps/web/.env.example`; values never get committed. Vercel's Root Directory is `apps/web`.
+GitHub Actions runs lint, type check and tests (not the build), plus a `database` job that builds the database from empty and runs its tests, and an `e2e-web` job that runs the Playwright tests (not a required check until it is stable), on every pull request and push to `main`; Vercel deploys `main` and builds a preview per pull request. Finished tickets are merged into `dev` (see "Branches and commits"); `main` is updated from `dev` by the owner. Merge only when checks are green. Previews need a Vercel login; `scripts/check-preview.sh [PR number]` checks one from the terminal. Environment variable names go in `apps/web/.env.example`; values never get committed. Vercel's Root Directory is `apps/web`.
 
 ## Source of truth
 
@@ -65,12 +65,13 @@ Tickets are built with the `speckit-*` skills (specify, plan, tasks, implement).
 
 ## Branches and commits
 
+- `dev` is the integration branch: every ticket branch is created from `origin/dev` and its pull request targets `dev`. Nothing is committed to `dev` or `main` directly.
 - One branch per ticket, named `tickets/<KEY>` (for example `tickets/SCRUM-13`). Do all of the ticket's work on it: code, docs, task ticks, fixes. Do not create extra branches such as `-wrap-up` or `-first-release`.
 - To test that something fails (broken lint, type error, failing test or build), use a temporary local branch. Never push it, never commit its changes to the ticket branch and never open a pull request from it. Delete it as soon as the check is done (`git branch -D`), and switch back to the ticket branch.
 - If a check needs CI or a Vercel preview to fail, break it on the ticket branch, watch the result, then undo it in a follow-up commit. Do not push a temporary branch.
 - Commit messages: a short subject (`<KEY>: what changed`, about 60 characters) plus at most one or two lines of why, when it is not obvious. No long bodies.
 - Never delete an existing branch, local or on GitHub, and do not use `--delete-branch` when closing or merging a pull request. Only the owner removes branches.
-- Open one pull request per ticket from its branch. Merge only when checks are green.
+- Open one pull request per ticket from its branch, with base `dev`. Merge only when checks are green. To bring the branch up to date, merge `origin/dev` into it.
 
 ## Hooks
 
