@@ -11,7 +11,11 @@ Playwright browser tests for the web app in `apps/web`. Paths here are from `e2e
 
 ## Layout
 
-- `specs/*.spec.ts`: the tests. Only `*.spec.ts` files are run. Vitest (`apps/web/tests/**/*.test.ts`) never sees them, and Playwright never sees Vitest files.
+- `tickets/<KEY>/*.spec.ts`: the tests for one ticket's manual test cases (`planning/testcases/<KEY>_TestCases.md`), for example `tickets/SCRUM-18/`. Playwright project `tickets`.
+- `regression/<feature>/*.spec.ts`: the regression suite, grouped by feature, not by ticket. Playwright project `regression`. Only cases labelled `regression` in the test case file belong here.
+- Only `*.spec.ts` files are run. Vitest (`apps/web/tests/**/*.test.ts`) never sees them, and Playwright never sees Vitest files.
+- Promote, don't duplicate: when a ticket test is labelled `regression`, `git mv` it from `tickets/<KEY>/` to `regression/<feature>/`. Keep its title (ticket key and TC ID). Page objects, fixtures and helpers stay shared at the top; import them, never copy them.
+- Run one suite: `npx playwright test --project=regression` or `--project=tickets` (from `e2e/web`). One ticket: `npx playwright test tickets/SCRUM-18`.
 - `pages/*.page.ts`: one page object per page: locators and actions, no test decisions.
 - `fixtures/`, `helpers/`: shared setup and utilities (empty for now).
 - Saved sign-in state would go in `.auth/` (git-ignored); sign-in is not built yet.

@@ -5,7 +5,6 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const isCI = Boolean(process.env.CI);
 
 export default defineConfig({
-  testDir: "./specs",
   testMatch: "**/*.spec.ts",
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
@@ -15,7 +14,12 @@ export default defineConfig({
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    // Tests written while building a ticket: tickets/<KEY>/*.spec.ts
+    { name: "tickets", testDir: "./tickets", use: { ...devices["Desktop Chrome"] } },
+    // The regression suite, grouped by feature: regression/<feature>/*.spec.ts
+    { name: "regression", testDir: "./regression", use: { ...devices["Desktop Chrome"] } },
+  ],
   webServer: {
     // Run from the repository root so the workspace scripts resolve.
     cwd: path.resolve(__dirname, "../.."),
