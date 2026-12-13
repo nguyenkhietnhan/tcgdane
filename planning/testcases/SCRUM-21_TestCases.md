@@ -36,6 +36,7 @@
 - **Priority:** P1
 - **Labels:** regression
 - **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: main flow of the feature.
+- **Regression folder:** regression/catalog
 - **Source:** US1-AC1
 - **Objective:** Verify the first import fills an empty catalog from the source.
 - **Preconditions:** Empty catalog (no sets, cards or variants); the import source is reachable.
@@ -55,6 +56,7 @@
 - **Priority:** P1
 - **Labels:** regression
 - **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: variants are the base for prices, holdings and watches.
+- **Regression folder:** regression/catalog
 - **Source:** US2-AC1
 - **Objective:** Verify each finish is a separate variant.
 - **Preconditions:** Source has a card with Normal, Holofoil and Reverse Holofoil finishes; empty catalog.
@@ -74,6 +76,7 @@
 - **Priority:** P1
 - **Labels:** regression
 - **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: idempotency is the core promise and a later change could break it.
+- **Regression folder:** regression/catalog
 - **Source:** US3-AC1
 - **Objective:** Verify idempotency.
 - **Preconditions:** Catalog already loaded by a completed import; source unchanged.
@@ -93,6 +96,7 @@
 - **Priority:** P1
 - **Labels:** regression
 - **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: re-running for new sets is how the catalog is kept current.
+- **Regression folder:** regression/catalog
 - **Source:** US3-AC2
 - **Objective:** Verify the import can be re-run for new sets.
 - **Preconditions:** Catalog loaded; the source then gains one new set with cards.
@@ -112,6 +116,7 @@
 - **Priority:** P1
 - **Labels:** regression
 - **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: a repeatable interrupted run is a data-integrity rule.
+- **Regression folder:** regression/catalog
 - **Source:** US3-AC4
 - **Objective:** Verify an interrupted run can be repeated.
 - **Preconditions:** Empty catalog; a way to stop the run partway (for example stop the script after some sets).
@@ -185,6 +190,7 @@
 - **Priority:** P2
 - **Labels:** regression
 - **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: a review found a variant taking another finish's product ID, so this is a known weak spot.
+- **Regression folder:** regression/catalog
 - **Source:** US2-AC2
 - **Objective:** Verify both sources of the product ID are read.
 - **Preconditions:** Two source cards: one with the ID only in its variant details, one with the ID only in its pricing data.
@@ -203,6 +209,7 @@
 - **Priority:** P2
 - **Labels:** regression
 - **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: a review found a re-run overwriting a stored ID with null, so this is a known weak spot.
+- **Regression folder:** regression/catalog
 - **Source:** US2-AC3
 - **Objective:** Verify a missing product ID does not stop the import.
 - **Preconditions:** Source has a card with no TCGplayer product ID anywhere.
@@ -221,6 +228,7 @@
 - **Priority:** P2
 - **Labels:** regression
 - **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: updating changed data is part of the re-run promise.
+- **Regression folder:** regression/catalog
 - **Source:** US3-AC3
 - **Objective:** Verify changed data is updated.
 - **Preconditions:** Catalog loaded; the source then changes one card's rarity.
@@ -239,6 +247,7 @@
 - **Priority:** P2
 - **Labels:** regression
 - **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: protects against half-written data.
+- **Regression folder:** regression/catalog
 - **Source:** Edge case: source unreachable or error mid-run
 - **Objective:** Verify failure handling.
 - **Preconditions:** Catalog loaded or empty; a way to make the source fail partway (for example block the network during a run).
@@ -367,6 +376,7 @@
 - **Priority:** P3
 - **Labels:** regression
 - **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: merging them would lose a card.
+- **Regression folder:** regression/catalog
 - **Source:** Edge case: shared number
 - **Objective:** Verify cards are not merged by number.
 - **Preconditions:** Source set where two cards share a number.
