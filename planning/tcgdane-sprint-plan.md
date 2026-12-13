@@ -132,13 +132,24 @@ Total scheduled: Sprint 0 = 12, Sprint 1 = 26, Sprint 2 = 27, Sprint 3 = 27, Spr
 Largest estimates: P-01 (8) because of the unknown source behaviour, and C-01 / C-02 (5 each) because of data volume and search quality on free-tier infrastructure.
 
 ## 5. Sprint plan
-| Sprint | Goal |
-|---|---|
-| **S0** (Dec 7-11) | A deployed empty app, a schema, and a decided price source. |
-| **S1** (Dec 14-25) | A visitor can sign up, sign in, and search and browse the whole Pokémon catalog. |
-| **S2** (Dec 28-Jan 8) | Every card shows a daily-updated price in USD or VND with a history chart, and users can create portfolios. |
-| **S3** (Jan 11-22) | A user can add cards and see their portfolio value, gain/loss and dashboard chart, with manual price override. |
-| **S4** (Jan 25-Feb 5) | The MVP is compliant, tested and in the hands of 20-50 beta users. |
+| Sprint | Version | Goal |
+|---|---|---|
+| **S0** (Dec 7-11) | v0.1.0 | A deployed empty app, a schema, and a decided price source. |
+| **S1** (Dec 14-25) | v0.2.0 | A visitor can sign up, sign in, and search and browse the whole Pokémon catalog. |
+| **S2** (Dec 28-Jan 8) | v0.3.0 | Every card shows a daily-updated price in USD or VND with a history chart, and users can create portfolios. |
+| **S3** (Jan 11-22) | v0.4.0 | A user can add cards and see their portfolio value, gain/loss and dashboard chart, with manual price override. |
+| **S4** (Jan 25-Feb 5) | v0.5.0 | The MVP is compliant, tested and in the hands of 20-50 beta users. |
+
+### Releases
+Each sprint has one Jira version (SCRUM project), named with semantic versioning before 1.0. Every story in the sprint carries it as its fix version; P-06 (unscheduled) has none. A version is marked released in Jira only when its **sprint goal is met** and every release criterion below holds. Stories still open at the end of the sprint move to the next version, and the plan is updated. `v1.0.0` is reserved for the public launch after a go decision in Q-02. The app's `package.json` version follows the released version.
+
+| Version | Release date | Release criteria (all must hold) |
+|---|---|---|
+| v0.1.0 | Dec 11 | F-01 to F-05 Done. `main` deploys to Vercel. The database builds from empty and its tests pass. The D18 price source decision is written. |
+| v0.2.0 | Dec 25 | A-01 to A-03 and C-01 to C-04 Done. The full catalog is imported. On the deployed app a user can sign up, verify, sign in, reset a password and sign out, and a guest can search, browse sets and open an item. |
+| v0.3.0 | Jan 8 | P-01 to P-05 and H-01 Done. The daily price job has run on at least 2 consecutive days and stored snapshots. The currency selector switches USD and VND. Item pages show the price chart. A user can create, rename and delete portfolios. |
+| v0.4.0 | Jan 22 | H-02, H-03, H-05, H-07 and D-01 Done, with unit tests on all money calculations. H-04 and H-06 (Should) may move to the next version without blocking the release. |
+| v0.5.0 | Feb 5 | S-01, S-02, Q-01 and Q-02 Done. E2E tests pass, a 1,000-item portfolio loads in under 2 seconds, Lighthouse accessibility is 90 or higher, and a go or no-go decision is written. H-08 to H-11 follow the cut order if time runs short. |
 
 ## 6. Backlog table
 | Sprint | Epic | Story | Points | Status | Dependencies |
