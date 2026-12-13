@@ -3,36 +3,39 @@
 - **Source:** specs/SCRUM-21-pokemon-catalog-import/spec.md (https://nguyenkhietnhanit.atlassian.net/browse/SCRUM-21)
 - **Generated:** 2026-12-13
 - **Total:** 19 test cases (P1: 5, P2: 8, P3: 6)
+- **Labels:** automation: 0, regression: 10
 
 ## Summary
 
-| ID | Title | Priority | Source |
-|---|---|---|---|
-| TC-001 | Full import stores every set and card with set, number, rarity and image | P1 | US1-AC1 |
-| TC-002 | A card with three finishes gets three variant records | P1 | US2-AC1 |
-| TC-003 | Second run on unchanged source adds nothing and changes nothing | P1 | US3-AC1 |
-| TC-004 | A new set in the source is added on the next run, and only it | P1 | US3-AC2 |
-| TC-005 | A run that stopped halfway is completed by the next run without duplicates | P1 | US3-AC4 |
-| TC-006 | A card without an image is stored with an empty image address | P2 | US1-AC2 |
-| TC-007 | A card without rarity is stored with an empty rarity | P2 | US1-AC3 |
-| TC-008 | Run output shows counts added, updated and skipped | P2 | US1-AC4 |
-| TC-009 | A TCGplayer product ID found in only one of the two source places is kept | P2 | US2-AC2 |
-| TC-010 | A card with no TCGplayer product ID is stored with an empty product ID | P2 | US2-AC3 |
-| TC-011 | A changed rarity in the source is updated on the next run | P2 | US3-AC3 |
-| TC-012 | Source unreachable or failing mid-run: failure reported, no half-written card | P2 | Edge case: source unreachable or error mid-run |
-| TC-013 | A single failing card is skipped and listed; the rest continue | P2 | Edge case: a single failing card |
-| TC-014 | Digital-only (Pokémon TCG Pocket) sets are skipped | P3 | Edge case: digital-only sets |
-| TC-015 | Sealed products are not imported | P3 | Edge case: sealed products |
-| TC-016 | Only English cards are imported | P3 | Edge case: English only |
-| TC-017 | Sets with weak identifier coverage import with the identifiers they have | P3 | Edge case: weak identifier coverage |
-| TC-018 | A set's TCGplayer group ID stays empty | P3 | Edge case: group ID not available |
-| TC-019 | Two cards in one set with the same number stay separate | P3 | Edge case: shared number |
+| ID | Title | Priority | Source | Labels |
+|---|---|---|---|---|
+| TC-001 | Full import stores every set and card with set, number, rarity and image | P1 | US1-AC1 | regression |
+| TC-002 | A card with three finishes gets three variant records | P1 | US2-AC1 | regression |
+| TC-003 | Second run on unchanged source adds nothing and changes nothing | P1 | US3-AC1 | regression |
+| TC-004 | A new set in the source is added on the next run, and only it | P1 | US3-AC2 | regression |
+| TC-005 | A run that stopped halfway is completed by the next run without duplicates | P1 | US3-AC4 | regression |
+| TC-006 | A card without an image is stored with an empty image address | P2 | US1-AC2 | none |
+| TC-007 | A card without rarity is stored with an empty rarity | P2 | US1-AC3 | none |
+| TC-008 | Run output shows counts added, updated and skipped | P2 | US1-AC4 | none |
+| TC-009 | A TCGplayer product ID found in only one of the two source places is kept | P2 | US2-AC2 | regression |
+| TC-010 | A card with no TCGplayer product ID is stored with an empty product ID | P2 | US2-AC3 | regression |
+| TC-011 | A changed rarity in the source is updated on the next run | P2 | US3-AC3 | regression |
+| TC-012 | Source unreachable or failing mid-run: failure reported, no half-written card | P2 | Edge case: source unreachable or error mid-run | regression |
+| TC-013 | A single failing card is skipped and listed; the rest continue | P2 | Edge case: a single failing card | none |
+| TC-014 | Digital-only (Pokémon TCG Pocket) sets are skipped | P3 | Edge case: digital-only sets | none |
+| TC-015 | Sealed products are not imported | P3 | Edge case: sealed products | none |
+| TC-016 | Only English cards are imported | P3 | Edge case: English only | none |
+| TC-017 | Sets with weak identifier coverage import with the identifiers they have | P3 | Edge case: weak identifier coverage | none |
+| TC-018 | A set's TCGplayer group ID stays empty | P3 | Edge case: group ID not available | none |
+| TC-019 | Two cards in one set with the same number stay separate | P3 | Edge case: shared number | regression |
 
 ## Test cases
 
 ### TC-001: Full import stores every set and card with set, number, rarity and image
 
 - **Priority:** P1
+- **Labels:** regression
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: main flow of the feature.
 - **Source:** US1-AC1
 - **Objective:** Verify the first import fills an empty catalog from the source.
 - **Preconditions:** Empty catalog (no sets, cards or variants); the import source is reachable.
@@ -50,6 +53,8 @@
 ### TC-002: A card with three finishes gets three variant records
 
 - **Priority:** P1
+- **Labels:** regression
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: variants are the base for prices, holdings and watches.
 - **Source:** US2-AC1
 - **Objective:** Verify each finish is a separate variant.
 - **Preconditions:** Source has a card with Normal, Holofoil and Reverse Holofoil finishes; empty catalog.
@@ -67,6 +72,8 @@
 ### TC-003: Second run on unchanged source adds nothing and changes nothing
 
 - **Priority:** P1
+- **Labels:** regression
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: idempotency is the core promise and a later change could break it.
 - **Source:** US3-AC1
 - **Objective:** Verify idempotency.
 - **Preconditions:** Catalog already loaded by a completed import; source unchanged.
@@ -84,6 +91,8 @@
 ### TC-004: A new set in the source is added on the next run, and only it
 
 - **Priority:** P1
+- **Labels:** regression
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: re-running for new sets is how the catalog is kept current.
 - **Source:** US3-AC2
 - **Objective:** Verify the import can be re-run for new sets.
 - **Preconditions:** Catalog loaded; the source then gains one new set with cards.
@@ -101,6 +110,8 @@
 ### TC-005: A run that stopped halfway is completed by the next run without duplicates
 
 - **Priority:** P1
+- **Labels:** regression
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: a repeatable interrupted run is a data-integrity rule.
 - **Source:** US3-AC4
 - **Objective:** Verify an interrupted run can be repeated.
 - **Preconditions:** Empty catalog; a way to stop the run partway (for example stop the script after some sets).
@@ -118,6 +129,8 @@
 ### TC-006: A card without an image is stored with an empty image address
 
 - **Priority:** P2
+- **Labels:** none
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression withheld: minor missing-data handling, not a stable high-risk path.
 - **Source:** US1-AC2
 - **Objective:** Verify a missing image does not stop the import.
 - **Preconditions:** Source has a card with no image.
@@ -134,6 +147,8 @@
 ### TC-007: A card without rarity is stored with an empty rarity
 
 - **Priority:** P2
+- **Labels:** none
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression withheld: minor missing-data handling.
 - **Source:** US1-AC3
 - **Objective:** Verify a missing rarity does not stop the import.
 - **Preconditions:** Source has a card with no rarity.
@@ -150,6 +165,8 @@
 ### TC-008: Run output shows counts added, updated and skipped
 
 - **Priority:** P2
+- **Labels:** none
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression withheld: the spec does not fix the output wording or layout.
 - **Source:** US1-AC4
 - **Objective:** Verify the run summary.
 - **Preconditions:** A loaded catalog and a source with one new set and one changed card.
@@ -166,6 +183,8 @@
 ### TC-009: A TCGplayer product ID found in only one of the two source places is kept
 
 - **Priority:** P2
+- **Labels:** regression
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: a review found a variant taking another finish's product ID, so this is a known weak spot.
 - **Source:** US2-AC2
 - **Objective:** Verify both sources of the product ID are read.
 - **Preconditions:** Two source cards: one with the ID only in its variant details, one with the ID only in its pricing data.
@@ -182,6 +201,8 @@
 ### TC-010: A card with no TCGplayer product ID is stored with an empty product ID
 
 - **Priority:** P2
+- **Labels:** regression
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: a review found a re-run overwriting a stored ID with null, so this is a known weak spot.
 - **Source:** US2-AC3
 - **Objective:** Verify a missing product ID does not stop the import.
 - **Preconditions:** Source has a card with no TCGplayer product ID anywhere.
@@ -198,6 +219,8 @@
 ### TC-011: A changed rarity in the source is updated on the next run
 
 - **Priority:** P2
+- **Labels:** regression
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: updating changed data is part of the re-run promise.
 - **Source:** US3-AC3
 - **Objective:** Verify changed data is updated.
 - **Preconditions:** Catalog loaded; the source then changes one card's rarity.
@@ -214,6 +237,8 @@
 ### TC-012: Source unreachable or failing mid-run: failure reported, no half-written card
 
 - **Priority:** P2
+- **Labels:** regression
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: protects against half-written data.
 - **Source:** Edge case: source unreachable or error mid-run
 - **Objective:** Verify failure handling.
 - **Preconditions:** Catalog loaded or empty; a way to make the source fail partway (for example block the network during a run).
@@ -231,6 +256,8 @@
 ### TC-013: A single failing card is skipped and listed; the rest continue
 
 - **Priority:** P2
+- **Labels:** none
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression withheld: the half-written-card rule is covered by TC-012.
 - **Source:** Edge case: a single failing card
 - **Objective:** Verify one bad card does not stop the run.
 - **Preconditions:** Source where one card's request fails and others work.
@@ -248,6 +275,8 @@
 ### TC-014: Digital-only (Pokémon TCG Pocket) sets are skipped
 
 - **Priority:** P3
+- **Labels:** none
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression withheld: edge case, not a main path.
 - **Source:** Edge case: digital-only sets
 - **Objective:** Verify digital sets are not imported.
 - **Preconditions:** Source lists at least one Pocket set.
@@ -264,6 +293,8 @@
 ### TC-015: Sealed products are not imported
 
 - **Priority:** P3
+- **Labels:** none
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression withheld: edge case.
 - **Source:** Edge case: sealed products
 - **Objective:** Verify only cards are imported.
 - **Preconditions:** Source (or a test fixture) includes a sealed product.
@@ -280,6 +311,8 @@
 ### TC-016: Only English cards are imported
 
 - **Priority:** P3
+- **Labels:** none
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression withheld: edge case.
 - **Source:** Edge case: English only
 - **Objective:** Verify other languages are not imported.
 - **Preconditions:** Source has cards in more than one language.
@@ -296,6 +329,8 @@
 ### TC-017: Sets with weak identifier coverage import with the identifiers they have
 
 - **Priority:** P3
+- **Labels:** none
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression withheld: edge case.
 - **Source:** Edge case: weak identifier coverage
 - **Objective:** Verify promo sets such as dpp, bwp, xyp do not fail.
 - **Preconditions:** Source includes a promo set where many cards lack a TCGplayer product ID.
@@ -312,6 +347,8 @@
 ### TC-018: A set's TCGplayer group ID stays empty
 
 - **Priority:** P3
+- **Labels:** none
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression withheld: edge case.
 - **Source:** Edge case: group ID not available
 - **Objective:** Verify the import does not invent a group ID.
 - **Preconditions:** Any import run.
@@ -328,6 +365,8 @@
 ### TC-019: Two cards in one set with the same number stay separate
 
 - **Priority:** P3
+- **Labels:** regression
+- **Label reason:** automation withheld: runs the import script and checks the database, no browser steps. regression: merging them would lose a card.
 - **Source:** Edge case: shared number
 - **Objective:** Verify cards are not merged by number.
 - **Preconditions:** Source set where two cards share a number.
