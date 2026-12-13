@@ -43,8 +43,30 @@ describe("GET /auth/confirm", () => {
 
   it("does not call Supabase without a token or with a wrong type", async () => {
     expect(location(await call(""))).toBe("/sign-up?error=link");
-    expect(location(await call("?token_hash=abc&type=recovery"))).toBe("/sign-up?error=link");
+    expect(location(await call("?token_hash=abc&type=magiclink"))).toBe("/sign-up?error=link");
     expect(verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it("verifies a reset link, sets the reset cookie and goes to the new-password page", async () => {
+    verifyOtp.mockResolvedValue({ error: null });
+    const response = await call("?token_hash=abc&type=recovery");
+    expect(verifyOtp).toHaveBeenCalledWith({ type: "recovery", token_hash: "abc" });
+    expect(location(response)).toBe("/reset-password");
+    const cookie = response.headers.get("set-cookie") ?? "";
+    expect(cookie).toContain("pw-reset=1");
+    expect(cookie.toLowerCase()).toContain("httponly");
+    expect(cookie).toContain("Max-Age=3600");
+  });
+
+  it("sends an expired or used reset link to forgot-password, with no cookie", async () => {
+    verifyOtp.mockResolvedValue({ error: { code: "otp_expired" } });
+    const response = await call("?token_hash=abc&type=recovery");
+    expect(location(response)).toBe("/forgot-password?error=link");
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("sends a reset link without a token to forgot-password", async () => {
+    expect(location(await call("?type=recovery"))).toBe("/forgot-password?error=link");
   });
 
   it("treats a thrown error as a failed link", async () => {
