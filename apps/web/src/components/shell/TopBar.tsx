@@ -1,10 +1,24 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
 import { SITE_TITLE } from "@/lib/site";
 import { AccountMenu } from "./AccountMenu";
 import { MobileMenu } from "./MobileMenu";
 import { NavLinks, NavList } from "./NavLinks";
 import styles from "./shell.module.css";
+
+/** Reads the signed-in user. Request data, so it sits behind Suspense. */
+async function AccountSlot() {
+  let email: string | undefined;
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getUser();
+    email = data.user?.email ?? undefined;
+  } catch {
+    // Supabase missing or unreachable: show the signed-out menu.
+  }
+  return <AccountMenu email={email} />;
+}
 
 export function TopBar() {
   return (
@@ -34,7 +48,9 @@ export function TopBar() {
         <select className={styles.field} aria-label="Currency" defaultValue="USD">
           <option value="USD">USD</option>
         </select>
-        <AccountMenu />
+        <Suspense fallback={<AccountMenu />}>
+          <AccountSlot />
+        </Suspense>
       </MobileMenu>
     </header>
   );

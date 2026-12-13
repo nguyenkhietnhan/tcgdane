@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { type KeyboardEvent, useRef, useState } from "react";
+import { signOut } from "@/app/sign-in/actions";
 import styles from "./shell.module.css";
 
-export function AccountMenu() {
+/** Signed out when `email` is missing; otherwise shows the account and a sign-out button. */
+export function AccountMenu({ email }: { email?: string }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -29,12 +31,25 @@ export function AccountMenu() {
         Account
       </button>
       <div id="account-panel" className={styles.accountPanel} hidden={!open}>
-        <Link href="/sign-up" className={styles.button}>
-          Sign up
-        </Link>
-        <span id="sign-in-hint" className={styles.hint}>
-          Sign in is coming soon
-        </span>
+        {email ? (
+          <>
+            <span className={styles.hint}>Signed in as {email}</span>
+            <form action={signOut}>
+              <button type="submit" className={styles.button}>
+                Sign out
+              </button>
+            </form>
+          </>
+        ) : (
+          <>
+            <Link href="/sign-in" className={styles.button}>
+              Sign in
+            </Link>
+            <Link href="/sign-up" className={styles.button}>
+              Sign up
+            </Link>
+          </>
+        )}
       </div>
     </div>
   );
