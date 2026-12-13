@@ -1,6 +1,6 @@
 ---
 name: generate-testcases
-description: Generate ISTQB-style manual test cases from a Jira ticket (key or URL) or a requirements file, using only what the input states (user story, acceptance criteria, edge cases), and save them to planning/testcases/<KEY>_TestCases.md, ordered P1, P2, P3. Use whenever the user asks to write, generate, create or draft test cases, a test suite, a test design or QA scenarios for a ticket, story, issue, spec or markdown file, even if they only say "testcases for SCRUM-18" or "QA this story". Not for writing automated test code (Vitest, pgTAP) and not for analyzing ticket readiness (analyze-jira-ticket).
+description: Generate ISTQB-style manual test cases from a Jira ticket (key or URL) or a requirements file, using only what the input states (user story, acceptance criteria, edge cases), and save them to planning/testcases/<KEY>_TestCases.md, ordered P1, P2, P3. Use whenever the user asks to write, generate, create or draft test cases, a test suite, a test design or QA scenarios for a ticket, story, issue, spec or markdown file, even if they only say "testcases for SCRUM-18" or "QA this story". Also labels each case `automation` (can become a Playwright browser test) and/or `regression` (belongs in the regression suite). Not for writing automated test code (Vitest, pgTAP) and not for analyzing ticket readiness (analyze-jira-ticket).
 ---
 
 # Generate test cases from a ticket or file
@@ -47,6 +47,22 @@ Order by priority, highest first; keep the input's order within a priority.
 
 State the reason in one clause where the priority is not obvious from the rules above.
 
+## Labels
+
+Give every case zero, one or two labels, decided case by case from the case itself, never by priority alone. Labels classify a case that already has a source; they never justify adding one.
+
+- **`automation`**: the case can become a **Playwright browser test** (`e2e/web`, run against the web app in Chromium) written by the tester. Label it only if all of these hold:
+  1. Every step is something a user does in the browser (open a page, fill a field, click, navigate), and every expected result is something the browser shows (visible text, a control's state, a URL, a redirect).
+  2. The data is fixed and controllable: `example.com` addresses, values the input states, no real secrets.
+  3. The result is a clear pass or fail from visible text or state, with no human judgment.
+  4. It needs nothing outside the browser and the running app that a Playwright test cannot reach or fake. A step that only the database, a command line or a real mailbox can do or check blocks the label.
+
+  Do **not** label a case that: runs or checks a script, CLI, scheduled job or import; checks database rows, policies or functions (pgTAP and Vitest cover those); needs a real email inbox or a third-party service; needs a person to judge look and feel; needs a way to break or stop the system that the browser cannot do; or has a vague expected result (listed under "Not covered or unclear"). Mobile cases (`e2e/mobile`, a different tool) are not labelled either.
+  When the input has no browser-facing feature at all (a backend script, a migration), no case gets `automation`; that is a valid result, say so in the final report.
+- **`regression`**: the case belongs in the suite re-run before every release or after related changes. Typical fit: the main flow, access, security or data-loss rules, and stable behaviour that other changes could plausibly break. Do **not** label a one-off check, a cosmetic detail, behaviour the input says is temporary or still undecided, or a case whose expected result is vague.
+- Both labels are independent: a case may have both, one or neither. When unsure, leave the label off and say why in the case's **Label reason**.
+- Give the reason in one short clause per label, naming the property that decided it (for example "form validation visible in the browser" or "checks database rows, not a browser"). Do not mark by habit.
+
 ## Output
 
 Write English Markdown to `planning/testcases/<KEY>_TestCases.md` (create the folder if needed). Use the Jira key; for a file with no key, use the story ID inside it, else the file's name without extension. If the file exists, overwrite it, since it is a generated artifact; say so.
@@ -59,18 +75,21 @@ Use this structure exactly:
 - **Source:** <Jira URL or file path>
 - **Generated:** <date>
 - **Total:** <n> test cases (P1: <n>, P2: <n>, P3: <n>)
+- **Labels:** automation: <n>, regression: <n>
 
 ## Summary
 
-| ID | Title | Priority | Source |
-|---|---|---|---|
-| TC-001 | ... | P1 | AC-1 |
+| ID | Title | Priority | Source | Labels |
+|---|---|---|---|---|
+| TC-001 | ... | P1 | AC-1 | automation, regression |
 
 ## Test cases
 
 ### TC-001: <short title that says what is verified>
 
 - **Priority:** P1
+- **Labels:** automation, regression (or "none")
+- **Label reason:** <automation: why or why not; regression: why or why not>
 - **Source:** AC-1 (<criterion quoted or briefly paraphrased>)
 - **Objective:** <one sentence>
 - **Preconditions:** <state the system and test data must be in, or N/A>
@@ -100,6 +119,7 @@ Rules for the table:
 
 - Every acceptance criterion and every listed edge case appears in the Source column of at least one case, or in "Not covered or unclear" with a reason.
 - No case lacks a source; remove any that does.
+- Every case has a Labels line and a reason for each label given or withheld, and the label counts in the header match the body.
 - The summary table, the counts and the body agree, and priorities run P1 then P2 then P3.
 
-Finish by telling the user the file path, the counts per priority, and anything placed under "Not covered or unclear".
+Finish by telling the user the file path, the counts per priority, the counts per label, and anything placed under "Not covered or unclear".
