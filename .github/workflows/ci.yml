@@ -50,15 +50,15 @@ jobs:
       - run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Start the local database
-        run: npx supabase db start
+      - name: Start the local Supabase (database and auth)
+        run: npx supabase start
       - name: End-to-end tests
         # The app and the tests use the local Supabase that was just started.
         run: |
-          eval "$(npx supabase status -o env | sed 's/^/export /')"
-          export E2E_SUPABASE_URL="$API_URL"
-          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
-          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          eval "$(npx supabase status -o env \
+            --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
+            --override-name auth.anon_key=NEXT_PUBLIC_SUPABASE_ANON_KEY | sed 's/^/export /')"
+          export E2E_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL"
           npm run e2e
       - name: Upload the report on failure
         if: failure()
