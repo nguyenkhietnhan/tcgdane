@@ -30,6 +30,8 @@ Playwright browser tests for the web app in `apps/web`. Paths here are from `e2e
 
 ## Notes
 
+- Tests that need the auth service (SCRUM-19 TC-008, TC-014) skip unless `E2E_SUPABASE_URL` is set; the `e2e-web` CI job sets it, together with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, from `npx supabase status`. Locally, point the app and the variable at the same Supabase.
+
 - The sample spec (sign-up validation) needs no database, no email and no Supabase variables, because validation fails before any call to Supabase. The `e2e-web` CI job still starts the local database, ready for the email-link test (a later ticket).
 - `e2e-web` is not a required check until it is stable.
 - Out of scope for now: email-link sign-up test, sign-in session setup, mobile tests (`e2e/mobile`, a different tool).
