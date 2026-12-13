@@ -1,18 +1,22 @@
 ---
 name: run-ticket
-description: Run one Jira ticket automatically from analysis to an approved, unmerged pull request - analyze, gate, specify, clarify, plan, tasks, implement, open the PR, code review, fix, and move the ticket to In Testing. The merge happens after QA, not in this skill.
+description: Run one Jira ticket automatically from analysis to release - analyze, gate, specify, clarify, plan, tasks, implement, open the PR, code review, fix, move the ticket to In Testing, implement and review the Playwright tests, merge the PR into dev, move the ticket to Done, run the regression suite on dev and merge dev into main.
 argument-hint: "<ticket key, e.g. SCRUM-18>"
 disable-model-invocation: true
 ---
 
 # Run a ticket
 
-Take one ticket from analysis to **In Testing** without waiting for the user. The pull request is **not merged** here: it is merged into `dev` only after QA finishes testing. QA and the merge come after and are not part of this skill (a separate QA workflow will handle them).
+Take one ticket from analysis to **Done** without waiting for the user: code, code review, **In Testing**, automated Playwright tests, merge into `dev`, regression run on `dev`, and merge of `dev` into `main`.
 
 ```
 analyze → gate → [In Progress] → specify → clarify → update Jira ticket → test cases → plan → tasks → implement
-        → pull request → [Code Review] → review ─ good ──→ [In Testing] → stop (PR stays open)
+        → pull request → [Code Review] → review ─ good ──→ [In Testing]
                                             └─ needs fixes → [In Progress] → implement → review again
+[In Testing] → implement Playwright tests → commit, push → review Playwright tests ─ pass ──→ PR comment (pass)
+                                                  └─ fail → PR line comments → fix → rerun (max 3)
+             → merge PR into dev → [Done] → regression suite on dev ─ pass ──→ merge dev into main → end
+                                                  └─ fail → rerun up to 3 times → still failing → Jira bug
 ```
 
 Ticket:
@@ -28,7 +32,7 @@ If no ticket key is given, ask for one. One ticket per run.
 - **Keep going.** The user is not watching. When a step ends with a question or "suggested next command", handle it as described here and start the next step. A finished sub-skill is not the end of the run.
 - **Invoke each step with the Skill tool** and follow it, except where this file says otherwise. Where they differ, this file wins.
 - **Each retry loop runs at most 3 times.** Then stop (see "Stopping"). Never get past a loop by weakening it: no ticking unfinished tasks, deleting or skipping tests, or dropping a requirement.
-- **Never** merge the pull request, force-push, delete a branch, use `--delete-branch`, apply anything to the hosted database or production settings, spend money, or put a secret in a file, commit or comment (the repository is public).
+- **Merges**: the ticket's pull request may be merged into `dev` only in step 9, and `dev` into `main` only in step 11, each after the checks that step names. Never merge anything else, force-push, delete a branch, use `--delete-branch`, apply anything to the hosted database or production settings, spend money, or put a secret in a file, commit or comment (the repository is public).
 - `CLAUDE.md` rules for branches and commits apply throughout.
 
 ## State and resuming
@@ -36,7 +40,7 @@ If no ticket key is given, ask for one. One ticket per run.
 Keep `.specify/run/<KEY>.json` up to date (it is ignored by git):
 
 ```json
-{ "step": "implement", "analysis_retries": 0, "implement_retries": 0, "review_retries": 0, "pr": null }
+{ "step": "implement", "analysis_retries": 0, "implement_retries": 0, "review_retries": 0, "e2e_fix_retries": 0, "regression_reruns": 0, "pr": null }
 ```
 
 Write it after every step. If it exists when the run starts, continue from that step with those counts, after checking that the branch, files, PR and Jira status still match it. If the run stopped because a counter reached 3 and the user has started it again, reset that counter.
@@ -45,7 +49,7 @@ Write it after every step. If it exists when the run starts, continue from that 
 
 Check these, and stop if one fails:
 
-- Jira is reachable and the ticket is a story or task that is not already In Testing or Done.
+- Jira is reachable and the ticket is a story or task that is not already Done. If it is In Testing, continue from step 8 (check the PR is still open and unmerged).
 - `gh auth status` succeeds.
 - `git status --porcelain` is empty, or the current branch is already `tickets/<KEY>`.
 
@@ -136,10 +140,10 @@ Decide:
 ### If good
 
 1. Comment on the PR (`gh pr comment`): `Looks good to me.` plus what was checked, the reviewed commit SHA and any non-blocking findings.
-2. **Do not merge.** Leave the PR open. The merge is done after QA finishes testing.
-3. Comment on the ticket: `Code review passed. Looks good to me. Pull request (not merged, waiting for QA): <PR URL>, reviewed commit <sha>`, plus manual steps still to do, which the tester needs to know.
+2. **Do not merge yet.** The merge happens in step 9, after the Playwright tests are reviewed.
+3. Comment on the ticket: `Code review passed. Looks good to me. Pull request (not merged yet): <PR URL>, reviewed commit <sha>`, plus manual steps still to do.
 4. Move the ticket to **In Testing**.
-5. Save the state file with `step` set to `in-testing`, then **stop the run** and give the final report. If a later run finds the ticket In Testing with an open PR, it does nothing.
+5. Save the state file with `step` set to `in-testing` and go on to step 8.
 
 ### If it needs fixing
 
@@ -163,6 +167,45 @@ Decide:
 5. Add 1 to `review_retries`. Add the findings to `tasks.md` as unticked tasks under `## Review fixes (round <n>)`.
 6. Run step 5 (implement, with its own retry count reset), then step 6, which commits, pushes, moves the ticket to Code Review and comments, then step 7 again.
 
+## 8. Implement the Playwright tests
+
+1. Invoke `implement-playwright-tests` with `planning/testcases/<KEY>_TestCases.md`. Its run of the new specs must pass; if a test fails because of an app bug rather than a test mistake, do not weaken the test (see step 10 for how failures are handled).
+2. Run `npm run lint` and `npm run typecheck` and fix what they report.
+3. Commit the specs and anything else the skill produced on `tickets/<KEY>` (`<KEY>: add Playwright tests`), then `git push`.
+4. Save the state file with `step` set to `e2e-review`.
+
+## 9. Review the Playwright tests, then merge into dev
+
+1. Note the head commit (`gh pr view <number> --json headRefOid`). Start a fresh `general-purpose` agent to run `review-playwright-tests` for the ticket, so the tests are not judged by whoever wrote them. Ask it to return the verdict, the test run result, and for each problem the file path, line number, problem and suggested fix. The skill's "read-only" and "ask the user" rules apply to that agent only; you do the commenting and fixing. Skip its Jira report step 10 (you post the report yourself).
+2. **If there are failures or lines to fix**:
+   - If `e2e_fix_retries` is already 3, post the report (see "If still failing" below) and stop.
+   - Post one review on the PR with a comment on the exact line of each problem, using the same `gh api repos/{owner}/{repo}/pulls/<number>/reviews` JSON as in step 7 (`"event": "COMMENT"`). Put findings that are not on a line of the diff in `body` with their path and line.
+   - Add 1 to `e2e_fix_retries`, fix every finding and failing test (never skip, loosen or delete a test to make it pass), run the specs again, commit (`<KEY>: fix Playwright tests (round <n>)`), push, and review again from point 1.
+   - **If still failing after 3 fix rounds**: comment on the PR and on the ticket with the full report, leave the ticket In Testing and stop, showing the user the report.
+3. **If the review passes** (all cases covered, no findings, Playwright run green): comment on the PR with the report, headed by a pass block, for example:
+
+   ```
+   ✅ PASS - Playwright review
+   Cases automated: <n>/<n>   Run: <passed> passed, 0 failed   Commit: <sha>
+   ```
+
+   then the per-case verdicts and any non-blocking notes.
+4. Wait for the PR's CI checks to be green (`gh pr checks <number> --watch`). If one fails, fix it like in step 7 (counts against `review_retries`), push, and wait again.
+5. Merge into `dev`: `gh pr merge <number> --merge` (never `--delete-branch`). If it cannot be merged because of conflicts, merge `origin/dev` into the branch, resolve only trivial conflicts, rerun the checks and the Playwright specs, push and try again; otherwise stop.
+6. Save the state file with `step` set to `merged-dev`.
+
+## 10. Move the ticket to Done
+
+Move the ticket to **Done** and comment: `Pull request merged into dev: <PR URL>. Playwright tests reviewed and passing.` Save the state file with `step` set to `regression`.
+
+## 11. Regression on dev, then merge into main
+
+1. `git fetch origin`, check out `dev` and `git pull`. Run the regression suite (the specs under `e2e/web/regression`, using the project's e2e command from `e2e/web/CLAUDE.md`).
+2. **If it passes**: merge `dev` into `main` (`gh pr create --base main --head dev` and merge it, or the repository's usual way; no force-push, no `--delete-branch`). Comment on the ticket with the result and that `dev` was merged into `main`. Switch back to a clean state and **end the run**.
+3. **If it fails**: run the failing tests again, up to 3 times in total (`regression_reruns`), to tell a flaky test from a real bug.
+   - If any rerun passes the failing test, and the suite is green overall, treat it as flaky: note it in the report, and continue as in point 2.
+   - If it still fails on all 3 runs, do **not** merge into `main`. Invoke `jira-bug-ticket` with the failing test names, the error output, the commit of `dev`, and a link to the ticket. Approval is given in advance for this bug only: create it without asking, after the duplicate check. Link it to `<KEY>`, comment on `<KEY>` with the bug key, and stop.
+
 ## Stopping
 
 Stop only when this file says to, or when something fails that you cannot fix (a tool, login or permission problem). Then:
@@ -173,4 +216,4 @@ Stop only when this file says to, or when something fails that you cannot fix (a
 
 ## Final report
 
-A few lines: ticket status, PR link (open, not merged, waiting for QA), retries used in each loop, decisions made on the user's behalf (from section 9 and the spec's Clarifications), and manual steps left.
+A few lines: ticket status, PR link (merged into `dev`), whether `dev` was merged into `main` (or the bug key if the regression failed), the Playwright test and regression results, retries used in each loop, decisions made on the user's behalf (from section 9 and the spec's Clarifications), and manual steps left.
