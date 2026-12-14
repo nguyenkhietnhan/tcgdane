@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
 export type CardVariant = {
@@ -68,8 +69,11 @@ export function mapCard(row: CardRow): CardDetailData | null {
   };
 }
 
-/** One card with its set and variants, or null for an unknown id or a sealed product. Throws when the database cannot be read. */
-export async function getCard(id: number): Promise<CardDetailData | null> {
+/**
+ * One card with its set and variants, or null for an unknown id or a sealed product. Throws when the database cannot be read.
+ * Wrapped in React `cache`, so the page title and the page content share one query per request (SCRUM-54).
+ */
+export const getCard = cache(async (id: number): Promise<CardDetailData | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("product")
@@ -79,4 +83,4 @@ export async function getCard(id: number): Promise<CardDetailData | null> {
     .maybeSingle();
   if (error) throw error;
   return data ? mapCard(data as unknown as CardRow) : null;
-}
+});
