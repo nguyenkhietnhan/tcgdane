@@ -99,6 +99,8 @@ export function SearchBox() {
             }}
             onOpenResult={() => {
               remember(cleaned);
+              // The top bar stays mounted when the card page opens, so empty the box here.
+              setValue("");
               setOpen(false);
             }}
             onLeave={() => setOpen(false)}

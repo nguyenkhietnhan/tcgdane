@@ -15,6 +15,8 @@ export type BrowseCard = {
   imageUrl?: string | null;
   /** Defaults to "card". */
   type?: "card" | "sealed";
+  /** Variants to add to the card (SCRUM-24); none by default. Language defaults to "en". */
+  variants?: { finish: string; language?: string }[];
 };
 
 export type BrowseSet = {
@@ -26,7 +28,12 @@ export type BrowseSet = {
   cards?: BrowseCard[];
 };
 
-export type BrowseSeed = { gameId: number; codes: Record<string, string> };
+export type BrowseSeed = {
+  gameId: number;
+  codes: Record<string, string>;
+  /** The product id of each seeded card or sealed product, by its name (names must be unique in a test). */
+  ids: Record<string, number>;
+};
 
 /** A short unique tag for one test run. */
 export function uniqueTag(): string {
@@ -78,15 +85,35 @@ export async function seedSets(tag: string, sets: BrowseSet[]): Promise<BrowseSe
       image_url: card.imageUrl ?? null,
     })),
   );
-  if (products.length > 0) await call("POST", "product", products);
-  return { gameId: game.id, codes };
+  const ids: Record<string, number> = {};
+  if (products.length > 0) {
+    const made = (await call("POST", "product", products)) as { id: number; set_id: number; key: string; name: string }[];
+    for (const row of made) ids[row.name] = row.id;
+    const variants = sets.flatMap((set) =>
+      (set.cards ?? []).flatMap((card, index) => {
+        const product = made.find((row) => row.set_id === idByCode.get(codes[set.slug]) && row.key === `${set.slug}-${index}`);
+        return (card.variants ?? []).map((variant) => ({
+          product_id: product?.id,
+          finish: variant.finish,
+          language: variant.language ?? "en",
+        }));
+      }),
+    );
+    if (variants.length > 0) await call("POST", "variant", variants);
+  }
+  return { gameId: game.id, codes, ids };
 }
 
 /** Deletes what `seedSets` made: the cards, the sets, then the game. */
 export async function removeSets(seed: BrowseSeed) {
   const ids = (await call("GET", `card_set?game_id=eq.${seed.gameId}&select=id`)) as { id: number }[];
   if (ids.length > 0) {
-    await call("DELETE", `product?set_id=in.(${ids.map((row) => row.id).join(",")})`);
+    const setIds = ids.map((row) => row.id).join(",");
+    const products = (await call("GET", `product?set_id=in.(${setIds})&select=id`)) as { id: number }[];
+    if (products.length > 0) {
+      await call("DELETE", `variant?product_id=in.(${products.map((row) => row.id).join(",")})`);
+    }
+    await call("DELETE", `product?set_id=in.(${setIds})`);
   }
   await call("DELETE", `card_set?game_id=eq.${seed.gameId}`);
   await call("DELETE", `game?id=eq.${seed.gameId}`);
