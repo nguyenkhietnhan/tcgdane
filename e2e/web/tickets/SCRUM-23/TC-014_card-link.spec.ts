@@ -1,0 +1,27 @@
+import { expect, test } from "@playwright/test";
+import { numberedCards, removeSets, seedConfigured, seedSets, uniqueTag } from "../../helpers/browse-seed";
+import { SetsPage } from "../../pages/sets.page";
+
+test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
+
+test("SCRUM-23 TC-014: selecting a card opens its card page address", async ({ page }) => {
+  const tag = uniqueTag();
+  const sets = new SetsPage(page);
+  // Precondition: a test set with a card. The card page is another ticket, so only the address is checked.
+  const seed = await seedSets(tag, [
+    { slug: "s", name: `E2E ${tag} Link`, releaseDate: "2099-11-01", cards: [{ name: "Linked card", number: "1" }] },
+  ]);
+  try {
+    await test.step("1. Open the set page", async () => {
+      await sets.openSet(seed.codes.s);
+      await expect(sets.cardLinks).toHaveCount(1);
+    });
+
+    await test.step("2. Select a card", async () => {
+      await sets.cardLinks.first().click();
+      await expect(page).toHaveURL(/\/cards\/\d+$/);
+    });
+  } finally {
+    await removeSets(seed);
+  }
+});
