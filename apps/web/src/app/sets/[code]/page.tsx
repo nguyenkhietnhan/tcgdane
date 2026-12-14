@@ -11,12 +11,17 @@ import { parsePage, totalPages } from "@/lib/browse/pagination";
 import { getSet, listSetCards } from "@/lib/browse/queries";
 import { SITE_TITLE } from "@/lib/site";
 
-export const metadata: Metadata = { title: `Set | ${SITE_TITLE}` };
-
 type Props = {
   params: Promise<{ code: string }>;
   searchParams: Promise<{ page?: string | string[] }>;
 };
+
+/** The tab title is the set name. An unknown code or a failed read gives the plain title; the page handles those itself. */
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
+  const { code } = await params;
+  const set = await getSet(code).catch(() => null);
+  return { title: set ? `${set.name} | ${SITE_TITLE}` : `Set | ${SITE_TITLE}` };
+}
 
 /** The cards of one set in number order, 24 to a page (C-03). Public. */
 async function Content({ params, searchParams }: Props) {
