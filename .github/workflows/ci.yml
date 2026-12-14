@@ -59,6 +59,7 @@ jobs:
             --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
             --override-name auth.anon_key=NEXT_PUBLIC_SUPABASE_ANON_KEY | sed 's/^/export /')"
           export E2E_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL"
+          export E2E_SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
           npm run e2e
       - name: Upload the report on failure
         if: failure()

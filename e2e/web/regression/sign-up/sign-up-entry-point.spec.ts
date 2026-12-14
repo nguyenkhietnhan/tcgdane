@@ -1,16 +1,8 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { openMenu } from "../../helpers/menu";
 import { SignUpPage } from "../../pages/sign-up.page";
 
 // A signed-out visitor needs no account and no Supabase for this.
-// A click made before the page has hydrated does nothing, so open a menu
-// by clicking until its button reports it is expanded.
-async function openMenu(button: Locator) {
-  await expect(async () => {
-    if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
-    await expect(button).toHaveAttribute("aria-expanded", "true", { timeout: 1000 });
-  }).toPass();
-}
-
 test.describe("sign-up entry point", () => {
   test("SCRUM-18 TC-013: a signed-out visitor reaches sign-up from the top bar and the mobile menu", async ({ page }) => {
     const signUp = new SignUpPage(page);
