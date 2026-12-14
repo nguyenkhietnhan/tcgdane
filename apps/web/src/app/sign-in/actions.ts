@@ -1,9 +1,10 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { MESSAGES, mapSignInError, normalizeEmail, validateSignIn } from "@/lib/auth";
-import { safeReturnPath } from "@/lib/return-path";
+import { RETURN_COOKIE, safeReturnPath } from "@/lib/return-path";
 import { createClient } from "@/lib/supabase/server";
 import type { SignInState } from "./state";
 
@@ -43,6 +44,8 @@ export async function signIn(
     return { status: "error", email, fieldErrors: {}, message: MESSAGES.generic };
   }
 
+  // Signed in: an older return path saved at sign-up is no longer needed.
+  (await cookies()).delete(RETURN_COOKIE);
   redirect(safeReturnPath(formData.get("next")) ?? "/portfolio");
 }
 

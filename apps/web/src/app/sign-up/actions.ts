@@ -59,14 +59,18 @@ export async function signUp(
 
     // Keep the page the visitor came from until they open the verification link.
     const next = safeReturnPath(formData.get("next"));
+    // With no valid path, drop an older one so a later verification link goes to the default page.
+    const cookieStore = await cookies();
     if (next) {
-      (await cookies()).set(RETURN_COOKIE, next, {
+      cookieStore.set(RETURN_COOKIE, next, {
         httpOnly: true,
         sameSite: "lax",
         secure: process.env.NODE_ENV === "production",
         path: "/",
         maxAge: RETURN_COOKIE_MAX_AGE_SECONDS,
       });
+    } else {
+      cookieStore.delete(RETURN_COOKIE);
     }
     return { status: "check-email", email };
   } catch (error) {
