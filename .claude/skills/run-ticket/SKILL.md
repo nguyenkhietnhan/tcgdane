@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Run a ticket
 
-Take one ticket from analysis to **Done** without waiting for the user: code, code review, **In Testing**, automated Playwright tests, merge into `dev`, regression run on `dev`, and a pull request from `dev` to `main`, merged without review.
+Take one ticket from analysis to **Done** without waiting for the user: code, code review, **In Testing**, automated Playwright tests, merge into `dev`, regression run on `dev`, a pull request from `dev` to `main`, merged without review, and tickets for the open items.
 
 ```
 analyze → gate → [In Progress] → specify → clarify → update Jira ticket → test cases → plan → tasks → implement
@@ -19,6 +19,7 @@ analyze → gate → [In Progress] → specify → clarify → update Jira ticke
                                                   └─ fail → rerun up to 3 times → still failing → Jira bug
 No automation test cases → skip the Playwright steps (8, 9.1-9.3), still wait for CI and merge into dev → [Done]
 No specs under e2e/web/regression → skip the regression run, create and merge the PR dev → main
+dev merged into main, clean dev → final report → create-jira-ticket for each open item (step 12) → end
 ```
 
 Ticket:
@@ -207,10 +208,21 @@ Move the ticket to **Done** and comment: `Pull request merged into dev: <PR URL>
 ## 11. Regression on dev, then merge into main
 
 1. `git fetch origin`, check out `dev` and `git pull`. **If there are no spec files under `e2e/web/regression`, skip the regression run** and go straight to point 2 (merge `dev` into `main`), saying in the ticket comment that there was no regression suite to run. Otherwise run the regression suite (the specs under `e2e/web/regression`, using the project's e2e command from `e2e/web/CLAUDE.md`).
-2. **If it passes (or was skipped)**: create a pull request to merge `dev` into `main` (`gh pr create --base main --head dev`; if one is already open, reuse it), then **merge it without a review**: no code review and no waiting for an approval (`gh pr merge --merge`; no force-push, no `--delete-branch`). Wait only for the required checks to be green first. Comment on the ticket with the result, the pull request link and that `dev` was merged into `main`. Switch back to a clean state and **end the run**.
+2. **If it passes (or was skipped)**: create a pull request to merge `dev` into `main` (`gh pr create --base main --head dev`; if one is already open, reuse it), then **merge it without a review**: no code review and no waiting for an approval (`gh pr merge --merge`; no force-push, no `--delete-branch`). Wait only for the required checks to be green first. Comment on the ticket with the result, the pull request link and that `dev` was merged into `main`. Switch back to a clean state (on `dev`, no changes) and go to step 12.
 3. **If it fails**: run the failing tests again, up to 3 times in total (`regression_reruns`), to tell a flaky test from a real bug.
    - If any rerun passes the failing test, and the suite is green overall, treat it as flaky: note it in the report, and continue as in point 2.
-   - If it still fails on all 3 runs, do **not** merge into `main`. Invoke `jira-bug-ticket` with the failing test names, the error output, the commit of `dev`, and a link to the ticket. Approval is given in advance for this bug only: create it without asking, after the duplicate check. Link it to `<KEY>`, comment on `<KEY>` with the bug key, and stop.
+   - If it still fails on all 3 runs, do **not** merge into `main`. Invoke `create-jira-ticket` with the failing test names, the error output, the commit of `dev`, and a link to the ticket. Approval is given in advance for this bug only: create it without asking, after the duplicate check. Link it to `<KEY>`, comment on `<KEY>` with the bug key, and stop.
+
+## 12. Tickets for the open items
+
+Run this only after `dev` has been merged into `main` and the working tree is clean on `dev`, and after the final report below has been given to the user. Skip it if the run stopped earlier or the report lists no open items.
+
+1. List the open items from the final report: non-blocking review findings, known gaps, follow-ups, and anything left for later. One item is one ticket; do not merge unrelated items. Leave out manual steps that belong to the ticket itself.
+2. For each item invoke `create-jira-ticket` with the item's facts: what happens today, why it is a problem, a suggested fix, the files, and the key of this ticket (`<KEY>`) and its PR as the place it was found. Pick the type from the item, usually **Improvement**; **Bug** for something broken, **Task** for technical work, **Story** only for a new user-facing capability. Priority follows the skill's rules; a small edge case is Low.
+3. Approval is given in advance for these tickets: run the duplicate check and, if there is no duplicate, create the ticket without asking. If there is a likely duplicate, do not create it; comment on the existing ticket instead and say so in the report. Do not set a sprint, assignee or parent.
+4. Put in the ticket only the decision that explains the item (for example why a design was chosen). Do not copy the whole list of decisions made on the user's behalf; those stay in the analysis report, the spec's Clarifications and the pull request.
+5. Link each new ticket to `<KEY>` (relates to) if the connector allows it, and comment on `<KEY>` with the new keys. Then tell the user the keys, types and links.
+6. Make no changes to the repository in this step. End the run.
 
 ## Stopping
 
@@ -222,4 +234,4 @@ Stop only when this file says to, or when something fails that you cannot fix (a
 
 ## Final report
 
-A few lines: ticket status, PR link (merged into `dev`), the link to the merged `dev` → `main` pull request (or the bug key if the regression failed), the Playwright test and regression results, retries used in each loop, decisions made on the user's behalf (from section 9 and the spec's Clarifications), and manual steps left.
+A few lines: ticket status, PR link (merged into `dev`), the link to the merged `dev` → `main` pull request (or the bug key if the regression failed), the Playwright test and regression results, retries used in each loop, decisions made on the user's behalf (from section 9 and the spec's Clarifications), manual steps left, and the open items (these become tickets in step 12; number them).
