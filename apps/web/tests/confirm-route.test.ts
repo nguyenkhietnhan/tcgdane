@@ -74,3 +74,40 @@ describe("GET /auth/confirm", () => {
     expect(location(await call("?token_hash=abc&type=email"))).toBe("/sign-up?error=link");
   });
 });
+
+describe("GET /auth/confirm return path", () => {
+  beforeEach(() => {
+    verifyOtp.mockReset();
+    clientFails = false;
+  });
+
+  function callWithCookie(query: string, cookie?: string) {
+    const headers: Record<string, string> = cookie ? { cookie: `return-to=${cookie}` } : {};
+    return GET(new NextRequest(`http://localhost:3000/auth/confirm${query}`, { headers }));
+  }
+
+  it("goes to the saved path and clears the cookie", async () => {
+    verifyOtp.mockResolvedValue({ error: null });
+    const response = await callWithCookie("?token_hash=abc&type=email", "%2Fexplore");
+    expect(location(response)).toBe("/explore");
+    expect(response.headers.get("set-cookie") ?? "").toContain("return-to=;");
+  });
+
+  it("ignores an invalid saved path", async () => {
+    verifyOtp.mockResolvedValue({ error: null });
+    const response = await callWithCookie("?token_hash=abc&type=email", "%2F%2Fexample.com");
+    expect(location(response)).toBe("/?verified=1");
+  });
+
+  it("ignores a next parameter in the link", async () => {
+    verifyOtp.mockResolvedValue({ error: null });
+    const response = await callWithCookie("?token_hash=abc&type=email&next=%2Fexplore");
+    expect(location(response)).toBe("/?verified=1");
+  });
+
+  it("does not use the saved path for a reset link", async () => {
+    verifyOtp.mockResolvedValue({ error: null });
+    const response = await callWithCookie("?token_hash=abc&type=recovery", "%2Fexplore");
+    expect(location(response)).toBe("/reset-password");
+  });
+});
