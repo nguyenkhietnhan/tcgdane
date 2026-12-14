@@ -29,6 +29,7 @@ test("SCRUM-24 TC-005: a missing image, number and rarity do not break the page"
     });
 
     await test.step("3. Look at number and rarity", async () => {
+      // The case allows a missing field to be "omitted or shown as a dash"; this test accepts only omitted.
       await expect(card.main).not.toContainText("Number");
       await expect(card.main).not.toContainText("Rarity");
       await expect(card.main).not.toContainText("null");
