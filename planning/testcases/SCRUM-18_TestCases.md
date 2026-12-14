@@ -1,37 +1,41 @@
 # SCRUM-18: Email sign-up, verification, default Main - Test Cases
 
 - **Source:** specs/SCRUM-18-email-sign-up-verification-default-main/spec.md (section "User Scenarios & Testing")
-- **Generated:** 2026-12-12
+- **Generated:** 2026-12-14 (regenerated with labels)
 - **Total:** 18 test cases (P1: 6, P2: 8, P3: 4)
+- **Labels:** automation: 3, regression: 10
 
 ## Summary
 
-| ID | Title | Priority | Source |
-|---|---|---|---|
-| TC-001 | Sign up with a valid email and password | P1 | US1-AC1 |
-| TC-002 | Open a valid verification link | P1 | US2-AC1 |
-| TC-003 | Unverified user cannot save portfolio, holding or watch | P1 | US3-AC1 |
-| TC-004 | Verified user can save their own data | P1 | US3-AC2 |
-| TC-005 | New account has profile and one portfolio "Main" | P1 | US4-AC1 |
-| TC-006 | Failure while creating "Main" leaves no half-created account | P1 | US4-AC2 |
-| TC-007 | Duplicate email shows "already in use" error | P2 | US1-AC2 |
-| TC-008 | Password shorter than 8 characters is rejected | P2 | US1-AC3 |
-| TC-009 | Invalid email format shows error on the email field | P2 | US1-AC4 |
-| TC-010 | Service unreachable shows retryable error and keeps the email | P2 | US1-AC5 |
-| TC-011 | Expired or already used link shows message and offers a new email | P2 | US2-AC2 |
-| TC-012 | Resend verification email with 60-second cooldown | P2 | US2-AC3 |
-| TC-013 | Signed-out visitor sees a sign-up link in top bar and mobile menu | P2 | US5-AC1 |
-| TC-014 | Email and password do not appear in error reports or logs | P2 | Edge case: no email or password in reports |
-| TC-015 | Simultaneous sign-ups with the same email | P3 | Edge case: same moment |
-| TC-016 | Emails differing only in letter case are the same address | P3 | Edge case: letter case |
-| TC-017 | Closing the tab before verifying keeps the account unverified | P3 | Edge case: tab closed |
-| TC-018 | A verified user always has "Main" | P3 | Edge case: no verified user without Main |
+| ID | Title | Priority | Source | Labels |
+|---|---|---|---|---|
+| TC-001 | Sign up with a valid email and password | P1 | US1-AC1 | regression |
+| TC-002 | Open a valid verification link | P1 | US2-AC1 | regression |
+| TC-003 | Unverified user cannot save portfolio, holding or watch | P1 | US3-AC1 | regression |
+| TC-004 | Verified user can save their own data | P1 | US3-AC2 | regression |
+| TC-005 | New account has profile and one portfolio "Main" | P1 | US4-AC1 | regression |
+| TC-006 | Failure while creating "Main" leaves no half-created account | P1 | US4-AC2 | regression |
+| TC-007 | Duplicate email shows "already in use" error | P2 | US1-AC2 | regression |
+| TC-008 | Password shorter than 8 characters is rejected | P2 | US1-AC3 | automation, regression |
+| TC-009 | Invalid email format shows error on the email field | P2 | US1-AC4 | automation, regression |
+| TC-010 | Service unreachable shows retryable error and keeps the email | P2 | US1-AC5 | none |
+| TC-011 | Expired or already used link shows message and offers a new email | P2 | US2-AC2 | none |
+| TC-012 | Resend verification email with 60-second cooldown | P2 | US2-AC3 | none |
+| TC-013 | Signed-out visitor sees a sign-up link in top bar and mobile menu | P2 | US5-AC1 | automation, regression |
+| TC-014 | Email and password do not appear in error reports or logs | P2 | Edge case: no email or password in reports | none |
+| TC-015 | Simultaneous sign-ups with the same email | P3 | Edge case: same moment | none |
+| TC-016 | Emails differing only in letter case are the same address | P3 | Edge case: letter case | none |
+| TC-017 | Closing the tab before verifying keeps the account unverified | P3 | Edge case: tab closed | none |
+| TC-018 | A verified user always has "Main" | P3 | Edge case: no verified user without Main | none |
 
 ## Test cases
 
 ### TC-001: Sign up with a valid email and password
 
 - **Priority:** P1 (main flow of User Story 1)
+- **Labels:** regression
+- **Label reason:** automation: step 5 needs a real inbox to see the verification email. regression: the main flow every release must keep.
+- **Regression folder:** regression/sign-up
 - **Source:** US1-AC1 (unused email, valid email, password of at least 8 characters: account created, verification email sent, page tells the visitor to check their email)
 - **Objective:** Verify that a visitor can create an account and is told to check their email.
 - **Preconditions:** The email address has no account. The tester can read the inbox of that address.
@@ -51,6 +55,9 @@
 ### TC-002: Open a valid verification link
 
 - **Priority:** P1 (verification enables saving data)
+- **Labels:** regression
+- **Label reason:** automation: the link comes from a real inbox. regression: verification enables saving data.
+- **Regression folder:** regression/sign-up
 - **Source:** US2-AC1 (valid link: address verified, user signed in, lands on home page with confirmation message)
 - **Objective:** Verify that a valid link verifies the address, signs the user in and shows a confirmation on the home page.
 - **Preconditions:** An account was created (TC-001) and its verification email is unused and not expired.
@@ -68,6 +75,9 @@
 ### TC-003: Unverified user cannot save portfolio, holding or watch
 
 - **Priority:** P1 (access rule; data protection)
+- **Labels:** regression
+- **Label reason:** automation: writes are checked in the data layer, not in a browser (pgTAP covers them). regression: access and data-protection rule.
+- **Regression folder:** regression/sign-up
 - **Source:** US3-AC1 (unverified user tries to create, change or delete a portfolio, holding or watch: refused, nothing stored)
 - **Objective:** Verify that every write to portfolio, holding and watch data is refused for an unverified account.
 - **Preconditions:** An account exists whose email is not verified.
@@ -88,6 +98,9 @@
 ### TC-004: Verified user can save their own data
 
 - **Priority:** P1 (counterpart of TC-003; access rule)
+- **Labels:** regression
+- **Label reason:** automation: needs two verified accounts and direct data access, not a browser. regression: counterpart of TC-003 and the isolation rule.
+- **Regression folder:** regression/sign-up
 - **Source:** US3-AC2 (verified user does the same: it works, for their own data only)
 - **Objective:** Verify that a verified user can create, change and delete data, and only their own.
 - **Preconditions:** Two verified accounts, A and B, each with data.
@@ -106,6 +119,9 @@
 ### TC-005: New account has profile and one portfolio "Main"
 
 - **Priority:** P1 (SC-002 and the add flow depend on it)
+- **Labels:** regression
+- **Label reason:** automation: checks database rows, not a browser. regression: every new account must get 'Main' (SC-002).
+- **Regression folder:** regression/sign-up
 - **Source:** US4-AC1 (one portfolio named "Main" and one profile with free plan, USD belong to the new account)
 - **Objective:** Verify that sign-up creates exactly one "Main" portfolio and one profile.
 - **Preconditions:** A new account was just created through sign-up.
@@ -122,6 +138,9 @@
 ### TC-006: Failure while creating "Main" leaves no half-created account
 
 - **Priority:** P1 (data integrity)
+- **Labels:** regression
+- **Label reason:** automation: needs a way to make 'Main' fail, which a browser cannot do. regression: all-or-nothing sign-up protects data integrity.
+- **Regression folder:** regression/sign-up
 - **Source:** US4-AC2 (failure while creating "Main": no account is left half-created)
 - **Objective:** Verify that sign-up is all or nothing.
 - **Preconditions:** A way to make the creation of "Main" fail in a test environment (see "Not covered or unclear"). An unused email.
@@ -139,6 +158,9 @@
 ### TC-007: Duplicate email shows "already in use" error
 
 - **Priority:** P2
+- **Labels:** regression
+- **Label reason:** automation: needs an existing account and an inbox check for 'no second email'. regression: stable error rule that other changes could break.
+- **Regression folder:** regression/sign-up
 - **Source:** US1-AC2 (email that already has an account: error that it is already in use, no second account or email)
 - **Objective:** Verify the duplicate-email error and that nothing is created.
 - **Preconditions:** An account exists for `existing@example.com`. The tester can read its inbox.
@@ -157,6 +179,9 @@
 ### TC-008: Password shorter than 8 characters is rejected
 
 - **Priority:** P2
+- **Labels:** automation, regression
+- **Label reason:** automation: validation text is visible in the browser and fails before any call to Supabase, so no account or inbox is needed. regression: the password rule must keep holding; 7 characters is the boundary.
+- **Regression folder:** regression/sign-up
 - **Source:** US1-AC3 (password shorter than 8 characters: error that the password is too weak, no account created)
 - **Objective:** Verify the weak-password error just below the stated limit.
 - **Preconditions:** Unused email.
@@ -175,6 +200,9 @@
 ### TC-009: Invalid email format shows error on the email field
 
 - **Priority:** P2
+- **Labels:** automation, regression
+- **Label reason:** automation: validation text on the email field is visible in the browser and needs no account or inbox. regression: stable form validation.
+- **Regression folder:** regression/sign-up
 - **Source:** US1-AC4 (invalid email format: error on the email field)
 - **Objective:** Verify email validation.
 - **Preconditions:** N/A
@@ -192,6 +220,8 @@
 ### TC-010: Service unreachable shows retryable error and keeps the email
 
 - **Priority:** P2
+- **Labels:** none
+- **Label reason:** automation: the browser cannot make the server's call to the service fail. regression: needs a method to stop the service that the team has not agreed (see below), so it is not a repeatable release check yet.
 - **Source:** US1-AC5 (service cannot be reached: retryable error, entered email kept)
 - **Objective:** Verify the failure handling of the sign-up form.
 - **Preconditions:** A way to make the service unreachable (see "Not covered or unclear").
@@ -210,6 +240,8 @@
 ### TC-011: Expired or already used link shows message and offers a new email
 
 - **Priority:** P2
+- **Labels:** none
+- **Label reason:** automation: needs real expired and used links from an inbox. regression: needs a manual link, not repeatable every release.
 - **Source:** US2-AC2 (expired or already used link: page says so and offers a way to request a new email)
 - **Objective:** Verify both failed-link cases.
 - **Preconditions:** One verification link that has already been used (for example from TC-002) and one that has expired.
@@ -226,6 +258,8 @@
 ### TC-012: Resend verification email with 60-second cooldown
 
 - **Priority:** P2
+- **Labels:** none
+- **Label reason:** automation: needs a real inbox and a 60-second wait. regression: timing depends on the mail service, so it is a manual check.
 - **Source:** US2-AC3 (new email sent on request; repeated requests within 60 seconds refused with a message saying when to try again)
 - **Objective:** Verify resending and the 60-second cooldown.
 - **Preconditions:** An unverified account whose email has not been resent in the last 60 seconds.
@@ -243,13 +277,16 @@
 ### TC-013: Signed-out visitor sees a sign-up link in top bar and mobile menu
 
 - **Priority:** P2
+- **Labels:** automation, regression
+- **Label reason:** automation: visible links and navigation in the browser, desktop and mobile width, no account needed. regression: the entry point to sign-up must not disappear.
+- **Regression folder:** regression/sign-up
 - **Source:** US5-AC1 (signed-out visitor: visible link to sign up in the top bar or mobile menu)
 - **Objective:** Verify the entry points to sign-up.
 - **Preconditions:** Signed out.
 
 | Step | Action | Data | Expected Result |
 |---|---|---|---|
-| 1 | Open the app on a desktop-width screen | N/A | The top bar shows a link to sign up |
+| 1 | Open the app on a desktop-width screen and open the Account menu in the top bar | N/A | The menu shows a link "Sign up" |
 | 2 | Select the sign-up link | N/A | The sign-up page opens |
 | 3 | Open the app on a mobile-width screen and open the mobile menu | N/A | The menu shows a link to sign up |
 | 4 | Select the sign-up link | N/A | The sign-up page opens |
@@ -261,6 +298,8 @@
 ### TC-014: Email and password do not appear in error reports or logs
 
 - **Priority:** P2 (privacy; stated as a rule for errors)
+- **Labels:** none
+- **Label reason:** automation: needs access to error reports and logs, not a browser. regression: depends on monitoring access, a manual check.
 - **Source:** Edge case: "Password or email must never appear in error reports or logs"
 - **Objective:** Verify that failed sign-ups report errors without the email or password.
 - **Preconditions:** Access to the error reports and logs. Sign-ups that fail: duplicate email, weak password and unreachable service.
@@ -278,6 +317,8 @@
 ### TC-015: Simultaneous sign-ups with the same email
 
 - **Priority:** P3
+- **Labels:** none
+- **Label reason:** automation: needs two requests at the same moment and an account check. regression: a rare race, a one-off check.
 - **Source:** Edge case: "Two sign-ups with the same email at the same moment: one succeeds, the other shows the duplicate error"
 - **Objective:** Verify that only one of two simultaneous sign-ups succeeds.
 - **Preconditions:** Unused email. Two browser sessions ready with the form filled in.
@@ -295,6 +336,8 @@
 ### TC-016: Emails differing only in letter case are the same address
 
 - **Priority:** P3
+- **Labels:** none
+- **Label reason:** automation: needs an existing account. regression: needs an existing account, so it is a manual check for now.
 - **Source:** Edge case: "Email addresses that differ only in letter case count as the same address"
 - **Objective:** Verify that case does not create a second account.
 - **Preconditions:** An account exists for `case.user@example.com`.
@@ -312,6 +355,8 @@
 ### TC-017: Closing the tab before verifying keeps the account unverified
 
 - **Priority:** P3
+- **Labels:** none
+- **Label reason:** automation: needs an inbox and account state. regression: edge case, a one-off check.
 - **Source:** Edge case: "The user closes the tab before verifying: the account stays unverified and can request a new email"
 - **Objective:** Verify the state of an account that was never verified.
 - **Preconditions:** An account was just created by sign-up (TC-001).
@@ -329,6 +374,8 @@
 ### TC-018: A verified user always has "Main"
 
 - **Priority:** P3
+- **Labels:** none
+- **Label reason:** automation: checks portfolios in the database and uses a real link. regression: overlaps TC-005, so it is not repeated here.
 - **Source:** Edge case: "A verified user with no 'Main' must not occur; the account and 'Main' are created together"
 - **Objective:** Verify that "Main" exists for an account at every point, including right after verification.
 - **Preconditions:** A new account that has not been verified.
