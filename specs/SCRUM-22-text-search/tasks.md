@@ -65,3 +65,7 @@ MVP is Phase 2 plus US1. Then US2 (speed proof), US3, US4.
 ## Phase 8: Convergence
 
 - [X] T018 In `apps/web/src/components/search/SearchPanel.tsx` and `SearchBox.tsx`, stop the "Browse sets" link in the no-results panel from saving the query to recent searches, and close the panel instead; add a test in `apps/web/tests/search/search-box.test.tsx` per FR-014 (contradicts)
+
+## Review fixes (round 1)
+
+- [X] T019 In `apps/web/src/components/search/SearchBox.tsx`, keep focus in the search box when the user presses the mouse on the results panel (`onMouseDown` with `preventDefault` on the panel wrapper), so the panel does not close before a click on a result, recent search, Clear, Try again or Browse sets in browsers that do not focus buttons on click (Safari, Firefox on macOS)

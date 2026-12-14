@@ -74,7 +74,7 @@ export function SearchPanel({ view, onPick, onOpenResult, onLeave, onClear, onRe
         <ul className={styles.list}>
           {view.results.map((card) => (
             <li key={card.id}>
-              <Link href={`/cards/${card.id}`} className={styles.row} onClick={onOpenResult}>
+              <Link href={`/cards/${card.id}`} className={styles.row} data-testid="search-result" onClick={onOpenResult}>
                 {card.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- catalog images come from the source's own host
                   <img src={card.imageUrl} alt="" width={40} height={56} loading="lazy" className={styles.image} />

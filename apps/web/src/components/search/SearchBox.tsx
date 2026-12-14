@@ -59,6 +59,8 @@ export function SearchBox() {
     remember(cleaned);
   }
 
+  // The panel's onMouseDown keeps focus in the box: Safari and Firefox on macOS do not focus
+  // buttons on click, so without it the box would blur and the panel close before the click lands.
   function onBlur(event: FocusEvent<HTMLDivElement>) {
     if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }
@@ -88,7 +90,7 @@ export function SearchBox() {
         />
       </form>
       {open && (
-        <div className={styles.panel}>
+        <div className={styles.panel} data-testid="search-panel" onMouseDown={(event) => event.preventDefault()}>
           <SearchPanel
             view={view}
             onPick={(term) => {
