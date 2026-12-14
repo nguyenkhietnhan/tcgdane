@@ -1,6 +1,7 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
+import { cookies } from "next/headers";
 import {
   MESSAGES,
   type MappedError,
@@ -8,6 +9,11 @@ import {
   normalizeEmail,
   validateSignUp,
 } from "@/lib/auth";
+import {
+  RETURN_COOKIE,
+  RETURN_COOKIE_MAX_AGE_SECONDS,
+  safeReturnPath,
+} from "@/lib/return-path";
 import { createClient } from "@/lib/supabase/server";
 import type { ResendResult, SignUpState } from "./state";
 
@@ -51,6 +57,17 @@ export async function signUp(
       return { status: "error", email, fieldErrors: { email: MESSAGES.emailInUse } };
     }
 
+    // Keep the page the visitor came from until they open the verification link.
+    const next = safeReturnPath(formData.get("next"));
+    if (next) {
+      (await cookies()).set(RETURN_COOKIE, next, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: RETURN_COOKIE_MAX_AGE_SECONDS,
+      });
+    }
     return { status: "check-email", email };
   } catch (error) {
     Sentry.captureException(new Error("sign-up failed unexpectedly"), {

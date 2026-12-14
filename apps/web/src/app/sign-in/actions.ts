@@ -3,6 +3,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { redirect } from "next/navigation";
 import { MESSAGES, mapSignInError, normalizeEmail, validateSignIn } from "@/lib/auth";
+import { safeReturnPath } from "@/lib/return-path";
 import { createClient } from "@/lib/supabase/server";
 import type { SignInState } from "./state";
 
@@ -42,7 +43,7 @@ export async function signIn(
     return { status: "error", email, fieldErrors: {}, message: MESSAGES.generic };
   }
 
-  redirect("/portfolio");
+  redirect(safeReturnPath(formData.get("next")) ?? "/portfolio");
 }
 
 export async function signOut() {

@@ -3,11 +3,18 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { MESSAGES } from "@/lib/auth";
+import { withReturnPath } from "@/lib/return-path";
 import { requestReset } from "./actions";
 import { IDLE } from "./state";
 import styles from "../sign-up/sign-up.module.css";
 
-export function ForgotPasswordForm({ linkInvalid = false }: { linkInvalid?: boolean }) {
+export function ForgotPasswordForm({
+  linkInvalid = false,
+  next = null,
+}: {
+  linkInvalid?: boolean;
+  next?: string | null;
+}) {
   const [state, action, pending] = useActionState(requestReset, IDLE);
 
   if (state.status === "sent") {
@@ -15,7 +22,7 @@ export function ForgotPasswordForm({ linkInvalid = false }: { linkInvalid?: bool
       <div className={styles.form} role="status">
         <p>{MESSAGES.resetSent}</p>
         <p className={styles.hint}>
-          <Link href="/sign-in">Back to sign in</Link>
+          <Link href={withReturnPath("/sign-in", next)}>Back to sign in</Link>
         </p>
       </div>
     );
@@ -49,7 +56,7 @@ export function ForgotPasswordForm({ linkInvalid = false }: { linkInvalid?: bool
         {pending ? "Sending…" : "Send reset link"}
       </button>
       <p className={styles.hint}>
-        <Link href="/sign-in">Back to sign in</Link>
+        <Link href={withReturnPath("/sign-in", next)}>Back to sign in</Link>
       </p>
     </form>
   );

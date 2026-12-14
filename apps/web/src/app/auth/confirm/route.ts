@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { type NextRequest, NextResponse } from "next/server";
 import { RESET_COOKIE, RESET_COOKIE_MAX_AGE_SECONDS } from "@/lib/reset-cookie";
+import { RETURN_COOKIE, safeReturnPath } from "@/lib/return-path";
 import { createClient } from "@/lib/supabase/server";
 
 const TYPES: readonly EmailOtpType[] = ["signup", "email", "recovery"];
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest) {
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
 
-  // Fixed targets only: nothing from the link decides where the user goes.
+  // Nothing in the link decides where the user goes; the only variable target is the validated return cookie.
   const isReset = type === "recovery";
   const failed = new URL(isReset ? "/forgot-password?error=link" : "/sign-up?error=link", request.url);
 
@@ -40,5 +41,9 @@ export async function GET(request: NextRequest) {
     });
     return response;
   }
-  return NextResponse.redirect(new URL("/?verified=1", request.url));
+  // The path saved at sign-up (same browser only), checked again here. The link itself decides nothing.
+  const next = safeReturnPath(request.cookies.get(RETURN_COOKIE)?.value);
+  const response = NextResponse.redirect(new URL(next ?? "/?verified=1", request.url));
+  if (request.cookies.has(RETURN_COOKIE)) response.cookies.delete(RETURN_COOKIE);
+  return response;
 }
