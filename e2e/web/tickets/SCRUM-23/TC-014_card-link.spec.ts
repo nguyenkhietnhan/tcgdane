@@ -13,7 +13,7 @@ test("SCRUM-23 TC-014: selecting a card opens its card page address", async ({ p
   ]);
   try {
     await test.step("1. Open the set page", async () => {
-      await sets.openSet(seed.codes.s);
+      await sets.openSet(seed.gameSlug, seed.codes.s);
       await expect(sets.cardLinks).toHaveCount(1);
     });
 

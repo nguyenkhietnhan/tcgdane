@@ -3,7 +3,7 @@ import { pageHref } from "@/lib/browse/pagination";
 import styles from "./browse.module.css";
 
 type Props = {
-  /** The address without a page, such as "/sets" or "/sets/sv1". */
+  /** The address without a page, such as "/sets" or "/sets/pokemon/sv1". */
   basePath: string;
   page: number;
   pages: number;

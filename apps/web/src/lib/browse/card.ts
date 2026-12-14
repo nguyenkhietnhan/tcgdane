@@ -13,7 +13,7 @@ export type CardDetailData = {
   number: string | null;
   rarity: string | null;
   imageUrl: string | null;
-  set: { code: string; name: string };
+  set: { gameSlug: string; code: string; name: string };
   variants: CardVariant[];
 };
 
@@ -25,13 +25,16 @@ type VariantRow = {
   grade_value: number | string | null;
 };
 
+type GameEmbed = { slug: string } | { slug: string }[] | null;
+type SetEmbed = { code: string; name: string; game: GameEmbed };
+
 type CardRow = {
   id: number;
   name: string;
   number: string | null;
   rarity: string | null;
   image_url: string | null;
-  card_set: { code: string; name: string } | { code: string; name: string }[] | null;
+  card_set: SetEmbed | SetEmbed[] | null;
   variant: VariantRow[] | null;
 };
 
@@ -44,6 +47,8 @@ export function parseCardId(value: string): number | null {
 export function mapCard(row: CardRow): CardDetailData | null {
   const set = Array.isArray(row.card_set) ? row.card_set[0] : row.card_set;
   if (!set) return null;
+  const game = Array.isArray(set.game) ? set.game[0] : set.game;
+  if (!game) return null;
   const variants = (row.variant ?? [])
     .map((v) => ({
       id: v.id,
@@ -58,7 +63,7 @@ export function mapCard(row: CardRow): CardDetailData | null {
     number: row.number,
     rarity: row.rarity,
     imageUrl: row.image_url,
-    set: { code: set.code, name: set.name },
+    set: { gameSlug: game.slug, code: set.code, name: set.name },
     variants,
   };
 }
@@ -68,7 +73,7 @@ export async function getCard(id: number): Promise<CardDetailData | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("product")
-    .select("id, name, number, rarity, image_url, card_set(code, name), variant(id, finish, language, grade_company, grade_value)")
+    .select("id, name, number, rarity, image_url, card_set(code, name, game(slug)), variant(id, finish, language, grade_company, grade_value)")
     .eq("id", id)
     .eq("type", "card")
     .maybeSingle();

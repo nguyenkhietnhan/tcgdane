@@ -14,12 +14,12 @@ test("SCRUM-51 TC-003: two different sets have different titles", async ({ page 
   ]);
   try {
     await test.step("1. Open the first set page", async () => {
-      await sets.openSet(seed.codes.a);
+      await sets.openSet(seed.gameSlug, seed.codes.a);
       await expect(page).toHaveTitle(`Alpha ${tag} | TCG Dane`);
     });
 
     await test.step("2. Open the second set page", async () => {
-      await sets.openSet(seed.codes.b);
+      await sets.openSet(seed.gameSlug, seed.codes.b);
       await expect(page).toHaveTitle(`Beta ${tag} | TCG Dane`);
     });
   } finally {

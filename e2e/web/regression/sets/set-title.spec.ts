@@ -14,7 +14,7 @@ test.describe("set page title", () => {
     ]);
     try {
       await test.step("1. Open the set page of the set", async () => {
-        await sets.openSet(seed.codes.s);
+        await sets.openSet(seed.gameSlug, seed.codes.s);
         await expect(page.getByRole("heading", { name: `Scarlet ${tag}`, level: 1 })).toBeVisible();
       });
 
@@ -30,7 +30,7 @@ test.describe("set page title", () => {
     const sets = new SetsPage(page);
     // Precondition: no set has the code used below.
     await test.step("1. Open the set page with an unknown code", async () => {
-      await sets.openSet(`no-such-set-${uniqueTag()}`);
+      await sets.openSet("pokemon", `no-such-set-${uniqueTag()}`);
       await expect(sets.notFoundHeading).toBeVisible();
     });
 

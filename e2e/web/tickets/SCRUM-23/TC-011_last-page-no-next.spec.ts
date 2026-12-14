@@ -13,7 +13,7 @@ test("SCRUM-23 TC-011: the last page has no next-page control", async ({ page })
   ]);
   try {
     await test.step("1. Open the last page of the set", async () => {
-      await sets.openSet(seed.codes.s, "?page=2");
+      await sets.openSet(seed.gameSlug, seed.codes.s, "?page=2");
       await expect(sets.pageText).toHaveText("Page 2 of 2");
     });
 

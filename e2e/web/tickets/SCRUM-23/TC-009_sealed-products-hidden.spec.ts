@@ -23,7 +23,7 @@ test("SCRUM-23 TC-009: sealed products are not listed on a set page", async ({ p
   ]);
   try {
     await test.step("1. Open the set page", async () => {
-      await sets.openSet(seed.codes.s);
+      await sets.openSet(seed.gameSlug, seed.codes.s);
       await expect(page.getByRole("heading", { name: `E2E ${tag} Sealed`, level: 1 })).toBeVisible();
     });
 

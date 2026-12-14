@@ -11,7 +11,7 @@ test("SCRUM-23 TC-016: a set with no cards shows an empty state", async ({ page 
   const seed = await seedSets(tag, [{ slug: "e", name: `E2E ${tag} Empty`, releaseDate: "2099-01-20" }]);
   try {
     await test.step("1. Open the set page", async () => {
-      await sets.openSet(seed.codes.e);
+      await sets.openSet(seed.gameSlug, seed.codes.e);
       await expect(page.getByRole("heading", { name: "No cards" })).toBeVisible();
       await expect(page.getByText("This set has no cards yet.")).toBeVisible();
       await expect(sets.cardLinks).toHaveCount(0);

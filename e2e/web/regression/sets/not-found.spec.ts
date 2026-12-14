@@ -14,12 +14,12 @@ test.describe("sets not found", () => {
     ]);
     try {
       await test.step("1. Open a set page beyond the last page", async () => {
-        await sets.openSet(seed.codes.x, "?page=99");
+        await sets.openSet(seed.gameSlug, seed.codes.x, "?page=99");
         await expect(sets.notFoundHeading).toBeVisible();
       });
 
       await test.step("2. Open a set page with a non-numeric page", async () => {
-        await sets.openSet(seed.codes.x, "?page=abc");
+        await sets.openSet(seed.gameSlug, seed.codes.x, "?page=abc");
         await expect(sets.notFoundHeading).toBeVisible();
       });
 
@@ -36,7 +36,7 @@ test.describe("sets not found", () => {
     const sets = new SetsPage(page);
     // Precondition: no set has the code used below.
     await test.step("1. Open a set address with an unknown code", async () => {
-      await sets.openSet(`no-such-set-${uniqueTag()}`);
+      await sets.openSet("pokemon", `no-such-set-${uniqueTag()}`);
       await expect(sets.notFoundHeading).toBeVisible();
     });
   });

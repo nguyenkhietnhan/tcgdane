@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PAGE_SIZE, pageOffset } from "./pagination";
 
 export type SetSummary = {
+  gameSlug: string;
   code: string;
   name: string;
   releaseDate: string | null;
@@ -19,6 +20,7 @@ export type SetCard = {
 export type Page<T> = { items: T[]; total: number };
 
 type SetRow = {
+  game_slug: string;
   code: string;
   name: string;
   release_date: string | null;
@@ -46,6 +48,7 @@ export async function listSets(page: number): Promise<Page<SetSummary>> {
   const rows = (data ?? []) as SetRow[];
   return {
     items: rows.map((row) => ({
+      gameSlug: row.game_slug,
       code: row.code,
       name: row.name,
       releaseDate: row.release_date,
@@ -55,23 +58,30 @@ export async function listSets(page: number): Promise<Page<SetSummary>> {
   };
 }
 
-/** One set, or null when the code is unknown. */
-export async function getSet(code: string): Promise<{ code: string; name: string; releaseDate: string | null } | null> {
+/** One set of one game, or null when the game or the code is unknown. A code is unique only within its game. */
+export async function getSet(
+  gameSlug: string,
+  code: string,
+): Promise<{ gameSlug: string; code: string; name: string; releaseDate: string | null } | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("card_set")
-    .select("code, name, release_date")
+    .select("code, name, release_date, game!inner(slug)")
+    .eq("game.slug", gameSlug)
     .eq("code", code)
     .limit(1)
     .maybeSingle();
   if (error) throw error;
-  return data ? { code: data.code, name: data.name, releaseDate: data.release_date } : null;
+  return data
+    ? { gameSlug, code: data.code, name: data.name, releaseDate: data.release_date }
+    : null;
 }
 
 /** One page of a set's cards in number order. Throws when the database cannot be read. */
-export async function listSetCards(code: string, page: number): Promise<Page<SetCard>> {
+export async function listSetCards(gameSlug: string, code: string, page: number): Promise<Page<SetCard>> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("list_set_cards", {
+    game_slug: gameSlug,
     set_code: code,
     page_size: PAGE_SIZE,
     page_offset: pageOffset(page),

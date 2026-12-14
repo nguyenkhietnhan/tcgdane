@@ -1,7 +1,7 @@
 -- Sets browsing: spec.md User Stories 1 to 3 (SCRUM-23).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(21);
 
 insert into public.game (slug, name) values ('browsegame', 'Browse Game');
 
@@ -74,32 +74,73 @@ select is(
 -- US2: cards of a set.
 select is(
   (select array_agg(number order by ord) from (
-     select number, row_number() over () as ord from public.list_set_cards('bs-d', 100, 0)
+     select number, row_number() over () as ord from public.list_set_cards('browsegame', 'bs-d', 100, 0)
    ) t),
   array['1', '2', '10', '11', 'TG01', null]::text[],
   'natural number order: 2 before 10, prefixed after plain, no number last'
 );
 select is(
-  (select count(*)::int from public.list_set_cards('bs-d', 100, 0) where name = 'Booster Box'),
+  (select count(*)::int from public.list_set_cards('browsegame', 'bs-d', 100, 0) where name = 'Booster Box'),
   0, 'sealed products are not listed'
 );
 select is(
-  (select count(*)::int from public.list_set_cards('bs-d', 4, 0)),
+  (select count(*)::int from public.list_set_cards('browsegame', 'bs-d', 4, 0)),
   4, 'page size limits the cards'
 );
 select is(
-  (select min(total_count) from public.list_set_cards('bs-d', 4, 0)),
+  (select min(total_count) from public.list_set_cards('browsegame', 'bs-d', 4, 0)),
   6::bigint, 'total_count is the number of cards in the set'
 );
 select is_empty(
-  $$select * from public.list_set_cards('no-such-set', 24, 0)$$,
+  $$select * from public.list_set_cards('browsegame', 'no-such-set', 24, 0)$$,
   'an unknown set code returns no rows'
+);
+
+-- SCRUM-52: a set code is unique only within a game, so every lookup names the game.
+insert into public.game (slug, name) values ('browsegame2', 'Browse Game Two');
+insert into public.card_set (game_id, code, name, release_date)
+select id, 'bs-d', 'Browse Delta Two', '2098-01-01' from public.game where slug = 'browsegame2';
+insert into public.product (set_id, key, type, name, number)
+select s.id, 'two1', 'card', 'Other game card', '1'
+from public.card_set s join public.game g on g.id = s.game_id
+where g.slug = 'browsegame2' and s.code = 'bs-d';
+
+select is(
+  (select array_agg(name) from public.list_set_cards('browsegame2', 'bs-d', 100, 0)),
+  array['Other game card'],
+  'the same set code in another game returns only that game''s cards'
+);
+select is(
+  (select count(*)::int from public.list_set_cards('browsegame', 'bs-d', 100, 0) where name = 'Other game card'),
+  0, 'a game''s set does not list the other game''s cards'
+);
+select is(
+  (select count(*)::int from public.list_set_cards('browsegame', 'bs-d', 100, 0)),
+  6, 'the first game still has its own six cards'
+);
+select is_empty(
+  $$select * from public.list_set_cards('no-such-game', 'bs-d', 24, 0)$$,
+  'an unknown game returns no rows'
+);
+select is_empty(
+  $$select * from public.list_set_cards('browsegame2', 'bs-a', 24, 0)$$,
+  'a code that exists only in another game returns no rows'
+);
+select is(
+  (select array_agg(game_slug order by game_slug) from public.list_sets(100, 0) where code = 'bs-d'),
+  array['browsegame', 'browsegame2'],
+  'the sets list names the game of each set, so two sets with one code stay apart'
+);
+select is(
+  (select array_agg(game_slug) from public.list_sets(100, 0) where code = 'bs-a'),
+  array['browsegame'],
+  'a set row carries its own game'
 );
 
 -- Guests: the functions run for anon.
 set local role anon;
 select is(
-  (select count(*)::int from public.list_set_cards('bs-d', 100, 0)),
+  (select count(*)::int from public.list_set_cards('browsegame', 'bs-d', 100, 0)),
   6, 'anon can browse cards'
 );
 reset role;
