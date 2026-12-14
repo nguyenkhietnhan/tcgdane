@@ -1,0 +1,116 @@
+name: Release
+
+# SCRUM-67: tags every build. dev: v<next>-dev.N. main: v<next> and a GitHub Release.
+# Commits nothing. Numbering rules: apps/web/src/lib/release/next-tag.ts and CLAUDE.md.
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version part to raise (main only; ignored on dev)
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: write
+
+# One run at a time, so two quick merges cannot claim the same number.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Choose the tag
+        id: tag
+        env:
+          BRANCH: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          if [ "$BRANCH" != "main" ] && [ "$BRANCH" != "dev" ]; then
+            echo "::error::Run this workflow on main or dev, not on $BRANCH."
+            exit 1
+          fi
+          git fetch --force --tags origin
+          existing=""
+          if [ "$EVENT" = "push" ]; then
+            # A re-run for a commit that already has its tag must not create a second one.
+            if [ "$BRANCH" = "main" ]; then
+              existing=$(git tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+            else
+              existing=$(git tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$' | head -n 1 || true)
+            fi
+          fi
+          if [ -n "$existing" ]; then
+            echo "tag=$existing" >> "$GITHUB_OUTPUT"
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            echo "Commit already has $existing."
+          else
+            tag=$(git tag --list 'v*' | node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON apps/web/scripts/next-version.ts --branch "$BRANCH" --bump "${BUMP:-patch}")
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "created=true" >> "$GITHUB_OUTPUT"
+            echo "Next tag: $tag"
+          fi
+
+      - name: Create and push the tag
+        if: steps.tag.outputs.created == 'true'
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Build $TAG" HEAD
+          git push origin "refs/tags/$TAG"
+
+      - name: Create the GitHub Release (main only)
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists."
+          else
+            gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" --latest
+          fi
+
+      - name: Redeploy if the build started before the tag
+        if: steps.tag.outputs.created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          HOOK_PROD: ${{ secrets.VERCEL_DEPLOY_HOOK_PROD }}
+          HOOK_DEV: ${{ secrets.VERCEL_DEPLOY_HOOK_DEV }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # A deployment for this commit that exists before the tag means the build had no tag.
+          count=$(gh api "repos/$REPO/deployments?sha=$SHA" --jq 'length' || echo 0)
+          if [ "$count" = "0" ]; then
+            echo "No deployment for $SHA yet; its build will find the tag."
+            exit 0
+          fi
+          if [ "$BRANCH" = "main" ]; then hook="$HOOK_PROD"; else hook="$HOOK_DEV"; fi
+          if [ -z "$hook" ]; then
+            echo "::warning::Build started before the tag, but no Vercel deploy hook secret is set; the footer shows the commit until the next build."
+            exit 0
+          fi
+          curl --silent --show-error --fail --max-time 30 -X POST "$hook" > /dev/null
+          echo "Redeploy requested."

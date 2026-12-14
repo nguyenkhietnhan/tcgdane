@@ -10,11 +10,14 @@ import type { ErrorEvent } from "@sentry/nextjs";
 export function monitoringOptions(
   dsn = process.env.NEXT_PUBLIC_SENTRY_DSN,
   environment = process.env.NEXT_PUBLIC_APP_ENV,
+  release = process.env.NEXT_PUBLIC_APP_VERSION,
 ) {
   return {
     dsn,
     enabled: Boolean(dsn),
     environment: environment || "development",
+    // The build version (SCRUM-67), so an error names its build. Empty for a local build.
+    release: release || undefined,
     // Sentry collects every category that is not turned off here.
     dataCollection: {
       userInfo: false,

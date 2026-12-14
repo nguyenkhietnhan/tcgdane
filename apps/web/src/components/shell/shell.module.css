@@ -125,3 +125,10 @@
     margin-top: 0.25rem;
   }
 }
+
+.footer {
+  padding: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent);
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
