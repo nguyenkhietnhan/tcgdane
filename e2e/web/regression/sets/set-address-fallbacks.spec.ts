@@ -21,7 +21,7 @@ test.describe("set address fallbacks", () => {
 
       await test.step("2. Read the address and the page", async () => {
         await expect(page).toHaveURL(new RegExp(`/sets/pokemon/${seed.codes.p}$`));
-        await expect(sets.heading).toHaveText(`E2E ${tag} Old Address`);
+        await expect(sets.setHeading(`E2E ${tag} Old Address`)).toBeVisible();
       });
     } finally {
       await removeSets(seed);
@@ -53,7 +53,7 @@ test.describe("set address fallbacks", () => {
 
       await test.step("2. Open game A's address with the same code", async () => {
         await sets.openSet(a.gameSlug, a.codes["only-a"]);
-        await expect(sets.heading).toHaveText(`E2E ${tag} Only A`);
+        await expect(sets.setHeading(`E2E ${tag} Only A`)).toBeVisible();
       });
     } finally {
       await removeSets(a);

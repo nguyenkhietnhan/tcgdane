@@ -19,7 +19,7 @@ test("SCRUM-52 TC-009: a game name in another letter case shows not found", asyn
 
     await test.step("2. Open the address with the stored name", async () => {
       await sets.openSet("pokemon", seed.codes.p);
-      await expect(sets.heading).toHaveText(`E2E ${tag} Case Set`);
+      await expect(sets.setHeading(`E2E ${tag} Case Set`)).toBeVisible();
     });
   } finally {
     await removeSets(seed);

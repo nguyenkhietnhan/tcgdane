@@ -3,8 +3,6 @@ import type { Locator, Page } from "@playwright/test";
 /** The Sets page and a set page. Locators and actions only. */
 export class SetsPage {
   readonly main: Locator;
-  /** The page heading (the set name on a set page). */
-  readonly heading: Locator;
   /** The set links on /sets, one per set. */
   readonly setLinks: Locator;
   /** The card links on a set page, one per card. */
@@ -16,7 +14,6 @@ export class SetsPage {
 
   constructor(private readonly page: Page) {
     this.main = page.getByRole("main");
-    this.heading = this.main.getByRole("heading", { level: 1 });
     this.setLinks = this.main.getByRole("list").getByRole("link");
     this.cardLinks = this.main.getByRole("list").getByRole("link");
     this.nextLink = this.main.getByRole("link", { name: "Next" });
@@ -31,6 +28,11 @@ export class SetsPage {
 
   async openSet(gameSlug: string, code: string, query = "") {
     await this.page.goto(`/sets/${gameSlug}/${code}${query}`);
+  }
+
+  /** The page heading with this set name (an empty set also shows a "No cards" heading, so match by name). */
+  setHeading(name: string): Locator {
+    return this.main.getByRole("heading", { name, level: 1 });
   }
 
   /** The text of every set link on the page, in order. */

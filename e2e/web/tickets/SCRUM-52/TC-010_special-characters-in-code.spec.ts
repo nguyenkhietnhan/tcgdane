@@ -19,7 +19,7 @@ test("SCRUM-52 TC-010: a code with special characters stays correctly encoded in
     });
 
     await test.step("2. Read the heading", async () => {
-      await expect(sets.heading).toHaveText(`E2E ${tag} Odd Code`);
+      await expect(sets.setHeading(`E2E ${tag} Odd Code`)).toBeVisible();
     });
   } finally {
     await removeSets(seed);

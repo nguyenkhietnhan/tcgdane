@@ -22,7 +22,7 @@ test.describe("set address names the game", () => {
     try {
       await test.step("1. Open the set address of game A", async () => {
         await sets.openSet(a.gameSlug, code);
-        await expect(sets.heading).toHaveText(`E2E ${tag} Alpha Set`);
+        await expect(sets.setHeading(`E2E ${tag} Alpha Set`)).toBeVisible();
       });
 
       await test.step("2. Read the heading and the cards of game A", async () => {
@@ -33,7 +33,7 @@ test.describe("set address names the game", () => {
 
       await test.step("3. Open the set address of game B", async () => {
         await sets.openSet(b.gameSlug, code);
-        await expect(sets.heading).toHaveText(`E2E ${tag} Beta Set`);
+        await expect(sets.setHeading(`E2E ${tag} Beta Set`)).toBeVisible();
       });
 
       await test.step("4. Read the heading and the cards of game B", async () => {
@@ -69,7 +69,7 @@ test.describe("set address names the game", () => {
       });
 
       await test.step("3. Read the heading", async () => {
-        await expect(sets.heading).toHaveText(`E2E ${tag} Beta Set`);
+        await expect(sets.setHeading(`E2E ${tag} Beta Set`)).toBeVisible();
       });
     } finally {
       await removeSets(a);
@@ -101,7 +101,7 @@ test.describe("set address names the game", () => {
       });
 
       await test.step("3. Read the heading and the cards", async () => {
-        await expect(sets.heading).toHaveText(`E2E ${tag} Beta Set`);
+        await expect(sets.setHeading(`E2E ${tag} Beta Set`)).toBeVisible();
         await expect(sets.cardLinks).toHaveCount(1);
         await expect(sets.cardLinks.first()).toContainText("Beta card");
       });
