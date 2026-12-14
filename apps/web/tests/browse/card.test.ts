@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { mapCard, parseCardId } from "@/lib/browse/card";
+
+describe("parseCardId", () => {
+  it("accepts plain positive whole numbers", () => {
+    expect(parseCardId("1")).toBe(1);
+    expect(parseCardId("12345")).toBe(12345);
+  });
+  it.each(["0", "-1", "1.5", "abc", "01", "1e3", "0x10", "", "1234567890123456"])("rejects %s", (value) => {
+    expect(parseCardId(value)).toBeNull();
+  });
+});
+
+describe("mapCard", () => {
+  const base = { id: 5, name: "Pikachu", number: "25", rarity: "Common", image_url: "https://example.com/p.png" };
+
+  it("maps the set and sorts variants by finish then language", () => {
+    const card = mapCard({
+      ...base,
+      card_set: { code: "base1", name: "Base Set" },
+      variant: [
+        { id: 2, finish: "Reverse Holofoil", language: "en", grade_company: null, grade_value: null },
+        { id: 1, finish: "Normal", language: "en", grade_company: null, grade_value: null },
+        { id: 3, finish: "Normal", language: "de", grade_company: null, grade_value: null },
+      ],
+    });
+    expect(card?.set).toEqual({ code: "base1", name: "Base Set" });
+    expect(card?.variants.map((v) => v.id)).toEqual([3, 1, 2]);
+  });
+
+  it("accepts the set as a one-item list and builds a grade label", () => {
+    const card = mapCard({
+      ...base,
+      card_set: [{ code: "base1", name: "Base Set" }],
+      variant: [{ id: 1, finish: "Holofoil", language: "en", grade_company: "PSA", grade_value: "9.5" }],
+    });
+    expect(card?.variants[0].grade).toBe("PSA 9.5");
+  });
+
+  it("handles no variants and no set", () => {
+    expect(mapCard({ ...base, card_set: { code: "a", name: "A" }, variant: null })?.variants).toEqual([]);
+    expect(mapCard({ ...base, card_set: null, variant: [] })).toBeNull();
+  });
+});
