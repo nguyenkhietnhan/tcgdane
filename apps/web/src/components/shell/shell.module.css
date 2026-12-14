@@ -44,12 +44,6 @@
   font-weight: bold;
 }
 
-.search {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-
 .field,
 .button {
   padding: 0.4rem 0.6rem;
