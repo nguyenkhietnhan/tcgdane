@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CardDetailData } from "@/lib/browse/card";
+import { setHref } from "@/lib/browse/set-href";
 import styles from "./browse.module.css";
 
 export function CardDetail({ card }: { card: CardDetailData }) {
@@ -14,7 +15,7 @@ export function CardDetail({ card }: { card: CardDetailData }) {
       <div>
         <h1 className={styles.heading}>{card.name}</h1>
         <p className={styles.meta}>
-          <Link href={`/sets/${encodeURIComponent(card.set.code)}`}>{card.set.name}</Link>
+          <Link href={setHref(card.set.gameSlug, card.set.code)}>{card.set.name}</Link>
         </p>
         <dl className={styles.facts}>
           {card.number ? (

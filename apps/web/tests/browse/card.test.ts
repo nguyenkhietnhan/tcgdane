@@ -17,28 +17,32 @@ describe("mapCard", () => {
   it("maps the set and sorts variants by finish then language", () => {
     const card = mapCard({
       ...base,
-      card_set: { code: "base1", name: "Base Set" },
+      card_set: { code: "base1", name: "Base Set", game: { slug: "pokemon" } },
       variant: [
         { id: 2, finish: "Reverse Holofoil", language: "en", grade_company: null, grade_value: null },
         { id: 1, finish: "Normal", language: "en", grade_company: null, grade_value: null },
         { id: 3, finish: "Normal", language: "de", grade_company: null, grade_value: null },
       ],
     });
-    expect(card?.set).toEqual({ code: "base1", name: "Base Set" });
+    expect(card?.set).toEqual({ gameSlug: "pokemon", code: "base1", name: "Base Set" });
     expect(card?.variants.map((v) => v.id)).toEqual([3, 1, 2]);
   });
 
   it("accepts the set as a one-item list and builds a grade label", () => {
     const card = mapCard({
       ...base,
-      card_set: [{ code: "base1", name: "Base Set" }],
+      card_set: [{ code: "base1", name: "Base Set", game: [{ slug: "pokemon" }] }],
       variant: [{ id: 1, finish: "Holofoil", language: "en", grade_company: "PSA", grade_value: "9.5" }],
     });
     expect(card?.variants[0].grade).toBe("PSA 9.5");
   });
 
+  it("gives no card when the set has no game", () => {
+    expect(mapCard({ ...base, card_set: { code: "a", name: "A", game: null }, variant: [] })).toBeNull();
+  });
+
   it("handles no variants and no set", () => {
-    expect(mapCard({ ...base, card_set: { code: "a", name: "A" }, variant: null })?.variants).toEqual([]);
+    expect(mapCard({ ...base, card_set: { code: "a", name: "A", game: { slug: "g" } }, variant: null })?.variants).toEqual([]);
     expect(mapCard({ ...base, card_set: null, variant: [] })).toBeNull();
   });
 });

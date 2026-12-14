@@ -13,13 +13,13 @@ test("SCRUM-51 TC-005: the title is the same on every page of a set", async ({ p
   ]);
   try {
     await test.step("1. Open the first page of the set", async () => {
-      await sets.openSet(seed.codes.p);
+      await sets.openSet(seed.gameSlug, seed.codes.p);
       await expect(sets.pageText).toHaveText("Page 1 of 2");
       await expect(page).toHaveTitle(`Paged ${tag} | TCG Dane`);
     });
 
     await test.step("2. Open the second page", async () => {
-      await sets.openSet(seed.codes.p, "?page=2");
+      await sets.openSet(seed.gameSlug, seed.codes.p, "?page=2");
       await expect(sets.pageText).toHaveText("Page 2 of 2");
       await expect(page).toHaveTitle(`Paged ${tag} | TCG Dane`);
     });

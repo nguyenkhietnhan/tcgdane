@@ -22,6 +22,8 @@ export type BrowseCard = {
 export type BrowseSet = {
   /** Suffix of the set code, unique within the tag. */
   slug: string;
+  /** The whole set code, when it must be the same in two games. Defaults to "e2e-<tag>-<slug>". */
+  code?: string;
   name: string;
   /** YYYY-MM-DD, or null for a set with no release date. */
   releaseDate: string | null;
@@ -30,6 +32,8 @@ export type BrowseSet = {
 
 export type BrowseSeed = {
   gameId: number;
+  /** The game's short name, the first part of a set address (/sets/<game>/<code>). */
+  gameSlug: string;
   codes: Record<string, string>;
   /** The product id of each seeded card or sealed product, by its name (names must be unique in a test). */
   ids: Record<string, number>;
@@ -56,11 +60,15 @@ async function call(method: string, path: string, body?: unknown): Promise<unkno
   return method === "DELETE" ? [] : ((await response.json()) as unknown[]);
 }
 
-/** One game with the given sets and their cards. `codes` maps each slug to its set code. */
-export async function seedSets(tag: string, sets: BrowseSet[]): Promise<BrowseSeed> {
-  const [game] = (await call("POST", "game", { slug: `e2e-b-${tag}`, name: `E2E Browse ${tag}` })) as { id: number }[];
+/**
+ * One game with the given sets and their cards. `codes` maps each slug to its set code. A second game
+ * for the same tag takes a `gameSuffix`, so its short name differs.
+ */
+export async function seedSets(tag: string, sets: BrowseSet[], gameSuffix = ""): Promise<BrowseSeed> {
+  const gameSlug = `e2e-b-${tag}${gameSuffix}`;
+  const [game] = (await call("POST", "game", { slug: gameSlug, name: `E2E Browse ${tag}${gameSuffix}` })) as { id: number }[];
   const codes: Record<string, string> = {};
-  for (const set of sets) codes[set.slug] = `e2e-${tag}-${set.slug}`;
+  for (const set of sets) codes[set.slug] = set.code ?? `e2e-${tag}-${set.slug}`;
 
   const rows = (await call(
     "POST",
@@ -101,7 +109,7 @@ export async function seedSets(tag: string, sets: BrowseSet[]): Promise<BrowseSe
     );
     if (variants.length > 0) await call("POST", "variant", variants);
   }
-  return { gameId: game.id, codes, ids };
+  return { gameId: game.id, gameSlug, codes, ids };
 }
 
 /** Deletes what `seedSets` made: the cards, the sets, then the game. */

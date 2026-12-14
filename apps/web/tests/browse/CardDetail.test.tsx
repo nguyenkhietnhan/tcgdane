@@ -9,7 +9,7 @@ const card: CardDetailData = {
   number: "25",
   rarity: "Common",
   imageUrl: "https://example.com/p.png",
-  set: { code: "base 1", name: "Base Set" },
+  set: { gameSlug: "pokemon", code: "base 1", name: "Base Set" },
   variants: [
     { id: 1, finish: "Normal", language: "en", grade: null },
     { id: 2, finish: "Holofoil", language: "en", grade: null },
@@ -28,7 +28,7 @@ describe("CardDetail", () => {
   });
 
   it("links the set name to its set page", () => {
-    expect(renderToStaticMarkup(<CardDetail card={card} />)).toContain('href="/sets/base%201"');
+    expect(renderToStaticMarkup(<CardDetail card={card} />)).toContain('href="/sets/pokemon/base%201"');
   });
 
   it("has a Prices placeholder with no figures", () => {

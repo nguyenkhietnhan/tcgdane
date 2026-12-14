@@ -16,14 +16,14 @@ test("SCRUM-23 TC-015: paging a set shows every card exactly once", async ({ pag
     let second: string[] = [];
 
     await test.step("1. Collect the card names on page 1", async () => {
-      await sets.openSet(seed.codes.s);
+      await sets.openSet(seed.gameSlug, seed.codes.s);
       await expect(sets.cardLinks).toHaveCount(24);
       first = (await sets.cardTexts()).map((text) => text.split("\n")[0]);
       expect(new Set(first).size).toBe(24);
     });
 
     await test.step("2. Collect the card names on page 2", async () => {
-      await sets.openSet(seed.codes.s, "?page=2");
+      await sets.openSet(seed.gameSlug, seed.codes.s, "?page=2");
       await expect(sets.cardLinks).toHaveCount(6);
       second = (await sets.cardTexts()).map((text) => text.split("\n")[0]);
       expect(new Set(second).size).toBe(6);

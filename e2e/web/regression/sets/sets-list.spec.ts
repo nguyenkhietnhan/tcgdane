@@ -81,7 +81,7 @@ test.describe("sets list", () => {
 
       await test.step("2. Open a set", async () => {
         await sets.main.getByRole("link", { name: `E2E ${tag} Guest Set` }).click();
-        await expect(page).toHaveURL(new RegExp(`/sets/e2e-${tag}-g$`));
+        await expect(page).toHaveURL(new RegExp(`/sets/${seed.gameSlug}/e2e-${tag}-g$`));
         await expect(sets.cardLinks).toHaveCount(2);
         await expect(page.getByRole("heading", { name: "Sign in to continue" })).toHaveCount(0);
       });

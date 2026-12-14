@@ -26,8 +26,8 @@ export class SetsPage {
     await this.page.goto(`/sets${query}`);
   }
 
-  async openSet(code: string, query = "") {
-    await this.page.goto(`/sets/${code}${query}`);
+  async openSet(gameSlug: string, code: string, query = "") {
+    await this.page.goto(`/sets/${gameSlug}/${code}${query}`);
   }
 
   /** The text of every set link on the page, in order. */

@@ -13,7 +13,7 @@ test("SCRUM-51 TC-006: a set name with special characters is shown as written", 
   ]);
   try {
     await test.step("1. Open the set page", async () => {
-      await sets.openSet(seed.codes.m);
+      await sets.openSet(seed.gameSlug, seed.codes.m);
       await expect(page.getByRole("heading", { name: `Scarlet & Violet ${tag}`, level: 1 })).toBeVisible();
     });
 
