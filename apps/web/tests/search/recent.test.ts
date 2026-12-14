@@ -67,11 +67,17 @@ describe("recent searches", () => {
 
   it("still works when storage throws", () => {
     expect(loadRecent(broken)).toEqual([]);
-    expect(addRecent("pikachu", broken)).toEqual(["pikachu"]);
+    expect(addRecent("pikachu", broken)).toEqual([]);
     expect(clearRecent(broken)).toEqual([]);
+  });
+
+  it("does not keep a search when the write fails but reading works", () => {
+    const readOnly = { ...memoryStore(), setItem: broken.setItem };
+    expect(addRecent("pikachu", readOnly)).toEqual([]);
   });
 
   it("works with no storage at all", () => {
     expect(loadRecent(undefined)).toEqual([]);
+    expect(addRecent("pikachu", undefined)).toEqual([]);
   });
 });

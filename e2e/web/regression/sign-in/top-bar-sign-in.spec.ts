@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openMenu } from "../../helpers/menu";
 import { SignInPage } from "../../pages/sign-in.page";
 
 // A signed-out visitor needs no account and no Supabase for this.
@@ -8,7 +9,7 @@ test.describe("sign-in entry point", () => {
 
     await test.step("1. Open the home page", async () => {
       await page.goto("/");
-      await page.getByRole("button", { name: "Account" }).click();
+      await openMenu(page.getByRole("button", { name: "Account" }));
       await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
     });
 

@@ -23,7 +23,10 @@ export function loadRecent(store: Store | undefined = defaultStore()): string[] 
   }
 }
 
-/** Adds a search at the top, without a duplicate (compared in lower case), and keeps the latest 10. */
+/**
+ * Adds a search at the top, without a duplicate (compared in lower case), and keeps the latest 10.
+ * Returns what is now stored, so a blocked or full storage gives a list without the new search.
+ */
 export function addRecent(text: string, store: Store | undefined = defaultStore()): string[] {
   const term = text.trim();
   if (!term) return loadRecent(store);
@@ -36,7 +39,7 @@ export function addRecent(text: string, store: Store | undefined = defaultStore(
   } catch {
     // Storage full or blocked: the search still works, it is just not kept.
   }
-  return next;
+  return loadRecent(store);
 }
 
 /** Empties the list. */
