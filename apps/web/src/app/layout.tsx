@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Footer } from "@/components/shell/Footer";
 import { TopBar } from "@/components/shell/TopBar";
 import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/site";
 import "./globals.css";
@@ -14,6 +15,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <TopBar />
         {children}
+        <Footer />
       </body>
     </html>
   );

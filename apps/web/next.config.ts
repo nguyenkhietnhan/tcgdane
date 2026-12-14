@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
   env: {
     // "production" or "preview" on Vercel. Used to label error reports.
     NEXT_PUBLIC_APP_ENV: process.env.VERCEL_ENV || "development",
+    // The build version, set by scripts/build.ts (SCRUM-67). Empty for a local build.
+    NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION || "",
   },
 };
 

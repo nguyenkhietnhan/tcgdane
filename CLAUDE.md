@@ -12,6 +12,14 @@ Database commands (need Docker): `npx supabase db start` (empty local database w
 
 GitHub Actions runs lint, type check and tests (not the build), plus a `database` job that builds the database from empty and runs its tests, and an `e2e-web` job that runs the Playwright tests (not a required check until it is stable), on every pull request and push to `main`; Vercel deploys `main` and builds a preview per pull request. Finished tickets are merged into `dev` (see "Branches and commits"); `main` is updated from `dev` by the owner. Merge only when checks are green. Previews need a Vercel login; `scripts/check-preview.sh [PR number]` checks one from the terminal. Environment variable names go in `apps/web/.env.example`; values never get committed. Vercel's Root Directory is `apps/web`.
 
+## Build versions (SCRUM-67)
+
+- `.github/workflows/release.yml` tags every push. `dev`: `v<next>-dev.N` (N counts up from 1, no GitHub Release). `main`: `v<next>` and a GitHub Release (a stable tag is also made for a direct push to `main`). `<next>` is the highest stable tag (`vX.Y.Z` only, pre-release tags never count) with its patch plus one, so after `v0.2.14` the dev builds are `v0.2.15-dev.1`, `-dev.2`, and the merge into `main` is `v0.2.15`. Nothing is committed; runs are serialized by a `concurrency` group; a re-run on a tagged commit creates no second tag.
+- Sprint-end bump: run the workflow by hand on `main` (Actions > Release > Run workflow) with `bump` = `minor` (`v0.3.0`) or `major`. On `dev` the input is ignored; dev builds follow the stable base (`v0.3.1-dev.1` after `v0.3.0`). The logic is `apps/web/src/lib/release/next-tag.ts`, run by `apps/web/scripts/next-version.ts`, tested in `apps/web/tests/release/`.
+- The app shows the version in the footer and sends it as the Sentry `release`. `npm run build` runs `apps/web/scripts/build.ts`, which asks the GitHub API for the tag on `VERCEL_GIT_COMMIT_SHA` and sets `NEXT_PUBLIC_APP_VERSION`; with no tag or on any error it uses the 7-character commit SHA, and a local build shows `dev`.
+- If the Vercel build started before the tag existed, the release job calls the branch's Vercel deploy hook. Create two hooks (Vercel > Project Settings > Git > Deploy Hooks: `main` and `dev`) and store them as the repository secrets `VERCEL_DEPLOY_HOOK_PROD` and `VERCEL_DEPLOY_HOOK_DEV`. Without them the step is skipped with a warning. Never print or commit the hook addresses.
+- Historical tags (`v0.1.0` to `v0.2.14` and 19 pre-release tags) are created by hand: `bash scripts/backfill-version-tags.sh` prints the commands (a dry run); review them, then run them. The first automatic release needs `v0.2.14` to exist.
+
 ## Source of truth
 
 - `planning/tcgdane-prd.md`: requirements. The **Decisions table (D1-D19)** at the top overrides anything else in the document, including older answers in section 14. Claims are tagged `[Observed]` or `[Inferred]`; keep that distinction when editing.

@@ -54,3 +54,13 @@ describe("monitoringOptions", () => {
     expect(options).not.toHaveProperty("replaysSessionSampleRate");
   });
 });
+
+describe("monitoringOptions release", () => {
+  it("carries the build version as the release", () => {
+    expect(monitoringOptions(DSN, "production", "0.2.15").release).toBe("0.2.15");
+  });
+
+  it("leaves the release out for a local build", () => {
+    expect(monitoringOptions(DSN, "development", "").release).toBeUndefined();
+  });
+});
