@@ -1,6 +1,7 @@
 /**
  * Seeds sets and cards for the set-browsing tests (SCRUM-23) through the local Supabase REST API
- * with the service role key, and removes them again. Needs E2E_SUPABASE_URL and
+ * with the service role key, and removes them again. If a request fails part way, `seedSets` removes what
+ * it had already created (never a game that existed before) and rethrows the original error. Needs E2E_SUPABASE_URL and
  * E2E_SUPABASE_SERVICE_ROLE_KEY (see catalog-seed.ts). Everything is named from a unique tag.
  */
 import { seedConfigured } from "./catalog-seed";
@@ -76,12 +77,33 @@ export type SeedOptions = {
  * game is new and unique to the tag; see `SeedOptions`.
  */
 export async function seedSets(tag: string, sets: BrowseSet[], options: SeedOptions = {}): Promise<BrowseSeed> {
+  // What has been created so far; if a later request fails, `removeSets` deletes exactly this.
+  const made: BrowseSeed = { gameId: 0, gameSlug: "", setIds: [], ownsGame: false, codes: {}, ids: {} };
+  try {
+    return await createSeed(tag, sets, options, made);
+  } catch (error) {
+    if (made.gameId !== 0 || made.setIds.length > 0) {
+      try {
+        await removeSets(made);
+      } catch {
+        // The seed's own error is the one worth reporting.
+      }
+    }
+    throw error;
+  }
+}
+
+async function createSeed(tag: string, sets: BrowseSet[], options: SeedOptions, made: BrowseSeed): Promise<BrowseSeed> {
   const ownsGame = options.existingGameSlug === undefined;
   const gameSlug = options.existingGameSlug ?? `e2e-b-${tag}${options.gameSuffix ?? ""}`;
   const [game] = ownsGame
     ? ((await call("POST", "game", { slug: gameSlug, name: `E2E Browse ${tag}${options.gameSuffix ?? ""}` })) as { id: number }[])
     : ((await call("GET", `game?slug=eq.${encodeURIComponent(gameSlug)}&select=id`)) as { id: number }[]);
   if (!game) throw new Error(`game ${gameSlug} does not exist`);
+  // A game that already existed is never removed, so only record it as made when the seed created it.
+  made.gameId = ownsGame ? game.id : 0;
+  made.gameSlug = gameSlug;
+  made.ownsGame = ownsGame;
   const codes: Record<string, string> = {};
   for (const set of sets) codes[set.slug] = set.code ?? `e2e-${tag}-${set.slug}`;
 
@@ -95,6 +117,7 @@ export async function seedSets(tag: string, sets: BrowseSet[], options: SeedOpti
       release_date: set.releaseDate,
     })),
   )) as { id: number; code: string }[];
+  made.setIds = rows.map((row) => row.id);
   const idByCode = new Map(rows.map((row) => [row.code, row.id]));
 
   const products = sets.flatMap((set) =>
@@ -137,8 +160,8 @@ export async function removeSets(seed: BrowseSeed) {
     }
     await call("DELETE", `product?set_id=in.(${setIds})`);
   }
-  await call("DELETE", `card_set?id=in.(${seed.setIds.join(",")})`);
-  if (seed.ownsGame) await call("DELETE", `game?id=eq.${seed.gameId}`);
+  if (seed.setIds.length > 0) await call("DELETE", `card_set?id=in.(${seed.setIds.join(",")})`);
+  if (seed.ownsGame && seed.gameId !== 0) await call("DELETE", `game?id=eq.${seed.gameId}`);
 }
 
 /** `count` cards named "<prefix> 01", "<prefix> 02", ... numbered 1, 2, ... */
