@@ -10,7 +10,7 @@ test("SCRUM-23 TC-010: the page number is in the address and can be shared", asy
   const seed = await seedSets(tag, [
     { slug: "s", name: `E2E ${tag} Shared`, releaseDate: "2099-09-01", cards: numberedCards("Shared card", 30) },
   ]);
-  const address = `/sets/${seed.codes.s}?page=2`;
+  const address = `/sets/${seed.gameSlug}/${seed.codes.s}?page=2`;
   try {
     await test.step("1. Open page 2 of the set", async () => {
       const context = await browser.newContext();

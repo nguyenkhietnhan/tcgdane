@@ -26,8 +26,13 @@ export class SetsPage {
     await this.page.goto(`/sets${query}`);
   }
 
-  async openSet(code: string, query = "") {
-    await this.page.goto(`/sets/${code}${query}`);
+  async openSet(gameSlug: string, code: string, query = "") {
+    await this.page.goto(`/sets/${gameSlug}/${code}${query}`);
+  }
+
+  /** The page heading with this set name (an empty set also shows a "No cards" heading, so match by name). */
+  setHeading(name: string): Locator {
+    return this.main.getByRole("heading", { name, level: 1 });
   }
 
   /** The text of every set link on the page, in order. */

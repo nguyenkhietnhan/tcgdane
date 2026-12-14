@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // A set code is unique only within a game, so a set address names the game (SCRUM-52). The old
+  // address without a game goes to Pokémon, the only game at launch. Temporary: the default may change.
+  async redirects() {
+    return [{ source: "/sets/:code", destination: "/sets/pokemon/:code", permanent: false }];
+  },
   env: {
     // "production" or "preview" on Vercel. Used to label error reports.
     NEXT_PUBLIC_APP_ENV: process.env.VERCEL_ENV || "development",

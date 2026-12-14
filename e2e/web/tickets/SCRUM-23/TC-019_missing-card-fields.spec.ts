@@ -18,7 +18,7 @@ test("SCRUM-23 TC-019: a card with no image, number or rarity does not break the
   ]);
   try {
     await test.step("1. Open the set page", async () => {
-      await sets.openSet(seed.codes.m);
+      await sets.openSet(seed.gameSlug, seed.codes.m);
       await expect(page.getByRole("heading", { name: `E2E ${tag} Missing`, level: 1 })).toBeVisible();
       await expect(sets.cardLinks).toHaveCount(1);
       await expect(sets.cardLinks.first()).toContainText("Bare card");

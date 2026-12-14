@@ -67,7 +67,7 @@ test.describe("card page", () => {
 
       await test.step("2. Select the set name", async () => {
         await card.setLink.click();
-        await expect(page).toHaveURL(new RegExp(`/sets/${seed.codes.l}$`));
+        await expect(page).toHaveURL(new RegExp(`/sets/${seed.gameSlug}/${seed.codes.l}$`));
         await expect(page.getByRole("heading", { name: setName, level: 1 })).toBeVisible();
       });
     } finally {

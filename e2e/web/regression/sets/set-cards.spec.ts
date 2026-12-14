@@ -29,7 +29,7 @@ test.describe("set page cards", () => {
 
       await test.step("2. Select the test set", async () => {
         await sets.main.getByRole("link", { name: `E2E ${tag} Card Set` }).click();
-        await expect(page).toHaveURL(new RegExp(`/sets/e2e-${tag}-s$`));
+        await expect(page).toHaveURL(new RegExp(`/sets/${seed.gameSlug}/e2e-${tag}-s$`));
         await expect(page.getByRole("heading", { name: `E2E ${tag} Card Set`, level: 1 })).toBeVisible();
         await expect(sets.main.getByText("Released 2099-06-01")).toBeVisible();
       });
@@ -62,7 +62,7 @@ test.describe("set page cards", () => {
     const code = seed.codes.p;
     try {
       await test.step("1. Open the set page", async () => {
-        await sets.openSet(code);
+        await sets.openSet(seed.gameSlug, code);
         await expect(sets.cardLinks).toHaveCount(24);
       });
 
@@ -73,7 +73,7 @@ test.describe("set page cards", () => {
 
       await test.step("3. Select the next-page control", async () => {
         await sets.nextLink.click();
-        await expect(page).toHaveURL(new RegExp(`/sets/${code}\\?page=2$`));
+        await expect(page).toHaveURL(new RegExp(`/sets/${seed.gameSlug}/${code}\\?page=2$`));
         await expect(sets.cardLinks).toHaveCount(6);
         await expect(sets.previousLink).toBeVisible();
       });
@@ -101,7 +101,7 @@ test.describe("set page cards", () => {
     ]);
     try {
       await test.step("1. Open the set page", async () => {
-        await sets.openSet(seed.codes.n);
+        await sets.openSet(seed.gameSlug, seed.codes.n);
         await expect(sets.cardLinks).toHaveCount(4);
       });
 

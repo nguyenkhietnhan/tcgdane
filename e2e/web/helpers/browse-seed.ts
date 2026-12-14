@@ -22,6 +22,8 @@ export type BrowseCard = {
 export type BrowseSet = {
   /** Suffix of the set code, unique within the tag. */
   slug: string;
+  /** The whole set code, when it must be the same in two games. Defaults to "e2e-<tag>-<slug>". */
+  code?: string;
   name: string;
   /** YYYY-MM-DD, or null for a set with no release date. */
   releaseDate: string | null;
@@ -30,6 +32,12 @@ export type BrowseSet = {
 
 export type BrowseSeed = {
   gameId: number;
+  /** The game's short name, the first part of a set address (/sets/<game>/<code>). */
+  gameSlug: string;
+  /** The ids of the seeded sets. */
+  setIds: number[];
+  /** False when the sets went into a game that already existed; that game is left alone on removal. */
+  ownsGame: boolean;
   codes: Record<string, string>;
   /** The product id of each seeded card or sealed product, by its name (names must be unique in a test). */
   ids: Record<string, number>;
@@ -56,11 +64,26 @@ async function call(method: string, path: string, body?: unknown): Promise<unkno
   return method === "DELETE" ? [] : ((await response.json()) as unknown[]);
 }
 
-/** One game with the given sets and their cards. `codes` maps each slug to its set code. */
-export async function seedSets(tag: string, sets: BrowseSet[]): Promise<BrowseSeed> {
-  const [game] = (await call("POST", "game", { slug: `e2e-b-${tag}`, name: `E2E Browse ${tag}` })) as { id: number }[];
+export type SeedOptions = {
+  /** Added to the new game's short name, so a second game for the same tag differs from the first. */
+  gameSuffix?: string;
+  /** Put the sets into a game that already exists (such as "pokemon") instead of making a new one. */
+  existingGameSlug?: string;
+};
+
+/**
+ * One game with the given sets and their cards. `codes` maps each slug to its set code. By default the
+ * game is new and unique to the tag; see `SeedOptions`.
+ */
+export async function seedSets(tag: string, sets: BrowseSet[], options: SeedOptions = {}): Promise<BrowseSeed> {
+  const ownsGame = options.existingGameSlug === undefined;
+  const gameSlug = options.existingGameSlug ?? `e2e-b-${tag}${options.gameSuffix ?? ""}`;
+  const [game] = ownsGame
+    ? ((await call("POST", "game", { slug: gameSlug, name: `E2E Browse ${tag}${options.gameSuffix ?? ""}` })) as { id: number }[])
+    : ((await call("GET", `game?slug=eq.${encodeURIComponent(gameSlug)}&select=id`)) as { id: number }[]);
+  if (!game) throw new Error(`game ${gameSlug} does not exist`);
   const codes: Record<string, string> = {};
-  for (const set of sets) codes[set.slug] = `e2e-${tag}-${set.slug}`;
+  for (const set of sets) codes[set.slug] = set.code ?? `e2e-${tag}-${set.slug}`;
 
   const rows = (await call(
     "POST",
@@ -101,22 +124,21 @@ export async function seedSets(tag: string, sets: BrowseSet[]): Promise<BrowseSe
     );
     if (variants.length > 0) await call("POST", "variant", variants);
   }
-  return { gameId: game.id, codes, ids };
+  return { gameId: game.id, gameSlug, setIds: rows.map((row) => row.id), ownsGame, codes, ids };
 }
 
-/** Deletes what `seedSets` made: the cards, the sets, then the game. */
+/** Deletes what `seedSets` made: the cards, the sets, then the game (only when the seed made it). */
 export async function removeSets(seed: BrowseSeed) {
-  const ids = (await call("GET", `card_set?game_id=eq.${seed.gameId}&select=id`)) as { id: number }[];
-  if (ids.length > 0) {
-    const setIds = ids.map((row) => row.id).join(",");
+  if (seed.setIds.length > 0) {
+    const setIds = seed.setIds.join(",");
     const products = (await call("GET", `product?set_id=in.(${setIds})&select=id`)) as { id: number }[];
     if (products.length > 0) {
       await call("DELETE", `variant?product_id=in.(${products.map((row) => row.id).join(",")})`);
     }
     await call("DELETE", `product?set_id=in.(${setIds})`);
   }
-  await call("DELETE", `card_set?game_id=eq.${seed.gameId}`);
-  await call("DELETE", `game?id=eq.${seed.gameId}`);
+  await call("DELETE", `card_set?id=in.(${seed.setIds.join(",")})`);
+  if (seed.ownsGame) await call("DELETE", `game?id=eq.${seed.gameId}`);
 }
 
 /** `count` cards named "<prefix> 01", "<prefix> 02", ... numbered 1, 2, ... */
