@@ -34,13 +34,13 @@ describe("TopBar", () => {
     expect(html.match(/aria-current/g)).toHaveLength(1);
   });
 
-  it("has a search box that is reachable but unavailable", () => {
+  it("has a working search box", () => {
     const search = tagWith('aria-label="Search"');
 
-    expect(search).toContain('aria-disabled="true"');
-    expect(search).toContain("readOnly");
-    expect(search).not.toMatch(/\sdisabled/);
-    expect(html).toContain("Search is coming soon");
+    expect(search).toContain('type="search"');
+    expect(search).not.toContain("readOnly");
+    expect(search).not.toContain("aria-disabled");
+    expect(html).not.toContain("Search is coming soon");
   });
 
   it("offers USD as the only currency", () => {

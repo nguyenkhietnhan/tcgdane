@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { SITE_TITLE } from "@/lib/site";
+import { SearchBox } from "@/components/search/SearchBox";
 import { AccountMenu } from "./AccountMenu";
 import { MobileMenu } from "./MobileMenu";
 import { NavLinks, NavList } from "./NavLinks";
@@ -31,20 +32,7 @@ export function TopBar() {
         <Suspense fallback={<NavList />}>
           <NavLinks />
         </Suspense>
-        <div className={styles.search}>
-          <input
-            type="search"
-            className={styles.field}
-            placeholder="Search"
-            aria-label="Search"
-            aria-disabled="true"
-            aria-describedby="search-hint"
-            readOnly
-          />
-          <span id="search-hint" className={styles.hint}>
-            Search is coming soon
-          </span>
-        </div>
+        <SearchBox />
         <select className={styles.field} aria-label="Currency" defaultValue="USD">
           <option value="USD">USD</option>
         </select>
