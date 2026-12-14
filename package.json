@@ -14,7 +14,8 @@
     "typecheck": "npm run typecheck -w @tcgdane/web",
     "test": "npm run test -w @tcgdane/web",
     "e2e": "npm run e2e -w @tcgdane/e2e-web",
-    "import:catalog": "npm run import:catalog -w @tcgdane/web --"
+    "import:catalog": "npm run import:catalog -w @tcgdane/web --",
+    "time:search": "npm run time:search -w @tcgdane/web"
   },
   "devDependencies": {
     "supabase": "^3.6.0"
