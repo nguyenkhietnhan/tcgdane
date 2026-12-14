@@ -35,7 +35,7 @@ No violations. Re-checked after design: unchanged.
 
 ```text
 apps/web/src/lib/browse/card.ts      # wrap getCard
-apps/web/tests/card-cache.test.ts    # new test
+apps/web/tests/browse/card-cache.test.ts    # new test
 apps/web/CLAUDE.md                   # C-04 line
 specs/SCRUM-54-fetch-card-once-per-request/
 ```

@@ -5,7 +5,7 @@
 ## Phase 1: User Story 1 - one read per card view (P1)
 
 - [X] T001 [US1] Wrap `getCard` in React `cache` in `apps/web/src/lib/browse/card.ts` (keep signature and doc comment)
-- [X] T002 [US1] Add `apps/web/tests/card-cache.test.ts`: mock `react` `cache` with a memoizing wrapper and mock `@/lib/supabase/server`; assert one query for two calls with the same id and a second query for a different id
+- [X] T002 [US1] Add `apps/web/tests/browse/card-cache.test.ts`: mock `react` `cache` with a memoizing wrapper and mock `@/lib/supabase/server`; assert one query for two calls with the same id and a second query for a different id
 
 ## Phase 2: User Story 2 - failures behave as before (P2)
 
