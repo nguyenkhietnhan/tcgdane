@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { SITE_TITLE } from "@/lib/site";
@@ -8,8 +9,12 @@ import { MobileMenu } from "./MobileMenu";
 import { NavLinks, NavList } from "./NavLinks";
 import styles from "./shell.module.css";
 
-/** Reads the signed-in user. Request data, so it sits behind Suspense. */
+/**
+ * Reads the signed-in user. Request data, so it sits behind Suspense, and
+ * connection() keeps the session read out of any prerender.
+ */
 async function AccountSlot() {
+  await connection();
   let email: string | undefined;
   try {
     const supabase = await createClient();
