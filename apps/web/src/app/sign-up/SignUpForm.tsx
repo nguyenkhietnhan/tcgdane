@@ -1,12 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { MESSAGES, RESEND_COOLDOWN_SECONDS, normalizeEmail } from "@/lib/auth";
+import { withReturnPath } from "@/lib/return-path";
 import { resendVerification, signUp } from "./actions";
 import { IDLE } from "./state";
 import styles from "./sign-up.module.css";
 
-export function SignUpForm({ linkExpired = false }: { linkExpired?: boolean }) {
+export function SignUpForm({
+  linkExpired = false,
+  next = null,
+}: {
+  linkExpired?: boolean;
+  next?: string | null;
+}) {
   const [state, action, pending] = useActionState(signUp, IDLE);
   const [resentTo, setResentTo] = useState<string>();
 
@@ -24,6 +32,7 @@ export function SignUpForm({ linkExpired = false }: { linkExpired?: boolean }) {
     <>
       {linkExpired && <ExpiredLink onSent={setResentTo} />}
       <form action={action} className={styles.form} noValidate>
+        {next && <input type="hidden" name="next" value={next} />}
         {message && (
           <p role="alert" className={styles.error}>
             {message}
@@ -76,6 +85,9 @@ export function SignUpForm({ linkExpired = false }: { linkExpired?: boolean }) {
         <button type="submit" className={styles.submit} disabled={pending}>
           {pending ? "Creating account…" : "Create account"}
         </button>
+        <p className={styles.hint}>
+          <Link href={withReturnPath("/sign-in", next)}>Already have an account? Sign in</Link>
+        </p>
       </form>
     </>
   );

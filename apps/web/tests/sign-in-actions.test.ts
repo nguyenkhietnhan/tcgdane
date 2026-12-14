@@ -99,3 +99,23 @@ describe("signOut", () => {
     await expect(signOut()).rejects.toThrow("REDIRECT /");
   });
 });
+
+describe("signIn return path", () => {
+  function withNext(next: string) {
+    const data = form("me@example.com", "pw");
+    data.set("next", next);
+    return data;
+  }
+
+  it("goes to a valid next path", async () => {
+    signInWithPassword.mockResolvedValue({ error: null });
+    await expect(signIn(IDLE, withNext("/explore"))).rejects.toThrow("REDIRECT /explore");
+  });
+
+  it("ignores an invalid next path", async () => {
+    signInWithPassword.mockResolvedValue({ error: null });
+    for (const next of ["//example.com", "https://example.com", "/\\example.com", ""]) {
+      await expect(signIn(IDLE, withNext(next))).rejects.toThrow("REDIRECT /portfolio");
+    }
+  });
+});

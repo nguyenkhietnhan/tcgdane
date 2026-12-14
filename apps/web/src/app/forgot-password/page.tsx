@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { firstParam, safeReturnPath } from "@/lib/return-path";
 import { ForgotPasswordForm } from "./ForgotPasswordForm";
 import styles from "../sign-up/sign-up.module.css";
 
@@ -9,8 +10,10 @@ type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
 // Reading searchParams is request data, so it sits behind a Suspense boundary.
 async function Form({ searchParams }: { searchParams: SearchParams }) {
-  const { error } = await searchParams;
-  return <ForgotPasswordForm linkInvalid={error === "link"} />;
+  const { error, next } = await searchParams;
+  return (
+    <ForgotPasswordForm linkInvalid={error === "link"} next={safeReturnPath(firstParam(next))} />
+  );
 }
 
 export default function ForgotPasswordPage({ searchParams }: { searchParams: SearchParams }) {

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
+import { withReturnPath } from "@/lib/return-path";
 import { resendVerification } from "@/app/sign-up/actions";
 import { CheckEmail } from "@/app/sign-up/SignUpForm";
 import { signIn } from "./actions";
 import { IDLE } from "./state";
 import styles from "../sign-up/sign-up.module.css";
 
-export function SignInForm() {
+export function SignInForm({ next = null }: { next?: string | null }) {
   const [state, action, pending] = useActionState(signIn, IDLE);
   const [resentTo, setResentTo] = useState<string>();
 
@@ -27,6 +28,7 @@ export function SignInForm() {
         />
       )}
       <form action={action} className={styles.form} noValidate>
+        {next && <input type="hidden" name="next" value={next} />}
         {message && (
           <p role="alert" className={styles.error}>
             {message}
@@ -73,7 +75,10 @@ export function SignInForm() {
           {pending ? "Signing in…" : "Sign in"}
         </button>
         <p className={styles.hint}>
-          <Link href="/forgot-password">Forgot your password?</Link>
+          <Link href={withReturnPath("/forgot-password", next)}>Forgot your password?</Link>
+        </p>
+        <p className={styles.hint}>
+          <Link href={withReturnPath("/sign-up", next)}>Create an account</Link>
         </p>
       </form>
     </>

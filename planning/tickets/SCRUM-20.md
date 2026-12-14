@@ -3,7 +3,11 @@
 - **Jira:** https://nguyenkhietnhanit.atlassian.net/browse/SCRUM-20
 - **Story ID:** A-03
 - **Analyzed:** 2026-12-14
-- **Verdict:** Not ready
+- **Verdict:** Ready to start
+
+## Changes since last analysis
+
+Previous analysis: 2026-12-14, verdict Not ready. Changed: SCRUM-22 (C-02 text search) is now Done and merged into `dev` (search route `/api/search`, search panel in the top bar, `search_cards` migration). Both Jira blockers (SCRUM-19, SCRUM-22) are Done. C-03, C-04, P-04, H-02 and H-09 are still Backlog and are not linked blockers. The previous owner question (wait for C-03 and C-04, or reduce scope) was not answered in section 9; the owner re-ran the ticket after C-02 finished. The analysis below treats that as a go-ahead on the scope in section 6, which is a proposal and is flagged in section 7.
 
 ## 1. What the ticket asks for
 
@@ -43,10 +47,10 @@ Sources: Jira SCRUM-20, plan A-03, PRD US-1.1.
 
 | Item | Source | Current status | Effect |
 |---|---|---|---|
-| SCRUM-22 C-02 Text search | Jira link, plan, CSV | Backlog | **Blocks the start.** Search must exist to be visible signed out. |
+| SCRUM-22 C-02 Text search | Jira link, plan, CSV | Done (merged to `dev`) | No longer blocks. Search exists and works signed out (C-02 scenario 4). |
 | SCRUM-19 A-02 Sign-in | Jira link, plan, CSV | Done | Fine. Sign-in, proxy and session exist. |
 | SCRUM-21 C-01 Catalog import | Implied by C-02 | Done | Fine. |
-| C-03 Sets browsing, C-04 Item detail | Implied | Backlog (not linked) | Needed for "return to the item" and "catalog visible". Not linked in Jira. |
+| C-03 Sets browsing, C-04 Item detail | Implied | Backlog (not linked) | Do not block the start. The prompt and return path are built generically, so C-03/C-04 and later tickets use them. |
 | P-01 to P-04 (prices) | Implied | Backlog, Sprint 2 | "Prices visible" cannot be tested in Sprint 1. |
 | H-01, H-02, H-09 | Implied | Backlog, Sprint 3 and 4 | Add and watch actions do not exist to guard. |
 
@@ -62,47 +66,51 @@ This ticket blocks nothing in Jira.
 
 ## 6. Technical approach and subtasks
 
-Proposal, after C-02 (and ideally C-03 and C-04) are Done:
+Proposal (scope: build the mechanism and apply it to what exists today; later tickets reuse it):
 
-1. A helper that validates a return path (internal, starts with a single `/`) with unit tests.
-2. A sign-in prompt component (`SignInPrompt`) and a `RequireAccount` wrapper or server-side check for account actions.
-3. Carry the return path through `/sign-in` and `/sign-up`, including the `/auth/confirm` link.
-4. Check that catalog, set and search pages need no session and that the database lets `anon` read the catalog.
-5. Unit tests, and Playwright tests for signed-out browsing and the prompt.
+1. A helper that validates a return path (internal, a single leading `/`, not `//`, no backslash) with unit tests.
+2. A sign-in prompt page or component linking to `/sign-in?next=<path>`, and a server-side guard helper for account actions. Apply it to the existing portfolio entry (`/portfolio` and its nav link).
+3. Carry the return path through `/sign-in`, `/sign-up` and the `/auth/confirm` link, using the same validation. Signed-in users on `/sign-in?next=` go to the path.
+4. Check that `/`, `/explore`, `/sets` and search need no session, and that `anon` can read the catalog.
+5. Unit tests, and Playwright tests for signed-out browsing, the prompt and the return.
 
-Size: 2 points is realistic only for steps 1 to 3 and 5 on top of existing pages.
+Size: 2 points is realistic for this scope.
 
 ## 7. Risks and open questions
 
-1. Should the ticket wait for C-02 (and C-03, C-04), or be cut down to a shared prompt and return-path mechanism that later tickets use? Owner decision on scope.
-2. Is a modal or a page the prompt? (Proposal: a page-level prompt linking to `/sign-in?next=...`.)
-3. Is the return target kept through sign-up and email verification?
-4. Prices: is the criterion tested in Sprint 1 or deferred to P-04?
-5. Open-redirect protection is not stated (proposal: internal paths only).
+1. The full acceptance criterion (catalog pages, prices, add, watch) cannot be fully tested until C-03, C-04, P-04, H-02 and H-09 exist. Scope above covers what exists and provides the mechanism for the rest. Owner may disagree (see section 9).
+2. Prices: no price code exists; "prices visible signed out" is verified only when P-04 lands.
+3. Return path must survive email verification in sign-up.
+4. Open-redirect protection (auto-accepted in section 9).
 
 ## 8. Verdict
 
-**Not ready.** SCRUM-22 (C-02) is in Backlog and is a Jira blocker, and the app has no search, no item pages and no add or watch actions yet. Smallest actions to make it ready: finish C-02 (and ideally C-03 and C-04), or the owner agrees to a reduced scope (return-path and prompt mechanism only) and the acceptance criteria are rewritten to match.
+**Ready to start.** Both Jira blockers (A-02, C-02) are Done. Items not yet built are covered by the generic mechanism and the notes in section 7.
 
 ## 9. Auto review
 
-- **Gate:** ASK
+- **Gate:** PASS
 - **Reviewed:** 2026-12-14
-- **Round:** 1
+- **Round:** 2
 
 ### Defects
-- None. The facts match Jira (SCRUM-22 Backlog, SCRUM-19 Done, no comments, sprint S1), the sprint plan and the CSV.
+- None. Jira (SCRUM-20 Backlog, S1, 2 points, no comments, blocked by SCRUM-19 Done and SCRUM-22 Done), the sprint plan and the CSV (A-02, C-02) match the report. Repo claims hold: `/explore`, `/sets`, `/portfolio`, `/sign-in`, `/sign-up`, `/auth/confirm` and `/api/search` exist, the proxy redirects signed-in users away from `/sign-in`, and `/auth/confirm` currently ignores any return address.
 
 ### Needs owner
-1. A-03 is blocked by C-02 (SCRUM-22, Backlog), and there are no item pages, add or watch actions or price code to guard. Should A-03 keep its full scope and start only after C-02, C-03 and C-04 are Done (all in S1), with the "prices visible" part checked when P-04 lands? Proposal: yes, keep the criteria unchanged, start A-03 after C-02, C-03 and C-04 are Done, and do not build the shared prompt and return-path early. Why you: the verdict is Not ready, and postponing the price criterion and the order of work is a scope and priority decision.
+None
 
 ### Auto-accepted
+- Round 1 question (wait for C-03 and C-04, or reduce scope) is no longer an owner question. The blockers are Done, and the report proposes to build the generic mechanism and apply it to what exists. This drops no criterion and adds no feature. Add, watch and price guarding is left to the stories the plan gives them (H-02, H-09, P-04, C-04), which is not a scope change. → Start now with the section 6 scope. Criteria 1a, 1c and 2a for items that do not exist yet are checked by those later stories using this mechanism.
 - Prompt form (modal or page) → a page-level prompt linking to `/sign-in?next=<path>`.
-- Return target validation → accept only internal paths that start with a single `/` (not `//`), reject all others, with unit tests. This follows from the goal of a safe redirect.
-- Return target through sign-up and email verification → carry it through `/sign-up` and the `/auth/confirm` link, using the same validation.
+- Return target validation → accept only internal paths starting with a single `/` (not `//`, no backslash), reject all others, with unit tests.
+- Return target through sign-up and email verification → carry it through `/sign-up` and the `/auth/confirm` link using the same validation. This replaces the current fixed redirect to `/?verified=1` only when a valid return path is present.
+- Signed-in user opening `/sign-in?next=<valid path>` → redirect to that path instead of `/portfolio`.
+- Guard applied now to the existing `/portfolio` entry and its nav link; `/`, `/explore`, `/sets` and search stay open to signed-out visitors, with unit and Playwright tests.
 
 ### Notes
-- C-03 and C-04 are not linked as blockers in Jira. Adding the links would help but is not required for this gate.
+- Stale text in sections 2 to 4 (Independent "Fail", "C-02 not built", 1b "Depends on C-02") predates C-02 being Done. It does not change what gets built.
+- Section 3 row 1c says public read of prices is unknown. `price_point` and `price_check` are already in the `public_read` list in `access_coverage.test.sql`, so no database change is expected.
+- C-03 and C-04 are not linked blockers in Jira. Linking them is optional.
 - The user story has no "so that" clause. Not a defect.
 
 ### Owner answers

@@ -32,3 +32,26 @@ describe("proxy", () => {
     expect((await call("/portfolio")).headers.get("location")).toBeNull();
   });
 });
+
+describe("proxy return path", () => {
+  it("sends a signed-in user on sign-in to a valid next path", async () => {
+    updateSession.mockResolvedValue({ response: NextResponse.next(), user: { id: "u" } });
+    const response = await call("/sign-in?next=%2Fexplore");
+    expect(new URL(response.headers.get("location") ?? "").pathname).toBe("/explore");
+  });
+
+  it("ignores an invalid next path", async () => {
+    updateSession.mockResolvedValue({ response: NextResponse.next(), user: { id: "u" } });
+    for (const next of ["//example.com", "https%3A%2F%2Fexample.com", "%2F%5Cexample.com"]) {
+      const response = await call(`/sign-in?next=${next}`);
+      expect(new URL(response.headers.get("location") ?? "").pathname).toBe("/portfolio");
+    }
+  });
+
+  it("does not block a signed-out visitor on public pages", async () => {
+    updateSession.mockResolvedValue({ response: NextResponse.next(), user: null });
+    for (const path of ["/", "/explore", "/sets", "/portfolio", "/api/search?q=pikachu"]) {
+      expect((await call(path)).headers.get("location")).toBeNull();
+    }
+  });
+});

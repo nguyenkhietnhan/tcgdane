@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { safeReturnPath } from "@/lib/return-path";
 import { updateSession } from "@/lib/supabase/proxy";
 
 /** Pages a signed-in user has no use for. */
@@ -8,7 +9,8 @@ export async function proxy(request: NextRequest) {
   const { response, user } = await updateSession(request);
 
   if (user && SIGNED_OUT_ONLY.includes(request.nextUrl.pathname)) {
-    return NextResponse.redirect(new URL("/portfolio", request.url));
+    const next = safeReturnPath(request.nextUrl.searchParams.get("next"));
+    return NextResponse.redirect(new URL(next ?? "/portfolio", request.url));
   }
   return response;
 }
