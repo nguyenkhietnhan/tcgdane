@@ -19,7 +19,8 @@ test("SCRUM-23 TC-007: a set without a release date is listed last with no date"
       // Other tests may add sets while this runs, so read the last page number and retry.
       await expect(async () => {
         await sets.openSets();
-        const text = (await sets.pageText.textContent()) ?? "";
+        // With one page only, the page controls are not shown at all.
+        const text = (await sets.pageText.count()) > 0 ? ((await sets.pageText.textContent()) ?? "") : "";
         const last = text.match(/of (\d+)$/)?.[1] ?? "1";
         await sets.openSets(`?page=${last}`);
         await expect(sets.setLinks.last()).toContainText(name);
