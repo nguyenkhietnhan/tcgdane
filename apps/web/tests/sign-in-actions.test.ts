@@ -18,6 +18,10 @@ vi.mock("@sentry/nextjs", () => ({
   captureException: (...args: unknown[]) => captureException(...args),
 }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => redirect(to) }));
+const cookieDelete = vi.fn();
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ delete: (name: string) => cookieDelete(name) }),
+}));
 
 import { signIn, signOut } from "@/app/sign-in/actions";
 import { IDLE } from "@/app/sign-in/state";
@@ -35,6 +39,7 @@ beforeEach(() => {
   signOutCall.mockReset();
   captureException.mockReset();
   redirect.mockClear();
+  cookieDelete.mockReset();
   clientFails = false;
 });
 
@@ -117,5 +122,31 @@ describe("signIn return path", () => {
     for (const next of ["//example.com", "https://example.com", "/\\example.com", ""]) {
       await expect(signIn(IDLE, withNext(next))).rejects.toThrow("REDIRECT /portfolio");
     }
+  });
+});
+
+describe("signIn return-to cookie", () => {
+  it("removes the saved return path after a successful sign-in", async () => {
+    signInWithPassword.mockResolvedValue({ error: null });
+    await expect(signIn(IDLE, form("me@example.com", "pw"))).rejects.toThrow("REDIRECT /portfolio");
+    expect(cookieDelete).toHaveBeenCalledWith("return-to");
+  });
+
+  it("removes it before going to a valid next path", async () => {
+    signInWithPassword.mockResolvedValue({ error: null });
+    const data = form("me@example.com", "pw");
+    data.set("next", "/explore");
+    await expect(signIn(IDLE, data)).rejects.toThrow("REDIRECT /explore");
+    expect(cookieDelete).toHaveBeenCalledWith("return-to");
+  });
+
+  it("keeps it after a wrong password, an unverified account and a service failure", async () => {
+    signInWithPassword.mockResolvedValue({ error: { code: "invalid_credentials" } });
+    await signIn(IDLE, form("me@example.com", "wrong"));
+    signInWithPassword.mockResolvedValue({ error: { code: "email_not_confirmed" } });
+    await signIn(IDLE, form("me@example.com", "pw"));
+    clientFails = true;
+    await signIn(IDLE, form("me@example.com", "pw"));
+    expect(cookieDelete).not.toHaveBeenCalled();
   });
 });

@@ -16,6 +16,15 @@ vi.mock("@sentry/nextjs", () => ({
   captureException: (...args: unknown[]) => captureException(...args),
 }));
 
+const cookieSet = vi.fn();
+const cookieDelete = vi.fn();
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    set: (...args: unknown[]) => cookieSet(...args),
+    delete: (name: string) => cookieDelete(name),
+  }),
+}));
+
 import { resendVerification, signUp } from "@/app/sign-up/actions";
 import { IDLE } from "@/app/sign-up/state";
 
@@ -30,6 +39,8 @@ beforeEach(() => {
   signUpCall.mockReset();
   resendCall.mockReset();
   captureException.mockReset();
+  cookieSet.mockReset();
+  cookieDelete.mockReset();
   clientFails = false;
 });
 
@@ -127,5 +138,45 @@ describe("resendVerification", () => {
       status: "error",
       message: "Something went wrong. Try again.",
     });
+  });
+});
+
+describe("signUp return-to cookie", () => {
+  const ok = { data: { user: { identities: [{ id: "1" }] } }, error: null };
+  function withNext(next?: string) {
+    const data = form("me@example.com", "12345678");
+    if (next !== undefined) data.set("next", next);
+    return data;
+  }
+
+  it("removes an older return path when no next is posted", async () => {
+    signUpCall.mockResolvedValue(ok);
+    await signUp(IDLE, withNext());
+    expect(cookieDelete).toHaveBeenCalledWith("return-to");
+    expect(cookieSet).not.toHaveBeenCalled();
+  });
+
+  it("removes an older return path when next is not an internal path", async () => {
+    signUpCall.mockResolvedValue(ok);
+    await signUp(IDLE, withNext("https://example.com"));
+    expect(cookieDelete).toHaveBeenCalledWith("return-to");
+    expect(cookieSet).not.toHaveBeenCalled();
+  });
+
+  it("still saves a valid next path and does not delete it", async () => {
+    signUpCall.mockResolvedValue(ok);
+    await signUp(IDLE, withNext("/portfolio"));
+    expect(cookieSet).toHaveBeenCalledWith("return-to", "/portfolio", expect.objectContaining({ httpOnly: true }));
+    expect(cookieDelete).not.toHaveBeenCalled();
+  });
+
+  it("leaves the cookie alone when sign-up fails", async () => {
+    await signUp(IDLE, form("nope", "12345678"));
+    signUpCall.mockResolvedValue({ data: { user: { identities: [] } }, error: null });
+    await signUp(IDLE, withNext());
+    signUpCall.mockResolvedValue({ data: {}, error: { code: "weak_password" } });
+    await signUp(IDLE, withNext());
+    expect(cookieDelete).not.toHaveBeenCalled();
+    expect(cookieSet).not.toHaveBeenCalled();
   });
 });
