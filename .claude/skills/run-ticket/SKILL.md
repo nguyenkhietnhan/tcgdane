@@ -1,13 +1,13 @@
 ---
 name: run-ticket
-description: Run one Jira ticket automatically from analysis to release - analyze, gate, specify, clarify, plan, tasks, implement, open the PR, code review, fix, move the ticket to In Testing, implement and review the Playwright tests, merge the PR into dev, move the ticket to Done, run the regression suite on dev and merge dev into main.
+description: Run one Jira ticket automatically from analysis to release - analyze, gate, specify, clarify, plan, tasks, implement, open the PR, code review, fix, move the ticket to In Testing, implement and review the Playwright tests, merge the PR into dev, move the ticket to Done, run the regression suite on dev and merge dev into main through a pull request, without review.
 argument-hint: "<ticket key, e.g. SCRUM-18>"
 disable-model-invocation: true
 ---
 
 # Run a ticket
 
-Take one ticket from analysis to **Done** without waiting for the user: code, code review, **In Testing**, automated Playwright tests, merge into `dev`, regression run on `dev`, and merge of `dev` into `main`.
+Take one ticket from analysis to **Done** without waiting for the user: code, code review, **In Testing**, automated Playwright tests, merge into `dev`, regression run on `dev`, and a pull request from `dev` to `main`, merged without review.
 
 ```
 analyze → gate → [In Progress] → specify → clarify → update Jira ticket → test cases → plan → tasks → implement
@@ -15,10 +15,10 @@ analyze → gate → [In Progress] → specify → clarify → update Jira ticke
                                             └─ needs fixes → [In Progress] → implement → review again
 [In Testing] → implement Playwright tests → commit, push → review Playwright tests ─ pass ──→ PR comment (pass)
                                                   └─ fail → PR line comments → fix → rerun (max 3)
-             → merge PR into dev → [Done] → regression suite on dev ─ pass ──→ merge dev into main → end
+             → merge PR into dev → [Done] → regression suite on dev ─ pass ──→ create PR dev → main, merge it without review → end
                                                   └─ fail → rerun up to 3 times → still failing → Jira bug
 No automation test cases → skip the Playwright steps (8, 9.1-9.3), still wait for CI and merge into dev → [Done]
-No specs under e2e/web/regression → skip the regression run, merge dev into main
+No specs under e2e/web/regression → skip the regression run, create and merge the PR dev → main
 ```
 
 Ticket:
@@ -34,7 +34,7 @@ If no ticket key is given, ask for one. One ticket per run.
 - **Keep going.** The user is not watching. When a step ends with a question or "suggested next command", handle it as described here and start the next step. A finished sub-skill is not the end of the run.
 - **Invoke each step with the Skill tool** and follow it, except where this file says otherwise. Where they differ, this file wins.
 - **Each retry loop runs at most 3 times.** Then stop (see "Stopping"). Never get past a loop by weakening it: no ticking unfinished tasks, deleting or skipping tests, or dropping a requirement.
-- **Merges**: the ticket's pull request may be merged into `dev` only in step 9, and `dev` into `main` only in step 11, each after the checks that step names. Never merge anything else, force-push, delete a branch, use `--delete-branch`, apply anything to the hosted database or production settings, spend money, or put a secret in a file, commit or comment (the repository is public).
+- **Merges**: the ticket's pull request may be merged into `dev` only in step 9, and the pull request from `dev` to `main` only in step 11, without a review, once the required checks are green. Never merge anything else, force-push, delete a branch, use `--delete-branch`, apply anything to the hosted database or production settings, spend money, or put a secret in a file, commit or comment (the repository is public).
 - `CLAUDE.md` rules for branches and commits apply throughout.
 
 ## State and resuming
@@ -207,7 +207,7 @@ Move the ticket to **Done** and comment: `Pull request merged into dev: <PR URL>
 ## 11. Regression on dev, then merge into main
 
 1. `git fetch origin`, check out `dev` and `git pull`. **If there are no spec files under `e2e/web/regression`, skip the regression run** and go straight to point 2 (merge `dev` into `main`), saying in the ticket comment that there was no regression suite to run. Otherwise run the regression suite (the specs under `e2e/web/regression`, using the project's e2e command from `e2e/web/CLAUDE.md`).
-2. **If it passes (or was skipped)**: merge `dev` into `main` (`gh pr create --base main --head dev` and merge it, or the repository's usual way; no force-push, no `--delete-branch`). Comment on the ticket with the result and that `dev` was merged into `main`. Switch back to a clean state and **end the run**.
+2. **If it passes (or was skipped)**: create a pull request to merge `dev` into `main` (`gh pr create --base main --head dev`; if one is already open, reuse it), then **merge it without a review**: no code review and no waiting for an approval (`gh pr merge --merge`; no force-push, no `--delete-branch`). Wait only for the required checks to be green first. Comment on the ticket with the result, the pull request link and that `dev` was merged into `main`. Switch back to a clean state and **end the run**.
 3. **If it fails**: run the failing tests again, up to 3 times in total (`regression_reruns`), to tell a flaky test from a real bug.
    - If any rerun passes the failing test, and the suite is green overall, treat it as flaky: note it in the report, and continue as in point 2.
    - If it still fails on all 3 runs, do **not** merge into `main`. Invoke `jira-bug-ticket` with the failing test names, the error output, the commit of `dev`, and a link to the ticket. Approval is given in advance for this bug only: create it without asking, after the duplicate check. Link it to `<KEY>`, comment on `<KEY>` with the bug key, and stop.
@@ -222,4 +222,4 @@ Stop only when this file says to, or when something fails that you cannot fix (a
 
 ## Final report
 
-A few lines: ticket status, PR link (merged into `dev`), whether `dev` was merged into `main` (or the bug key if the regression failed), the Playwright test and regression results, retries used in each loop, decisions made on the user's behalf (from section 9 and the spec's Clarifications), and manual steps left.
+A few lines: ticket status, PR link (merged into `dev`), the link to the merged `dev` → `main` pull request (or the bug key if the regression failed), the Playwright test and regression results, retries used in each loop, decisions made on the user's behalf (from section 9 and the spec's Clarifications), and manual steps left.
