@@ -118,8 +118,11 @@ test.describe("card page", () => {
       });
 
       await test.step("3. Read its text", async () => {
-        await expect(card.main.getByText("Prices coming soon")).toBeVisible();
-        await expect(card.main).not.toContainText("$");
+        await expect(card.pricesSection.getByText("Prices coming soon")).toBeVisible();
+        await expect(card.pricesSection).not.toContainText("$");
+        await expect(card.pricesSection).not.toContainText("USD");
+        await expect(card.pricesSection).not.toContainText("VND");
+        await expect(card.pricesSection).not.toContainText(/\d/);
       });
     } finally {
       await removeSets(seed);
