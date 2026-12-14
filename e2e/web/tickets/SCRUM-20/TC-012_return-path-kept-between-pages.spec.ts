@@ -9,9 +9,10 @@ test("SCRUM-20 TC-012: the return path is kept when switching between sign-in, s
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   });
 
+  // The first visit to a page can be slow while the dev server compiles it, so wait longer for the URL.
   await test.step("2. Follow the link to sign-up", async () => {
     await main.getByRole("link", { name: "Create an account" }).click();
-    await expect(page).toHaveURL(/\/sign-up\?next=%2Fportfolio$/);
+    await expect(page).toHaveURL(/\/sign-up\?next=%2Fportfolio$/, { timeout: 20_000 });
     await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
   });
 
@@ -19,7 +20,7 @@ test("SCRUM-20 TC-012: the return path is kept when switching between sign-in, s
     await page.goBack();
     await expect(page).toHaveURL(/\/sign-in\?next=\/portfolio$/);
     await main.getByRole("link", { name: "Forgot your password?" }).click();
-    await expect(page).toHaveURL(/\/forgot-password\?next=%2Fportfolio$/);
+    await expect(page).toHaveURL(/\/forgot-password\?next=%2Fportfolio$/, { timeout: 20_000 });
     await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
   });
 });
