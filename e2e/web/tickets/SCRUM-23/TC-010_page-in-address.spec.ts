@@ -14,19 +14,25 @@ test("SCRUM-23 TC-010: the page number is in the address and can be shared", asy
   try {
     await test.step("1. Open page 2 of the set", async () => {
       const context = await browser.newContext();
-      const page = await context.newPage();
-      await page.goto(address);
-      await expect(new SetsPage(page).cardLinks).toHaveCount(6);
-      await context.close();
+      try {
+        const page = await context.newPage();
+        await page.goto(address);
+        await expect(new SetsPage(page).cardLinks).toHaveCount(6);
+      } finally {
+        await context.close();
+      }
     });
 
     await test.step("2. Open the same address in a new browser context", async () => {
       const context = await browser.newContext();
-      const page = await context.newPage();
-      await page.goto(address);
-      await expect(page).toHaveURL(new RegExp(`\\?page=2$`));
-      await expect(new SetsPage(page).cardLinks).toHaveCount(6);
-      await context.close();
+      try {
+        const page = await context.newPage();
+        await page.goto(address);
+        await expect(page).toHaveURL(new RegExp(`\\?page=2$`));
+        await expect(new SetsPage(page).cardLinks).toHaveCount(6);
+      } finally {
+        await context.close();
+      }
     });
   } finally {
     await removeSets(seed);

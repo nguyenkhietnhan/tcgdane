@@ -56,6 +56,7 @@ test.describe("sets list", () => {
         await sets.nextLink.click();
         await expect(page).toHaveURL(/\/sets\?page=2$/);
         await expect(sets.pageText).toContainText("Page 2 of");
+        await expect(sets.previousLink).toBeVisible();
         const secondPage = await sets.setNames();
         expect(secondPage.length).toBeGreaterThan(0);
         for (const text of secondPage) expect(firstPage).not.toContain(text);
