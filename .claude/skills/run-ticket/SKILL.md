@@ -32,7 +32,11 @@ If no ticket key is given, ask for one. One ticket per run.
 
 ## Rules for the whole run
 
-- **Keep going.** The user is not watching. When a step ends with a question or "suggested next command", handle it as described here and start the next step. A finished sub-skill is not the end of the run.
+- **Keep going. Never end your turn between steps.** The user is not watching. The run ends only after step 12, or at a stop listed under "Stopping". A finished sub-skill is not the end of the run.
+  - When a sub-skill says "reply in chat", "give the user a summary", "ask which to do next" or "suggested next command" (`analyze-jira-ticket` step 6 does this), do not treat that as your final message. Skip the chat reply, or keep it to at most one line, and in the same turn save the state file and make the next tool call.
+  - Every message you write while a step is still ahead must be followed by a tool call in that same turn. Text with no tool call ends the turn and stops the run, so write progress notes only together with the next tool call.
+  - Before you write any text without a tool call, check: is the run finished (step 12 done) or stopped under "Stopping"? If not, go on to the next step instead.
+  - The only text-only ending is the final report (or a stop message).
 - **Invoke each step with the Skill tool** and follow it, except where this file says otherwise. Where they differ, this file wins.
 - **Each retry loop runs at most 3 times.** Then stop (see "Stopping"). Never get past a loop by weakening it: no ticking unfinished tasks, deleting or skipping tests, or dropping a requirement.
 - **Merges**: the ticket's pull request may be merged into `dev` only in step 9, and the pull request from `dev` to `main` only in step 11, without a review, once the required checks are green. Never merge anything else, force-push, delete a branch, use `--delete-branch`, apply anything to the hosted database or production settings, spend money, or put a secret in a file, commit or comment (the repository is public).
@@ -46,7 +50,7 @@ Keep `.specify/run/<KEY>.json` up to date (it is ignored by git):
 { "step": "implement", "analysis_retries": 0, "implement_retries": 0, "review_retries": 0, "e2e_fix_retries": 0, "regression_reruns": 0, "pr": null }
 ```
 
-Write it after every step. If it exists when the run starts, continue from that step with those counts, after checking that the branch, files, PR and Jira status still match it. If the run stopped because a counter reached 3 and the user has started it again, reset that counter.
+Create it (and the `.specify/run/` folder) as the very first action of the run, before step 1, with `step` set to `analyze`, and write it after every step and after every sub-skill returns, before starting the next one. Use these `step` values in order: `analyze`, `gate`, `specify`, `clarify`, `jira-update`, `testcases`, `plan`, `tasks`, `implement`, `pr`, `code-review`, `in-testing`, `e2e-review`, `merged-dev`, `regression`, `open-items`, `done`. If it exists when the run starts, continue from that step with those counts, after checking that the branch, files, PR and Jira status still match it. If the run stopped because a counter reached 3 and the user has started it again, reset that counter.
 
 ## Before starting
 
@@ -58,7 +62,7 @@ Check these, and stop if one fails:
 
 ## 1. Analyze and gate
 
-1. Invoke `analyze-jira-ticket` with the key. (It switches to `tickets/<KEY>`.)
+1. Invoke `analyze-jira-ticket` with the key. (It switches to `tickets/<KEY>`.) When it finishes, its three-item chat reply is not your answer: ignore it, save the state file (`step`: `gate`) and do point 2 straight away in the same turn.
 2. Invoke `review-ticket-analysis` in a fresh `general-purpose` agent, so the report is not judged by whoever wrote it.
 3. Act on the gate:
    - **PASS**: continue.
@@ -221,7 +225,7 @@ Run this only after `dev` has been merged into `main` and the working tree is cl
 2. For each item invoke `create-jira-ticket` with the item's facts: what happens today, why it is a problem, a suggested fix, the files, and the key of this ticket (`<KEY>`) and its PR as the place it was found. Pick the type from the item, usually **Improvement**; **Bug** for something broken, **Task** for technical work, **Story** only for a new user-facing capability. Priority follows the skill's rules; a small edge case is Low.
 3. Approval is given in advance for these tickets: run the duplicate check and, if there is no duplicate, create the ticket without asking. If there is a likely duplicate, do not create it; comment on the existing ticket instead and say so in the report. Do not set a sprint, assignee or parent.
 4. Put in the ticket only the decision that explains the item (for example why a design was chosen). Do not copy the whole list of decisions made on the user's behalf; those stay in the analysis report, the spec's Clarifications and the pull request.
-5. Link each new ticket to `<KEY>` (relates to) if the connector allows it, and comment on `<KEY>` with the new keys. Then tell the user the keys, types and links.
+5. Link each new ticket to `<KEY>` as an issue link (type **Relates**; for example SCRUM-51, SCRUM-52 and SCRUM-53 are linked to SCRUM-23). Do it right after creating the ticket, with the Atlassian connector (`editJiraIssue` with an `issuelinks` update, or `discover` for a create-issue-link operation if that fails). A mention in a comment is not a link. Check the link on the new ticket afterwards. If the connector cannot create it after one retry, say so in the report instead of skipping it silently. Also comment on `<KEY>` with the new keys. Then tell the user the keys, types and links.
 6. Make no changes to the repository in this step. End the run.
 
 ## Stopping
