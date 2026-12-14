@@ -1,0 +1,6 @@
+# Research: SCRUM-53
+
+- **Seed cleanup**: Decision: track the ids created so far (game id when the seed made it, set ids, then products and variants) in a local seed object, wrap the body in try/catch, call `removeSets` on what exists, then rethrow the original error; swallow errors from the cleanup itself. Rationale: matches the spec edge case "original error reported" and never deletes an existing game (`ownsGame`). Alternative: delete by tag prefix, rejected because it could remove other tests' rows in parallel runs.
+- **Repeat step**: Decision: a second step after `npm run e2e` in `e2e-web` that runs `npx playwright test regression/sets tickets/SCRUM-23 --repeat-each=3 --retries=0` through `npm run e2e -w`, with the same environment variables. Rationale: keeps the normal run unchanged. Alternative: change the main command to repeat everything, rejected as slower and it changes the normal run.
+- **TC-014 check**: Decision: read the first card link `href` with `getAttribute("href")` before clicking, then assert the URL path equals it. Alternative: compare full URL, rejected because `href` is relative.
+- **TC-010**: Decision: create both contexts before use and close each in `finally`.

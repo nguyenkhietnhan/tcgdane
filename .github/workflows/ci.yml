@@ -61,6 +61,15 @@ jobs:
           export E2E_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL"
           export E2E_SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
           npm run e2e
+      - name: Repeat the seeded set browsing tests
+        # Checks that the tests that seed their own data are stable: three runs each, no retries.
+        run: |
+          eval "$(npx supabase status -o env \
+            --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
+            --override-name auth.anon_key=NEXT_PUBLIC_SUPABASE_ANON_KEY | sed 's/^/export /')"
+          export E2E_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL"
+          export E2E_SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          npm run e2e -w @tcgdane/e2e-web -- regression/sets tickets/SCRUM-23 --repeat-each=3 --retries=0
       - name: Upload the report on failure
         if: failure()
         uses: actions/upload-artifact@v4
