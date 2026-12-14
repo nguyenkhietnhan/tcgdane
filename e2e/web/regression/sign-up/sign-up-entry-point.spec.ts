@@ -1,7 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { SignUpPage } from "../../pages/sign-up.page";
 
 // A signed-out visitor needs no account and no Supabase for this.
+// A click made before the page has hydrated does nothing, so open a menu
+// by clicking until its button reports it is expanded.
+async function openMenu(button: Locator) {
+  await expect(async () => {
+    if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
+    await expect(button).toHaveAttribute("aria-expanded", "true", { timeout: 1000 });
+  }).toPass();
+}
+
 test.describe("sign-up entry point", () => {
   test("SCRUM-18 TC-013: a signed-out visitor reaches sign-up from the top bar and the mobile menu", async ({ page }) => {
     const signUp = new SignUpPage(page);
@@ -9,7 +18,7 @@ test.describe("sign-up entry point", () => {
     await test.step("1. Open the app on a desktop-width screen and open the Account menu", async () => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto("/");
-      await page.getByRole("button", { name: "Account" }).click();
+      await openMenu(page.getByRole("button", { name: "Account" }));
       await expect(page.getByRole("link", { name: "Sign up" })).toBeVisible();
     });
 
@@ -22,8 +31,8 @@ test.describe("sign-up entry point", () => {
     await test.step("3. Open the app on a mobile-width screen and open the mobile menu", async () => {
       await page.setViewportSize({ width: 375, height: 700 });
       await page.goto("/");
-      await page.getByRole("button", { name: "Menu" }).click();
-      await page.getByRole("button", { name: "Account" }).click();
+      await openMenu(page.getByRole("button", { name: "Menu" }));
+      await openMenu(page.getByRole("button", { name: "Account" }));
       await expect(page.getByRole("link", { name: "Sign up" })).toBeVisible();
     });
 
