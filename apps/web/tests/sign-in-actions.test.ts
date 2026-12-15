@@ -19,8 +19,13 @@ vi.mock("@sentry/nextjs", () => ({
 }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => redirect(to) }));
 const cookieDelete = vi.fn();
+// Set by a test to make opening the cookie store fail.
+let cookiesFails = false;
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ delete: (name: string) => cookieDelete(name) }),
+  cookies: async () => {
+    if (cookiesFails) throw new Error("cookie store down for secret@example.com");
+    return { delete: (name: string) => cookieDelete(name) };
+  },
 }));
 
 import { signIn, signOut } from "@/app/sign-in/actions";
@@ -41,6 +46,7 @@ beforeEach(() => {
   redirect.mockClear();
   cookieDelete.mockReset();
   clientFails = false;
+  cookiesFails = false;
 });
 
 describe("signIn", () => {
@@ -148,5 +154,53 @@ describe("signIn return-to cookie", () => {
     clientFails = true;
     await signIn(IDLE, form("me@example.com", "pw"));
     expect(cookieDelete).not.toHaveBeenCalled();
+  });
+});
+
+describe("signIn return-to cookie failure", () => {
+  function withNext(next?: string) {
+    const data = form("secret@example.com", "hunter2hunter2");
+    if (next) data.set("next", next);
+    return data;
+  }
+
+  function expectNoPersonalData() {
+    const reported = JSON.stringify(captureException.mock.calls);
+    expect(reported).not.toContain("secret@example.com");
+    expect(reported).not.toContain("hunter2hunter2");
+    expect(reported).not.toContain("cookie store down");
+  }
+
+  it("still goes to the portfolio when the cookie store cannot be opened", async () => {
+    signInWithPassword.mockResolvedValue({ error: null });
+    cookiesFails = true;
+    await expect(signIn(IDLE, withNext())).rejects.toThrow("REDIRECT /portfolio");
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expectNoPersonalData();
+  });
+
+  it("still goes to a valid next path when clearing the cookie fails", async () => {
+    signInWithPassword.mockResolvedValue({ error: null });
+    cookieDelete.mockImplementation(() => {
+      throw new Error("delete failed for secret@example.com");
+    });
+    await expect(signIn(IDLE, withNext("/explore"))).rejects.toThrow("REDIRECT /explore");
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expectNoPersonalData();
+  });
+
+  it("does not report the redirect when the cookie store works", async () => {
+    signInWithPassword.mockResolvedValue({ error: null });
+    await expect(signIn(IDLE, withNext())).rejects.toThrow("REDIRECT /portfolio");
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("does not use the cookie store after a wrong password or an unverified account", async () => {
+    cookiesFails = true;
+    signInWithPassword.mockResolvedValue({ error: { code: "invalid_credentials" } });
+    expect(await signIn(IDLE, withNext())).toMatchObject({ status: "error" });
+    signInWithPassword.mockResolvedValue({ error: { code: "email_not_confirmed" } });
+    expect(await signIn(IDLE, withNext())).toMatchObject({ status: "unverified" });
+    expect(captureException).not.toHaveBeenCalled();
   });
 });

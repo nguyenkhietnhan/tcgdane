@@ -18,11 +18,16 @@ vi.mock("@sentry/nextjs", () => ({
 
 const cookieSet = vi.fn();
 const cookieDelete = vi.fn();
+// Set by a test to make opening the cookie store fail.
+let cookiesFails = false;
 vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    set: (...args: unknown[]) => cookieSet(...args),
-    delete: (name: string) => cookieDelete(name),
-  }),
+  cookies: async () => {
+    if (cookiesFails) throw new Error("cookie store down for secret@example.com");
+    return {
+      set: (...args: unknown[]) => cookieSet(...args),
+      delete: (name: string) => cookieDelete(name),
+    };
+  },
 }));
 
 import { resendVerification, signUp } from "@/app/sign-up/actions";
@@ -42,6 +47,7 @@ beforeEach(() => {
   cookieSet.mockReset();
   cookieDelete.mockReset();
   clientFails = false;
+  cookiesFails = false;
 });
 
 describe("signUp", () => {
@@ -178,5 +184,70 @@ describe("signUp return-to cookie", () => {
     await signUp(IDLE, withNext());
     expect(cookieDelete).not.toHaveBeenCalled();
     expect(cookieSet).not.toHaveBeenCalled();
+  });
+});
+
+describe("signUp return-to cookie failure", () => {
+  const created = { data: { user: { identities: [{ id: "1" }] } }, error: null };
+
+  function withNext(next?: string) {
+    const data = form("secret@example.com", "hunter2hunter2");
+    if (next) data.set("next", next);
+    return data;
+  }
+
+  function expectNoPersonalData() {
+    const reported = JSON.stringify(captureException.mock.calls);
+    expect(reported).not.toContain("secret@example.com");
+    expect(reported).not.toContain("hunter2hunter2");
+    expect(reported).not.toContain("cookie store down");
+  }
+
+  it("still asks to check the email when the cookie store cannot be opened", async () => {
+    signUpCall.mockResolvedValue(created);
+    cookiesFails = true;
+    const state = await signUp(IDLE, withNext("/explore"));
+    expect(state).toEqual({ status: "check-email", email: "secret@example.com" });
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expectNoPersonalData();
+  });
+
+  it("still asks to check the email when saving the cookie fails", async () => {
+    signUpCall.mockResolvedValue(created);
+    cookieSet.mockImplementation(() => {
+      throw new Error("write failed for secret@example.com");
+    });
+    const state = await signUp(IDLE, withNext("/explore"));
+    expect(state).toEqual({ status: "check-email", email: "secret@example.com" });
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expectNoPersonalData();
+  });
+
+  it("still asks to check the email when clearing the cookie fails", async () => {
+    signUpCall.mockResolvedValue(created);
+    cookieDelete.mockImplementation(() => {
+      throw new Error("delete failed for secret@example.com");
+    });
+    const state = await signUp(IDLE, withNext());
+    expect(state).toEqual({ status: "check-email", email: "secret@example.com" });
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expectNoPersonalData();
+  });
+
+  it("reports nothing when the cookie store works", async () => {
+    signUpCall.mockResolvedValue(created);
+    expect(await signUp(IDLE, withNext("/explore"))).toMatchObject({ status: "check-email" });
+    expect(cookieSet).toHaveBeenCalledTimes(1);
+    expect(await signUp(IDLE, withNext())).toMatchObject({ status: "check-email" });
+    expect(cookieDelete).toHaveBeenCalledWith("return-to");
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("does not use the cookie store when the sign-up fails", async () => {
+    cookiesFails = true;
+    signUpCall.mockResolvedValue({ data: { user: { identities: [] } }, error: null });
+    const state = await signUp(IDLE, withNext());
+    expect(state).toMatchObject({ status: "error" });
+    expect(captureException).not.toHaveBeenCalled();
   });
 });
