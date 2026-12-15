@@ -1,0 +1,68 @@
+name: Regression
+
+# Runs the whole Playwright regression suite (e2e/web/regression) on a regression-<version> branch.
+# Started by the run-regression-test skill, or by hand (Actions > Regression > Run workflow).
+# Each failing test gets 3 attempts in total (retries=2); a test that fails and then passes is reported
+# as "flaky" and does not fail the run. The HTML report and results.json are kept as an artifact.
+
+on:
+  push:
+    branches: ['regression-*']
+  workflow_dispatch:
+
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    name: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start the local Supabase (database and auth)
+        run: npx supabase start
+      - name: Regression suite
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
+          PLAYWRIGHT_HTML_OPEN: never
+        run: |
+          eval "$(npx supabase status -o env \
+            --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
+            --override-name auth.anon_key=NEXT_PUBLIC_SUPABASE_ANON_KEY | sed 's/^/export /')"
+          export E2E_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL"
+          export E2E_SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          npm run e2e -w @tcgdane/e2e-web -- --project=regression --retries=2 --reporter=list,html,json
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Regression suite on \`${GITHUB_REF_NAME}\` (${GITHUB_SHA::7})"
+            if [ -f e2e/web/results.json ]; then
+              jq -r '.stats | "passed: \(.expected), failed: \(.unexpected), flaky: \(.flaky), skipped: \(.skipped)"' e2e/web/results.json
+            else
+              echo "No results.json: the suite did not finish."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-report-${{ github.ref_name }}
+          path: |
+            e2e/web/playwright-report/
+            e2e/web/results.json
+            e2e/web/test-results/
+          retention-days: 30
+          if-no-files-found: ignore
