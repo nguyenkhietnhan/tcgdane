@@ -45,7 +45,14 @@ export async function signIn(
   }
 
   // Signed in: an older return path saved at sign-up is no longer needed.
-  (await cookies()).delete(RETURN_COOKIE);
+  try {
+    (await cookies()).delete(RETURN_COOKIE);
+  } catch (cookieError) {
+    // Already signed in: a cookie problem must not stop the redirect.
+    Sentry.captureException(new Error("sign-in return cookie failed"), {
+      extra: { name: cookieError instanceof Error ? cookieError.name : undefined },
+    });
+  }
   redirect(safeReturnPath(formData.get("next")) ?? "/portfolio");
 }
 
