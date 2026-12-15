@@ -15,7 +15,7 @@ analyze → gate → [In Progress] → specify → clarify → update Jira ticke
                                             └─ needs fixes → [In Progress] → implement → review again
 [In Testing] → implement Playwright tests → commit, push → review Playwright tests ─ pass ──→ PR comment (pass)
                                                   └─ fail → PR line comments → fix → rerun (max 3)
-             → merge PR into dev → [Done] → final report → create-jira-ticket for each open item (step 11) → end
+             → merge PR into dev → [Done] → final report → create-jira-ticket for each open item (step 11) → checkout latest dev (step 12) → end
 No automation test cases → skip the Playwright steps (8, 9.1-9.3), still wait for CI and merge into dev → [Done]
 ```
 
@@ -29,10 +29,10 @@ If no ticket key is given, ask for one. One ticket per run.
 
 ## Rules for the whole run
 
-- **Keep going. Never end your turn between steps.** The user is not watching. The run ends only after step 11, or at a stop listed under "Stopping". A finished sub-skill is not the end of the run.
+- **Keep going. Never end your turn between steps.** The user is not watching. The run ends only after step 12, or at a stop listed under "Stopping". A finished sub-skill is not the end of the run.
   - When a sub-skill says "reply in chat", "give the user a summary", "ask which to do next" or "suggested next command" (`analyze-jira-ticket` step 6 does this), do not treat that as your final message. Skip the chat reply, or keep it to at most one line, and in the same turn save the state file and make the next tool call.
   - Every message you write while a step is still ahead must be followed by a tool call in that same turn. Text with no tool call ends the turn and stops the run, so write progress notes only together with the next tool call.
-  - Before you write any text without a tool call, check: is the run finished (step 11 done) or stopped under "Stopping"? If not, go on to the next step instead.
+  - Before you write any text without a tool call, check: is the run finished (step 12 done) or stopped under "Stopping"? If not, go on to the next step instead.
   - The only text-only ending is the final report (or a stop message).
 - **Invoke each step with the Skill tool** and follow it, except where this file says otherwise. Where they differ, this file wins.
 - **Each retry loop runs at most 3 times.** Then stop (see "Stopping"). Never get past a loop by weakening it: no ticking unfinished tasks, deleting or skipping tests, or dropping a requirement.
@@ -208,14 +208,22 @@ Move the ticket to **Done** and comment: `Pull request merged into dev: <PR URL>
 
 ## 11. Tickets for the open items
 
-Run this only after the ticket's pull request has been merged into `dev` and the ticket is Done, and after the final report below has been given to the user. Skip it if the run stopped earlier or the report lists no open items.
+Run this only after the ticket's pull request has been merged into `dev` and the ticket is Done, and after the final report below has been given to the user. Skip it if the run stopped earlier or the report lists no open items (step 12 still runs after a finished run).
 
 1. List the open items from the final report: non-blocking review findings, known gaps, follow-ups, and anything left for later. One item is one ticket; do not merge unrelated items. Leave out manual steps that belong to the ticket itself.
 2. For each item invoke `create-jira-ticket` with the item's facts: what happens today, why it is a problem, a suggested fix, the files, and the key of this ticket (`<KEY>`) and its PR as the place it was found. Pick the type from the item, usually **Improvement**; **Bug** for something broken, **Task** for technical work, **Story** only for a new user-facing capability. Priority follows the skill's rules; a small edge case is Low.
 3. Approval is given in advance for these tickets: run the duplicate check and, if there is no duplicate, create the ticket without asking. If there is a likely duplicate, do not create it; comment on the existing ticket instead and say so in the report. Do not set a sprint, assignee or parent.
 4. Put in the ticket only the decision that explains the item (for example why a design was chosen). Do not copy the whole list of decisions made on the user's behalf; those stay in the analysis report, the spec's Clarifications and the pull request.
 5. Link each new ticket to `<KEY>` as an issue link (type **Relates**; for example SCRUM-51, SCRUM-52 and SCRUM-53 are linked to SCRUM-23). Do it right after creating the ticket, with the Atlassian connector (`editJiraIssue` with an `issuelinks` update, or `discover` for a create-issue-link operation if that fails). A mention in a comment is not a link. Check the link on the new ticket afterwards. If the connector cannot create it after one retry, say so in the report instead of skipping it silently. Also comment on `<KEY>` with the new keys. Then tell the user the keys, types and links.
-6. Make no changes to the repository in this step. End the run.
+6. Make no changes to the repository in this step. Go on to step 12.
+
+## 12. Back to the latest dev
+
+Run this as the last action of a run that finished (ticket merged into `dev` and Done), also when step 11 was skipped. Do not run it when the run stopped under "Stopping": the user may need the ticket branch.
+
+1. `git status --porcelain` must be empty. If it is not, do not switch and do not stash, commit or discard anything; say so in one line and end the run.
+2. `git fetch origin`, then `git switch dev` (if `dev` does not exist locally: `git switch --track origin/dev`), then `git pull --ff-only origin dev`.
+3. Check `git branch --show-current` prints `dev` and that `git log -1 --format=%H` equals `git rev-parse origin/dev`. Save the state file with `step` set to `done`, and end the run.
 
 ## Stopping
 
