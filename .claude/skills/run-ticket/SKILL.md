@@ -132,8 +132,8 @@ While there are unfinished tasks or failing checks, add 1 to `implement_retries`
 
 1. Wait for CI: `gh pr checks <number> --watch`. If no checks have appeared yet, wait and try again; no checks is not the same as passing.
 2. Note the head commit: `gh pr view <number> --json headRefOid`.
-3. Start a fresh `general-purpose` agent to run `speckit-review` for the ticket, so the code is not judged by whoever wrote it. Ask it to return the verdict and, for each blocker, the file path, line number, problem and suggested fix.
-4. `speckit-review` is read-only and waits for the user afterwards. That applies to the agent; you do the commenting and fixing below. Nothing in this skill merges the pull request.
+3. Invoke `speckit-review` with the Skill tool for the ticket, in this session (no agent). It returns the verdict and, for each blocker, the file path, line number, problem and suggested fix.
+4. `speckit-review` is read-only and waits for the user afterwards. Do not wait: in the same turn, go on to "Decide" below, which does the commenting and fixing. Nothing in this skill merges the pull request.
 
 Decide:
 
