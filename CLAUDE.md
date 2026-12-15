@@ -10,6 +10,8 @@ Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`,
 
 Database commands (need Docker): `npx supabase db start` (empty local database with all migrations), `npx supabase test db` (pgTAP tests), `npx supabase db reset` (rebuild after changing a migration). Without Docker, rely on the `database` CI job.
 
+The `Regression` workflow (`.github/workflows/regression.yml`) runs the whole `e2e/web/regression` suite on every push to a `regression-*` branch (3 attempts per failing test, HTML report kept as an artifact); the `run-regression-test` skill drives it.
+
 GitHub Actions runs lint, type check and tests (not the build), plus a `database` job that builds the database from empty and runs its tests, and an `e2e-web` job that runs the Playwright tests (not a required check until it is stable), on every pull request and push to `main`; Vercel deploys `main` and builds a preview per pull request. Finished tickets are merged into `dev` (see "Branches and commits"); `main` is updated from `dev` by the owner. Merge only when checks are green. Previews need a Vercel login; `scripts/check-preview.sh [PR number]` checks one from the terminal. Environment variable names go in `apps/web/.env.example`; values never get committed. Vercel's Root Directory is `apps/web`.
 
 ## Build versions (SCRUM-67)
