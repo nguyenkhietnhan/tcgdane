@@ -1,13 +1,13 @@
 ---
 name: run-ticket
-description: Run one Jira ticket automatically from analysis to release - analyze, gate, specify, clarify, plan, tasks, implement, open the PR, code review, fix, move the ticket to In Testing, implement and review the Playwright tests, merge the PR into dev, move the ticket to Done, run the regression suite on dev and merge dev into main through a pull request, without review.
+description: Run one Jira ticket automatically from analysis to merged-into-dev - analyze, gate, specify, clarify, plan, tasks, implement, open the PR, code review, fix, move the ticket to In Testing, implement and review the Playwright tests, merge the PR into dev, move the ticket to Done and create tickets for the open items.
 argument-hint: "<ticket key, e.g. SCRUM-18>"
 disable-model-invocation: true
 ---
 
 # Run a ticket
 
-Take one ticket from analysis to **Done** without waiting for the user: code, code review, **In Testing**, automated Playwright tests, merge into `dev`, regression run on `dev`, a pull request from `dev` to `main`, merged without review, and tickets for the open items.
+Take one ticket from analysis to **Done** without waiting for the user: code, code review, **In Testing**, automated Playwright tests, merge into `dev`, and tickets for the open items. The run ends once the ticket is merged into `dev`; the regression run and the merge into `main` are not part of it.
 
 ```
 analyze → gate → [In Progress] → specify → clarify → update Jira ticket → test cases → plan → tasks → implement
@@ -15,11 +15,8 @@ analyze → gate → [In Progress] → specify → clarify → update Jira ticke
                                             └─ needs fixes → [In Progress] → implement → review again
 [In Testing] → implement Playwright tests → commit, push → review Playwright tests ─ pass ──→ PR comment (pass)
                                                   └─ fail → PR line comments → fix → rerun (max 3)
-             → merge PR into dev → [Done] → regression suite on dev ─ pass ──→ create PR dev → main, merge it without review → end
-                                                  └─ fail → rerun up to 3 times → still failing → Jira bug
+             → merge PR into dev → [Done] → final report → create-jira-ticket for each open item (step 11) → end
 No automation test cases → skip the Playwright steps (8, 9.1-9.3), still wait for CI and merge into dev → [Done]
-No specs under e2e/web/regression → skip the regression run, create and merge the PR dev → main
-dev merged into main, clean dev → final report → create-jira-ticket for each open item (step 12) → end
 ```
 
 Ticket:
@@ -32,14 +29,14 @@ If no ticket key is given, ask for one. One ticket per run.
 
 ## Rules for the whole run
 
-- **Keep going. Never end your turn between steps.** The user is not watching. The run ends only after step 12, or at a stop listed under "Stopping". A finished sub-skill is not the end of the run.
+- **Keep going. Never end your turn between steps.** The user is not watching. The run ends only after step 11, or at a stop listed under "Stopping". A finished sub-skill is not the end of the run.
   - When a sub-skill says "reply in chat", "give the user a summary", "ask which to do next" or "suggested next command" (`analyze-jira-ticket` step 6 does this), do not treat that as your final message. Skip the chat reply, or keep it to at most one line, and in the same turn save the state file and make the next tool call.
   - Every message you write while a step is still ahead must be followed by a tool call in that same turn. Text with no tool call ends the turn and stops the run, so write progress notes only together with the next tool call.
-  - Before you write any text without a tool call, check: is the run finished (step 12 done) or stopped under "Stopping"? If not, go on to the next step instead.
+  - Before you write any text without a tool call, check: is the run finished (step 11 done) or stopped under "Stopping"? If not, go on to the next step instead.
   - The only text-only ending is the final report (or a stop message).
 - **Invoke each step with the Skill tool** and follow it, except where this file says otherwise. Where they differ, this file wins.
 - **Each retry loop runs at most 3 times.** Then stop (see "Stopping"). Never get past a loop by weakening it: no ticking unfinished tasks, deleting or skipping tests, or dropping a requirement.
-- **Merges**: the ticket's pull request may be merged into `dev` only in step 9, and the pull request from `dev` to `main` only in step 11, without a review, once the required checks are green. Never merge anything else, force-push, delete a branch, use `--delete-branch`, apply anything to the hosted database or production settings, spend money, or put a secret in a file, commit or comment (the repository is public).
+- **Merges**: the ticket's pull request may be merged into `dev` only in step 9, once the required checks are green. Never merge anything else (in particular, never merge `dev` into `main`), force-push, delete a branch, use `--delete-branch`, apply anything to the hosted database or production settings, spend money, or put a secret in a file, commit or comment (the repository is public).
 - `CLAUDE.md` rules for branches and commits apply throughout.
 
 ## State and resuming
@@ -47,10 +44,10 @@ If no ticket key is given, ask for one. One ticket per run.
 Keep `.specify/run/<KEY>.json` up to date (it is ignored by git):
 
 ```json
-{ "step": "implement", "analysis_retries": 0, "implement_retries": 0, "review_retries": 0, "e2e_fix_retries": 0, "regression_reruns": 0, "pr": null }
+{ "step": "implement", "analysis_retries": 0, "implement_retries": 0, "review_retries": 0, "e2e_fix_retries": 0, "pr": null }
 ```
 
-Create it (and the `.specify/run/` folder) as the very first action of the run, before step 1, with `step` set to `analyze`, and write it after every step and after every sub-skill returns, before starting the next one. Use these `step` values in order: `analyze`, `gate`, `specify`, `clarify`, `jira-update`, `testcases`, `plan`, `tasks`, `implement`, `pr`, `code-review`, `in-testing`, `e2e-review`, `merged-dev`, `regression`, `open-items`, `done`. If it exists when the run starts, continue from that step with those counts, after checking that the branch, files, PR and Jira status still match it. If the run stopped because a counter reached 3 and the user has started it again, reset that counter.
+Create it (and the `.specify/run/` folder) as the very first action of the run, before step 1, with `step` set to `analyze`, and write it after every step and after every sub-skill returns, before starting the next one. Use these `step` values in order: `analyze`, `gate`, `specify`, `clarify`, `jira-update`, `testcases`, `plan`, `tasks`, `implement`, `pr`, `code-review`, `in-testing`, `e2e-review`, `merged-dev`, `open-items`, `done`. If it exists when the run starts, continue from that step with those counts, after checking that the branch, files, PR and Jira status still match it. If the run stopped because a counter reached 3 and the user has started it again, reset that counter.
 
 ## Before starting
 
@@ -207,19 +204,11 @@ If step 8 was skipped, do only points 4-6 here.
 
 ## 10. Move the ticket to Done
 
-Move the ticket to **Done** and comment: `Pull request merged into dev: <PR URL>. Playwright tests reviewed and passing.` (If Playwright was skipped, say `No automation test cases, Playwright skipped.` instead of the second sentence.) Save the state file with `step` set to `regression`.
+Move the ticket to **Done** and comment: `Pull request merged into dev: <PR URL>. Playwright tests reviewed and passing.` (If Playwright was skipped, say `No automation test cases, Playwright skipped.` instead of the second sentence.) Save the state file with `step` set to `open-items`.
 
-## 11. Regression on dev, then merge into main
+## 11. Tickets for the open items
 
-1. `git fetch origin`, check out `dev` and `git pull`. **If there are no spec files under `e2e/web/regression`, skip the regression run** and go straight to point 2 (merge `dev` into `main`), saying in the ticket comment that there was no regression suite to run. Otherwise run the regression suite (the specs under `e2e/web/regression`, using the project's e2e command from `e2e/web/CLAUDE.md`).
-2. **If it passes (or was skipped)**: create a pull request to merge `dev` into `main` (`gh pr create --base main --head dev`; if one is already open, reuse it), then **merge it without a review**: no code review and no waiting for an approval (`gh pr merge --merge`; no force-push, no `--delete-branch`). Wait only for the required checks to be green first. Comment on the ticket with the result, the pull request link and that `dev` was merged into `main`. Switch back to a clean state (on `dev`, no changes) and go to step 12.
-3. **If it fails**: run the failing tests again, up to 3 times in total (`regression_reruns`), to tell a flaky test from a real bug.
-   - If any rerun passes the failing test, and the suite is green overall, treat it as flaky: note it in the report, and continue as in point 2.
-   - If it still fails on all 3 runs, do **not** merge into `main`. Invoke `create-jira-ticket` with the failing test names, the error output, the commit of `dev`, and a link to the ticket. Approval is given in advance for this bug only: create it without asking, after the duplicate check. Link it to `<KEY>`, comment on `<KEY>` with the bug key, and stop.
-
-## 12. Tickets for the open items
-
-Run this only after `dev` has been merged into `main` and the working tree is clean on `dev`, and after the final report below has been given to the user. Skip it if the run stopped earlier or the report lists no open items.
+Run this only after the ticket's pull request has been merged into `dev` and the ticket is Done, and after the final report below has been given to the user. Skip it if the run stopped earlier or the report lists no open items.
 
 1. List the open items from the final report: non-blocking review findings, known gaps, follow-ups, and anything left for later. One item is one ticket; do not merge unrelated items. Leave out manual steps that belong to the ticket itself.
 2. For each item invoke `create-jira-ticket` with the item's facts: what happens today, why it is a problem, a suggested fix, the files, and the key of this ticket (`<KEY>`) and its PR as the place it was found. Pick the type from the item, usually **Improvement**; **Bug** for something broken, **Task** for technical work, **Story** only for a new user-facing capability. Priority follows the skill's rules; a small edge case is Low.
@@ -238,4 +227,4 @@ Stop only when this file says to, or when something fails that you cannot fix (a
 
 ## Final report
 
-A few lines: ticket status, PR link (merged into `dev`), the link to the merged `dev` → `main` pull request (or the bug key if the regression failed), the Playwright test and regression results, retries used in each loop, decisions made on the user's behalf (from section 9 and the spec's Clarifications), manual steps left, and the open items (these become tickets in step 12; number them).
+A few lines: ticket status, PR link (merged into `dev`), the Playwright test results, retries used in each loop, decisions made on the user's behalf (from section 9 and the spec's Clarifications), manual steps left, and the open items (these become tickets in step 11; number them).
