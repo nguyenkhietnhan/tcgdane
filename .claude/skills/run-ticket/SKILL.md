@@ -15,7 +15,7 @@ analyze → gate → [In Progress] → specify → clarify → update Jira ticke
                                             └─ needs fixes → [In Progress] → implement → review again
 [In Testing] → implement Playwright tests → commit, push → review Playwright tests ─ pass ──→ PR comment (pass)
                                                   └─ fail → PR line comments → fix → rerun (max 3)
-             → merge PR into dev → [Done] → final report → create-jira-ticket for each open item (step 11) → checkout latest dev (step 12) → end
+             → merge PR into dev → [Done] → final report → create-jira-ticket for each ticket-worthy open item (step 11; skipped if this ticket was itself made by step 11) → checkout latest dev (step 12) → end
 No automation test cases → skip the Playwright steps (8, 9.1-9.3), still wait for CI and merge into dev → [Done]
 ```
 
