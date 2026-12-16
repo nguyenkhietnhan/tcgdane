@@ -1,6 +1,6 @@
 ---
 name: run-regression-test
-description: Run the Playwright regression suite for one release version on a regression-<version> branch cut from dev. If it is green (or only flaky), ask the user to confirm the version bump, merge the branch into main without review once checks are green (as a patch, minor or major release), report on the Regression Jira ticket with the report link, move it to Done and merge main back into dev. If tests fail on all 3 attempts, create a Bug ticket per failure and fix each one through the run-ticket flow into the regression branch, then re-verify.
+description: Run the Playwright regression suite for one release version on a regression-<version> branch cut from dev. If it is green (or only flaky), merge the branch into main without review once checks are green (as a patch, minor or major release), report on the Regression Jira ticket with the report link, move it to Done and merge main back into dev. If tests fail on all 3 attempts, create a Bug ticket per failure and fix each one through the run-ticket flow into the regression branch, then re-verify.
 argument-hint: "<version, e.g. 0.2.15, or latest> [patch|minor|major]"
 disable-model-invocation: true
 ---
@@ -24,14 +24,14 @@ Run `git fetch origin --tags`, then take the highest tag from `git tag --list "v
 
 ```
 ticket → branch from dev → push (CI runs the suite) → read result
-   green / flaky ─→ PR <BR>→main → wait for checks → user confirms the bump → merge (no review) → comment + report link → Done → merge main into dev
+   green / flaky ─→ PR <BR>→main → wait for checks → work out the tag → merge (no review) → comment + report link → Done → merge main into dev
    red (3 attempts) → one Bug ticket per failure → each fixed with run-ticket (overrides below), merged into <BR>
                     → push <BR> → full suite again → green? continue above; red? next round (max 3 rounds)
 ```
 
 ## Rules for the whole run
 
-- **Keep going; never end your turn between steps.** The user is not watching. Text without a tool call ends the run. Stop only at the end (final report) or at a stop under "Stopping". The one time you wait for the user is the bump confirmation in step 5.
+- **Keep going; never end your turn between steps.** The user is not watching. Text without a tool call ends the run. Stop only at the end (final report) or at a stop under "Stopping". Never wait for the user: the bump given in the command is the approval, there is no confirmation step.
 - This run is **explicitly allowed** to do what `run-ticket` forbids: merge `<BR>` into `main` (step 5) and merge `main` into `dev` (step 7). It is allowed nothing else beyond that: no force-push, no branch deletion, no `--delete-branch`, no hosted-database or production changes, no secrets in files, commits or comments (the repository is public).
 - **Never get to green by weakening a test**: no skip, `fixme`, deleted test, loosened assertion or higher retry count. A failure is a bug in the app or an out-of-date test that gets fixed properly.
 - `CLAUDE.md` branch and commit rules apply, except where this file says otherwise.
@@ -47,7 +47,7 @@ Keep `.specify/run/regression-<V>.json` (git-ignored; create the folder if neede
 
 `step` values: `ticket`, `branch`, `run`, `result`, `bugs`, `merge`, `report`, `done`, `back-merge`. `bugs` is a list of `{ "key", "tests", "status" }`. If the file exists, continue from its step after checking Jira, git and GitHub still match it. If it stopped at `round` 3 and the user restarted it, reset `round`.
 
-A resumed run uses the saved `bump` (say so if the command gave another one) and, once `<BR>` is merged into `main`, the saved `expected_tag`: never work it out again after the merge, or it would count its own release. If `bump` is `null` (the user declined last time), take it from this command. A state file without `bump` means `patch`. A resumed run whose pull request into `main` is already merged skips the last three checks of "Before starting" and continues at step 5.6 or later.
+A resumed run uses the saved `bump` (say so if the command gave another one) and, once `<BR>` is merged into `main`, the saved `expected_tag`: never work it out again after the merge, or it would count its own release. If `bump` is `null`, take it from this command. A state file without `bump` means `patch`. A resumed run whose pull request into `main` is already merged skips the last three checks of "Before starting" and continues at step 5.6 or later.
 
 ## Before starting
 
@@ -146,12 +146,9 @@ Only after a green result (flaky allowed) that is for the **current head of `<BR
 1. Make sure `<BR>` is pushed and its head is the SHA the green run used.
 2. Create the pull request: `gh pr create --base main --head <BR> --title "Regression <V>: release to main" --body-file <file>`. The body (a temporary file outside the repository) lists: the version, the result (`passed/flaky/skipped` counts), flaky tests by name, the bugs fixed (keys and PRs), the report link and `<REG>`. If a PR for `<BR>` is already open, reuse it.
 3. **No code review and no approval.** Do not run `speckit-review` or `/code-review` and do not wait for a reviewer. Wait only for the required checks: `gh pr checks <number> --watch` (no checks yet means wait, not pass). All checks must be green; if one fails, find out why (a flaky infrastructure step is re-run once with `gh run rerun --failed`; a real failure is fixed on `<BR>`, which means going back to step 3) and do not merge.
-4. **Work out the release tag and ask the user.** This is done on every run, a patch too.
-   - `git fetch origin --tags`, then `git tag --list 'v*' | node apps/web/scripts/next-version.ts --branch main --bump <BUMP>` (the release workflow's own numbering). That is `<TAG>`. Save it as `expected_tag`.
-   - Ask with `AskUserQuestion`: "Release build <V> to `main` as a <BUMP> release, `<TAG>`?" with the options **Release `<TAG>`** and **Do not merge**. Without that tool, ask the same in text and end your turn; a yes reply in the same conversation continues from here (work `<TAG>` out again first). In a new conversation the command asks again.
-   - Only an answer from the user counts. Any answer other than a clear yes is a no: do not merge, set `bump` and `expected_tag` to `null` in the state file, comment on `<REG>` that the release as `<TAG>` was not confirmed and that `/run-regression-test <V> [patch|minor|major]` continues, leave it not Done, and stop (see "Stopping").
-   - The answer can come hours later, so after a yes work `<TAG>` out again (the two commands above). If it differs from the one confirmed, save it and ask again.
-   - If a later problem sends you back to step 3, ask again before merging.
+4. **Work out the release tag.** This is done on every run, a patch too. The bump in the command is the user's decision: do not ask for confirmation.
+   - `git fetch origin --tags`, then `git tag --list 'v*' | node apps/web/scripts/next-version.ts --branch main --bump <BUMP>` (the release workflow's own numbering). That is `<TAG>`. Save it as `expected_tag` and say in the log which tag the merge will release.
+   - If a later problem sends you back to step 3, work `<TAG>` out again before merging.
 5. Merge (never `--delete-branch`, never `--admin`). `<SHA>` is the commit the green run used: `--match-head-commit` refuses the merge if `<BR>` moved while you waited (then go back to step 3). The subject tells `release.yml` which part to raise, so the marker must be the end of it:
    - minor or major: `gh pr merge <number> --merge --match-head-commit <SHA> --subject "Regression <V>: release to main [bump:<BUMP>]"`
    - patch: `gh pr merge <number> --merge --match-head-commit <SHA>` (no marker)
