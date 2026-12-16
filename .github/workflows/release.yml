@@ -1,6 +1,7 @@
 name: Release
 
 # SCRUM-67: tags every build. dev: v<next>-dev.N. main: v<next> and a GitHub Release.
+# SCRUM-76: a main commit whose subject ends in [bump:minor] or [bump:major] raises that part.
 # Commits nothing. Numbering rules: apps/web/src/lib/release/next-tag.ts and CLAUDE.md.
 on:
   push:
@@ -60,7 +61,13 @@ jobs:
             echo "created=false" >> "$GITHUB_OUTPUT"
             echo "Commit already has $existing."
           else
-            tag=$(git tag --list 'v*' | node apps/web/scripts/next-version.ts --branch "$BRANCH" --bump "${BUMP:-patch}")
+            if [ "$EVENT" = "push" ]; then
+              # The message goes in a variable: it is data, never part of a command.
+              message=$(git log -1 --format=%B HEAD)
+              tag=$(git tag --list 'v*' | COMMIT_MESSAGE="$message" node apps/web/scripts/next-version.ts --branch "$BRANCH")
+            else
+              tag=$(git tag --list 'v*' | node apps/web/scripts/next-version.ts --branch "$BRANCH" --bump "${BUMP:-patch}")
+            fi
             echo "tag=$tag" >> "$GITHUB_OUTPUT"
             echo "created=true" >> "$GITHUB_OUTPUT"
             echo "Next tag: $tag"

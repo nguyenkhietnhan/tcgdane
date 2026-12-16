@@ -1,6 +1,7 @@
 // Prints the tag the release workflow creates (SCRUM-67).
 // Usage: <tags, one per line> | node apps/web/scripts/next-version.ts --branch main|dev [--bump patch|minor|major]
-import { nextTag, type Branch, type Bump } from "../src/lib/release/next-tag.ts";
+// Without --bump, the marker in the COMMIT_MESSAGE variable decides (SCRUM-76); without either, patch.
+import { bumpFromMessage, nextTag, type Branch, type Bump } from "../src/lib/release/next-tag.ts";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -14,7 +15,7 @@ async function readStdin(): Promise<string> {
 }
 
 const branch = arg("branch");
-const bump = arg("bump") ?? "patch";
+const bump = arg("bump") ?? bumpFromMessage(process.env.COMMIT_MESSAGE ?? "");
 if (branch !== "main" && branch !== "dev") {
   console.error("--branch must be main or dev");
   process.exit(1);
