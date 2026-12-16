@@ -120,3 +120,151 @@ describe("variant mapping", () => {
     ]);
   });
 });
+
+describe("plain printing", () => {
+  type Detail = NonNullable<CardDetail["variants_detailed"]>[number];
+  const detail = (type: string, id: number, extra: Partial<Detail> = {}): Detail => ({
+    type,
+    thirdParty: { tcgplayer: id },
+    ...extra,
+  });
+  const stamped = { stamp: ["winner"] };
+  const ids = (card: Partial<CardDetail>) =>
+    mapVariants(bare(card)).map((v) => v.tcgplayerProductId);
+  const priced = (tcgplayer: Record<string, unknown>) => ({ pricing: { tcgplayer } });
+
+  it("takes the plain printing over a stamped one listed first", () => {
+    expect(
+      ids({
+        variants: { normal: true },
+        variants_detailed: [detail("normal", 111, stamped), detail("normal", 222)],
+      }),
+    ).toEqual([222]);
+  });
+
+  it("gives no ID when a finish has only other printings, and borrows none", () => {
+    expect(
+      ids({
+        variants: { normal: true, holo: true },
+        variants_detailed: [detail("holo", 111, stamped), detail("normal", 222)],
+      }),
+    ).toEqual([222, null]);
+  });
+
+  it.each([
+    ["another subtype", { subtype: "shadowless" }],
+    ["another size", { size: "jumbo" }],
+    ["a Poké Ball foil", { foil: "pokeball" }],
+    ["a Master Ball foil", { foil: "masterball" }],
+    ["an energy pattern foil", { foil: "energy" }],
+    ["a Team Rocket pattern foil", { foil: "team-rocket" }],
+  ])("treats %s as another printing", (_, extra) => {
+    expect(
+      ids({ variants: { reverse: true }, variants_detailed: [detail("reverse", 111, extra)] }),
+    ).toEqual([null]);
+  });
+
+  it("treats unlimited, standard and cosmos foil as plain", () => {
+    expect(
+      ids({
+        variants: { holo: true },
+        variants_detailed: [
+          detail("holo", 111, { subtype: "unlimited", size: "standard", foil: "cosmos" }),
+          detail("holo", 222, { foil: "masterball" }),
+        ],
+      }),
+    ).toEqual([111]);
+  });
+
+  it("gives no ID when plain entries name different products", () => {
+    expect(
+      ids({
+        variants: { normal: true },
+        variants_detailed: [detail("normal", 111), detail("normal", 222)],
+      }),
+    ).toEqual([null]);
+  });
+
+  it("reads the old-set price names, also when only stamped entries carry the ID", () => {
+    expect(
+      ids({
+        variants: { normal: true, holo: true },
+        variants_detailed: [detail("normal", 111, stamped), detail("holo", 222, stamped)],
+        ...priced({ unlimited: { productId: 111 }, "unlimited-holofoil": { productId: 222 } }),
+      }),
+    ).toEqual([111, 222]);
+  });
+
+  it("maps a card with no detailed entries from its prices", () => {
+    expect(ids({ variants: { holo: true }, ...priced({ holofoil: { productId: 111 } }) })).toEqual([
+      111,
+    ]);
+  });
+
+  it("leaves 1st Edition and W Promo as before, with nothing rejected", () => {
+    const variants = mapVariants(
+      bare({
+        variants: { firstEdition: true, wPromo: true },
+        variants_detailed: [
+          detail("normal", 111, { stamp: ["1st-edition"] }),
+          detail("normal", 111, { stamp: ["w-promo"] }),
+        ],
+      }),
+    );
+    expect(variants).toEqual([
+      { finish: "1st Edition", tcgplayerProductId: 111 },
+      { finish: "W Promo", tcgplayerProductId: 111 },
+    ]);
+  });
+
+  it("reports the IDs that belong only to other printings", () => {
+    const variants = mapVariants(
+      bare({
+        variants: { normal: true },
+        variants_detailed: [
+          detail("normal", 111, stamped),
+          detail("normal", 222),
+          detail("holo", 333, { subtype: "shadowless" }),
+        ],
+      }),
+    );
+    expect(variants[0].rejectedProductIds).toEqual([111, 333]);
+  });
+
+  it("keeps a stored 1st Edition shared product when a later run has no prices", () => {
+    const variants = mapVariants(
+      bare({
+        variants: { normal: true },
+        variants_detailed: [detail("normal", 111, { stamp: ["1st-edition"] })],
+      }),
+    );
+    expect(variants).toEqual([{ finish: "Normal", tcgplayerProductId: null }]);
+  });
+
+  it("still rejects a shadowless 1st Edition product", () => {
+    const variants = mapVariants(
+      bare({
+        variants: { normal: true },
+        variants_detailed: [
+          detail("normal", 111, { subtype: "shadowless", stamp: ["1st-edition"] }),
+        ],
+      }),
+    );
+    expect(variants[0].rejectedProductIds).toEqual([111]);
+  });
+
+  it("never rejects an ID a plain entry names or the variant was given", () => {
+    const variants = mapVariants(
+      bare({
+        variants: { normal: true },
+        variants_detailed: [
+          detail("normal", 111, stamped),
+          detail("reverse", 111),
+          detail("normal", 222, stamped),
+        ],
+        ...priced({ normal: { productId: 222 } }),
+      }),
+    );
+    expect(variants).toEqual([{ finish: "Normal", tcgplayerProductId: 222 }]);
+  });
+});
