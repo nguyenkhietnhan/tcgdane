@@ -31,5 +31,6 @@ npm-debug.log*
 
 # Playwright (e2e/web)
 playwright-report/
+e2e/web/results.json
 test-results/
 e2e/**/.auth/

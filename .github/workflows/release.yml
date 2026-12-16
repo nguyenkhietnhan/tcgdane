@@ -60,7 +60,7 @@ jobs:
             echo "created=false" >> "$GITHUB_OUTPUT"
             echo "Commit already has $existing."
           else
-            tag=$(git tag --list 'v*' | node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON apps/web/scripts/next-version.ts --branch "$BRANCH" --bump "${BUMP:-patch}")
+            tag=$(git tag --list 'v*' | node apps/web/scripts/next-version.ts --branch "$BRANCH" --bump "${BUMP:-patch}")
             echo "tag=$tag" >> "$GITHUB_OUTPUT"
             echo "created=true" >> "$GITHUB_OUTPUT"
             echo "Next tag: $tag"

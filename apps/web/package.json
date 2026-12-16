@@ -2,15 +2,16 @@
   "name": "@tcgdane/web",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build.ts",
+    "build": "node scripts/build.ts",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "import:catalog": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/import-catalog.ts",
-    "time:search": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/time-search.ts"
+    "import:catalog": "node --env-file-if-exists=.env.local scripts/import-catalog.ts",
+    "time:search": "node --env-file-if-exists=.env.local scripts/time-search.ts"
   },
   "dependencies": {
     "@sentry/nextjs": "^11.26.0",
