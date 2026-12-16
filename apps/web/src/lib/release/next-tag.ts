@@ -7,6 +7,17 @@ const STABLE = /^v(\d+)\.(\d+)\.(\d+)$/;
 
 type Version = [number, number, number];
 
+/**
+ * The bump a commit asks for (SCRUM-76): `[bump:minor]` or `[bump:major]` at the end of its
+ * first line. Anywhere else, or any other value, means patch.
+ */
+export function bumpFromMessage(message: string): Bump {
+  const subject = message.split("\n", 1)[0].trimEnd();
+  if (subject.endsWith("[bump:major]")) return "major";
+  if (subject.endsWith("[bump:minor]")) return "minor";
+  return "patch";
+}
+
 /** Highest stable tag (`vX.Y.Z` only, compared by number). Pre-release tags never count. */
 export function latestStable(tags: string[]): Version | undefined {
   let best: Version | undefined;
