@@ -48,3 +48,9 @@ US1 → US2 → US3 (US3 only needs the behaviour to be settled). MVP: Phase 1.
 ## Review fixes (round 3)
 
 - [X] T018 Retry the release run lookup, re-run a cancelled or failed run, and stop if the tag is still missing, in `.claude/skills/run-regression-test/SKILL.md`
+
+## Review fixes (round 4)
+
+- [X] T019 Decide the release check from the tags on the merge commit, one action for each case, in `.claude/skills/run-regression-test/SKILL.md`
+- [X] T020 Stop when the GitHub Release for the tag is missing, in `.claude/skills/run-regression-test/SKILL.md`
+- [X] T021 Also stop when a merged pull request from `<BR>` into `main` exists, in `.claude/skills/run-regression-test/SKILL.md`

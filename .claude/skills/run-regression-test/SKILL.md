@@ -57,7 +57,7 @@ Stop if one fails:
 - `.github/workflows/regression.yml` exists on `origin/dev` (`git fetch origin`, `git cat-file -e origin/dev:.github/workflows/regression.yml`). If not, stop: it must be merged into `dev` first.
 - The tag `v<V>` does not exist yet (`git ls-remote --tags origin v<V>`). If it does, that version is already released: stop and tell the user.
 - The branch `<BR>` is not already merged into `main`.
-- The build is not already in `main`: a minor or major release never creates `v<V>`, so take the highest tag of `git tag --list "v<V>-dev.*" --sort=-v:refname` and check `git merge-base --is-ancestor <tag> origin/main`. If it succeeds, this build is released: stop and tell the user.
+- The build is not already in `main`: a minor or major release never creates `v<V>`, so take the highest tag of `git tag --list "v<V>-dev.*" --sort=-v:refname` and check `git merge-base --is-ancestor <tag> origin/main`. If it succeeds, this build is released: stop and tell the user. The same when `gh pr list --state merged --base main --head <BR>` lists a pull request.
 
 ## 1. Regression ticket
 
@@ -160,9 +160,10 @@ Only after a green result (flaky allowed) that is for the **current head of `<BR
 6. **Check the release.** Merging into `main` makes `release.yml` tag `<TAG>` and create a GitHub Release. Do not start step 7 before this check is done, because a later push to `dev` can cancel that run while it is queued.
    - Find the run for the merge commit (`gh pr view <number> --json mergeCommit`): `gh run list --workflow release.yml --branch main --commit <merge commit> --json databaseId,status,conclusion`, retrying for up to 2 minutes until it is listed. Then `gh run watch <id> --exit-status`.
    - If the run was cancelled or failed, run it again once (`gh run rerun <id>`, which reads the same commit subject) and watch it.
-   - Run `git ls-remote --tags origin <TAG>`, and `git fetch origin --tags` with `git tag --points-at <merge commit>`.
-   - If no run is listed or `<TAG>` is still missing, stop (see "Stopping") and say on `<REG>` what you found: `main` is merged but not released as `<TAG>`, and the next unmarked push to `main` would release a patch.
-   - If the commit has another tag than `<TAG>`, say so on `<REG>` and in the final report.
+   - Then run `git fetch origin --tags` and `git tag --points-at <merge commit>`, keep only the stable tags (`vX.Y.Z`), and take the one case that applies:
+     - **`<TAG>` is there**: `gh release view <TAG>` must work too. If it does not, the tag exists but the GitHub Release does not: run the release run again once (`gh run rerun <id>`, unless it was already re-run), watch it and check again. If it still fails, stop (see "Stopping") and say on `<REG>` that `<TAG>` is tagged but has no GitHub Release.
+     - **Another stable tag is there**: say so on `<REG>` and in the final report, naming the tag, and go on.
+     - **No stable tag is there**, or no run was listed: stop (see "Stopping") and say on `<REG>` what you found: `main` is merged but not released as `<TAG>`, and the next unmarked push to `main` would release a patch.
    - In every case, do not create, move or delete tags yourself.
 
 ## 6. Report on the ticket and finish it
