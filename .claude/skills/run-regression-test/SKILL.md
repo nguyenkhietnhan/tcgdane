@@ -157,7 +157,13 @@ Only after a green result (flaky allowed) that is for the **current head of `<BR
    - patch: `gh pr merge <number> --merge --match-head-commit <SHA>` (no marker)
 
    If it cannot merge because of conflicts, merge `origin/main` into `<BR>`, resolve only trivial conflicts, push, run the suite again (back to step 3) and retry; otherwise stop.
-6. **Check the release.** Merging into `main` makes `release.yml` tag `<TAG>` and create a GitHub Release. Wait for that run to finish before going on, because a later push to `dev` (step 7) can cancel it while it is queued: find it with `gh run list --workflow release.yml --branch main --commit <merge commit>` and `gh run watch <id>`. Then run `git ls-remote --tags origin <TAG>`, and `git fetch origin --tags` with `git tag --points-at <merge commit>` (the merge commit is `gh pr view <number> --json mergeCommit`). If `<TAG>` is missing or the commit has another tag, say what you found on `<REG>` and in the final report; do not create, move or delete tags yourself.
+6. **Check the release.** Merging into `main` makes `release.yml` tag `<TAG>` and create a GitHub Release. Do not start step 7 before this check is done, because a later push to `dev` can cancel that run while it is queued.
+   - Find the run for the merge commit (`gh pr view <number> --json mergeCommit`): `gh run list --workflow release.yml --branch main --commit <merge commit> --json databaseId,status,conclusion`, retrying for up to 2 minutes until it is listed. Then `gh run watch <id> --exit-status`.
+   - If the run was cancelled or failed, run it again once (`gh run rerun <id>`, which reads the same commit subject) and watch it.
+   - Run `git ls-remote --tags origin <TAG>`, and `git fetch origin --tags` with `git tag --points-at <merge commit>`.
+   - If no run is listed or `<TAG>` is still missing, stop (see "Stopping") and say on `<REG>` what you found: `main` is merged but not released as `<TAG>`, and the next unmarked push to `main` would release a patch.
+   - If the commit has another tag than `<TAG>`, say so on `<REG>` and in the final report.
+   - In every case, do not create, move or delete tags yourself.
 
 ## 6. Report on the ticket and finish it
 

@@ -44,3 +44,7 @@ US1 → US2 → US3 (US3 only needs the behaviour to be settled). MVP: Phase 1.
 - [X] T015 Stop when the build is already in `main`, in `.claude/skills/run-regression-test/SKILL.md`
 - [X] T016 Let a yes reply continue without `AskUserQuestion` in `.claude/skills/run-regression-test/SKILL.md`
 - [X] T017 Drop the bump from the ticket and PR body and wait for the release run in `.claude/skills/run-regression-test/SKILL.md`
+
+## Review fixes (round 3)
+
+- [X] T018 Retry the release run lookup, re-run a cancelled or failed run, and stop if the tag is still missing, in `.claude/skills/run-regression-test/SKILL.md`
