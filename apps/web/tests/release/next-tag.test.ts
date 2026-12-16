@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { latestStable, nextTag } from "../../src/lib/release/next-tag";
+import { bumpFromMessage, latestStable, nextTag } from "../../src/lib/release/next-tag";
 
 const tags = ["v0.2.9", "v0.2.14", "v0.2.10", "v0.2.15-dev.1", "v0.2.15-dev.2", "v0.2.15-dev.3"];
 
@@ -51,5 +51,25 @@ describe("no stable tag", () => {
   it("throws instead of inventing a number", () => {
     expect(() => nextTag({ tags: ["v0.2.15-dev.1"], branch: "dev" })).toThrow(/No stable tag/);
     expect(() => nextTag({ tags: [], branch: "main" })).toThrow(/No stable tag/);
+  });
+});
+
+describe("bumpFromMessage", () => {
+  it.each([
+    ["Regression 0.2.17: release to main [bump:minor]", "minor"],
+    ["release [bump:major]", "major"],
+    ["release [bump:minor]   ", "minor"],
+    ["release [bump:minor]\r\n\r\nbody", "minor"],
+    ["release [bump:major]\nbody [bump:minor]", "major"],
+    ["Merge pull request #60 from owner/regression-0.2.17", "patch"],
+    ["release\n\n[bump:minor]", "patch"],
+    ["release\nsecond line [bump:major]", "patch"],
+    ["add the [bump:minor] marker", "patch"],
+    ["release [bump:patch]", "patch"],
+    ["release [bump:huge]", "patch"],
+    ["release [BUMP:MINOR]", "patch"],
+    ["", "patch"],
+  ])("reads %j as %s", (message, bump) => {
+    expect(bumpFromMessage(message)).toBe(bump);
   });
 });
