@@ -84,6 +84,8 @@ The source is used behind one common interface, so another source can take its p
 - The run priced no variant at all (for example the catalog is empty): it ends as failed. Skipped variants alone do not fail a run.
 - The source gives a corrected price for a data date already stored: that date's price is replaced; earlier dates are untouched.
 - The source's data date is older than a variant's last-checked date: the variant is left as it is and counted as skipped.
+- The source does not answer: each request gives up after a time limit, and after a limit on the whole download the job saves what it has and ends as failed.
+- The source publishes new data while the job is reading it: nothing is written and the run ends as failed.
 - The job is stopped halfway: what was saved stays valid and the next run completes the rest.
 - The job runs for the first time: every matched variant gets its first price.
 - Graded and non-English variants get no price from this job (P-06).

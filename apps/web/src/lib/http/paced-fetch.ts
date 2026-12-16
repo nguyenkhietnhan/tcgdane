@@ -8,6 +8,8 @@ export type PacedOptions = {
   retries?: number;
   /** Wait before the first retry; it doubles each time. */
   retryWaitMs?: number;
+  /** Longest one attempt may take, body included. */
+  timeoutMs?: number;
   fetchFn?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
@@ -31,6 +33,7 @@ export function createPacedGet(
   const minGapMs = options.minGapMs ?? 100;
   const retries = options.retries ?? 3;
   const retryWaitMs = options.retryWaitMs ?? 500;
+  const timeoutMs = options.timeoutMs ?? 30_000;
   const fetchFn = options.fetchFn ?? fetch;
   const sleep = options.sleep ?? defaultSleep;
   const now = options.now ?? Date.now;
@@ -49,7 +52,10 @@ export function createPacedGet(
       await pace();
       let failure: string;
       try {
-        const response = await fetchFn(`${baseUrl}/${path}`, { headers });
+        const response = await fetchFn(`${baseUrl}/${path}`, {
+          headers,
+          signal: AbortSignal.timeout(timeoutMs),
+        });
         if (response.ok) return await read(response);
         // A missing item will not appear by asking again.
         if (response.status === 404) throw new SourceError(`${path}: not found`);

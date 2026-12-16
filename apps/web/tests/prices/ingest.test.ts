@@ -124,4 +124,35 @@ describe("runIngest", () => {
     expect(summary).toMatchObject({ priced: 1, failures: [] });
     expect(summary.skipped.olderData).toBe(1);
   });
+
+  it("writes nothing when the source publishes during the run", async () => {
+    const dates = ["2026-12-16", "2026-12-17"];
+    const { store, writes } = fakeStore();
+    const source = fakeSource({ dataDate: async () => dates.shift()! });
+    const summary = await runIngest({ source, store });
+    expect(writes).toEqual([]);
+    expect(summary.failures).toEqual([
+      {
+        what: "checking the data date again",
+        reason: "the data date changed from 2026-12-16 to 2026-12-17; nothing written, run again",
+      },
+    ]);
+  });
+
+  it("stops asking for groups when out of time, and writes what it has", async () => {
+    let time = 0;
+    const { store, writes } = fakeStore();
+    const source = fakeSource({
+      getPrices: async (id) => {
+        time += 1000;
+        return rows[id];
+      },
+    });
+    const summary = await runIngest({ source, store, fetchBudgetMs: 1000, now: () => time });
+    expect(writes[0].ids).toEqual([1]);
+    expect(summary.groupsNotLoaded).toBe(1);
+    expect(summary.failures).toEqual([
+      { what: "reading the source", reason: "out of time: 1 of 2 groups not asked for" },
+    ]);
+  });
 });

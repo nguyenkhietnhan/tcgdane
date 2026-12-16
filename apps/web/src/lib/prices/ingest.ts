@@ -17,6 +17,8 @@ export type Summary = {
   changed: number;
   unchanged: number;
   skipped: MatchSkips & { olderData: number };
+  /** Groups that failed or were left out; their variants count as not at the source. */
+  groupsNotLoaded: number;
   failures: Failure[];
 };
 
@@ -26,10 +28,15 @@ export async function runIngest({
   source,
   store,
   batchSize = 1000,
+  fetchBudgetMs = 15 * 60_000,
+  now = Date.now,
 }: {
   source: PriceSource;
   store: PriceStore;
   batchSize?: number;
+  /** After this long no more groups are asked for, so there is time left to write. */
+  fetchBudgetMs?: number;
+  now?: () => number;
 }): Promise<Summary> {
   const summary: Summary = {
     source: source.name,
@@ -45,6 +52,7 @@ export async function runIngest({
       noMarketPrice: 0,
       olderData: 0,
     },
+    groupsNotLoaded: 0,
     failures: [],
   };
   const fail = (what: string, error: unknown) =>
@@ -76,14 +84,33 @@ export async function runIngest({
 
   const wanted = new Set(variants.map((variant) => variant.tcgplayerProductId));
   const rows: PriceRow[] = [];
-  for (const group of groups) {
+  const deadline = now() + fetchBudgetMs;
+  for (const [index, group] of groups.entries()) {
+    if (now() >= deadline) {
+      const left = groups.length - index;
+      summary.groupsNotLoaded += left;
+      fail("reading the source", `out of time: ${left} of ${groups.length} groups not asked for`);
+      break;
+    }
     try {
       for (const row of await source.getPrices(group.id)) {
         if (wanted.has(row.productId)) rows.push(row);
       }
     } catch (error) {
+      summary.groupsNotLoaded++;
       fail(`group ${group.id} ${group.name}`, error);
     }
+  }
+
+  // A source that published during the run would put new prices under the old date.
+  try {
+    const dateNow = await source.dataDate();
+    if (dateNow !== date) {
+      throw new Error(`the data date changed from ${date} to ${dateNow}; nothing written, run again`);
+    }
+  } catch (error) {
+    fail("checking the data date again", error);
+    return summary;
   }
 
   const { prices, skipped } = matchPrices(variants, rows);

@@ -64,4 +64,21 @@ describe("TCGCSV source", () => {
     });
     await expect(source.listGroups()).rejects.toThrow("unexpected answer");
   });
+
+  it("gives up on a request that hangs", async () => {
+    const hang = ((_url: string | URL | Request, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new Error("timed out")));
+      })) as typeof fetch;
+    // AbortSignal.timeout does not keep Node running by itself.
+    const alive = setTimeout(() => {}, 5000);
+    const source = createTcgcsvSource({
+      fetchFn: hang,
+      timeoutMs: 5,
+      retries: 1,
+      sleep: async () => {},
+    });
+    await expect(source.listGroups()).rejects.toThrow("timed out");
+    clearTimeout(alive);
+  });
 });

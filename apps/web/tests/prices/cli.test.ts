@@ -17,6 +17,7 @@ const summary: Summary = {
   unchanged: 2,
   skipped: { noProductId: 1, notAtSource: 2, noMatchingFinish: 3, noMarketPrice: 4, olderData: 0 },
   failures: [],
+  groupsNotLoaded: 0,
 };
 
 describe("price job command line", () => {
@@ -44,6 +45,12 @@ describe("price job command line", () => {
       ],
       err: [],
     });
+  });
+
+  it("says when the not-at-source count includes groups that did not load", () => {
+    expect(summaryLines({ ...summary, groupsNotLoaded: 2 }).out[2]).toContain(
+      "product not at source 2 (includes variants of 2 groups not loaded),",
+    );
   });
 
   it("lists failures without any secret value", () => {

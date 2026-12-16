@@ -23,10 +23,14 @@ export function redact(text: string, secrets: string[]): string {
 
 export function summaryLines(summary: Summary, secrets: string[] = []) {
   const { skipped } = summary;
+  const notLoaded =
+    summary.groupsNotLoaded > 0
+      ? ` (includes variants of ${summary.groupsNotLoaded} groups not loaded)`
+      : "";
   const out = [
     `Source: ${summary.source}, data date: ${summary.dataDate ?? "unknown"}`,
     `Variants priced: ${summary.priced} (added ${summary.added}, changed ${summary.changed}, unchanged ${summary.unchanged})`,
-    `Skipped: no product ID ${skipped.noProductId}, product not at source ${skipped.notAtSource}, no matching finish ${skipped.noMatchingFinish}, no market price ${skipped.noMarketPrice}, older data ${skipped.olderData}`,
+    `Skipped: no product ID ${skipped.noProductId}, product not at source ${skipped.notAtSource}${notLoaded}, no matching finish ${skipped.noMatchingFinish}, no market price ${skipped.noMarketPrice}, older data ${skipped.olderData}`,
   ];
   const err =
     summary.failures.length === 0

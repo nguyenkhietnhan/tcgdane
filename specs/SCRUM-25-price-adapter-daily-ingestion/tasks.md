@@ -47,3 +47,9 @@ Paths are from the repository root.
 ## Dependencies
 
 T001 → T003. T002 → T003, T004, T008. T005 → T006, T007. T003, T004, T007 → T008 → T009 → T010. Phases 3 to 5 follow Phase 2.
+
+## Review fixes (round 1)
+
+- [X] T016 Give each request a timeout in `apps/web/src/lib/http/paced-fetch.ts` and limit the total fetch time in `apps/web/src/lib/prices/ingest.ts`
+- [X] T017 Read the data date again after the downloads and write nothing if it changed, in `apps/web/src/lib/prices/ingest.ts`
+- [X] T018 Say in the log that "product not at source" includes variants of groups not loaded (`apps/web/src/lib/prices/cli.ts`)
