@@ -1,7 +1,7 @@
 ---
 name: run-regression-test
 description: Run the Playwright regression suite for one release version on a regression-<version> branch cut from dev. If it is green (or only flaky), merge the branch into main without review once checks are green, report on the Regression Jira ticket with the report link, move it to Done and merge main back into dev. If tests fail on all 3 attempts, create a Bug ticket per failure and fix each one through the run-ticket flow into the regression branch, then re-verify.
-argument-hint: "<version, e.g. 0.2.15>"
+argument-hint: "<version, e.g. 0.2.15, or latest>"
 disable-model-invocation: true
 ---
 
@@ -13,7 +13,12 @@ Version:
 $ARGUMENTS
 ```
 
-Strip a leading `v`. If no version is given, ask for one. `<V>` below is the version (for example `0.2.15`), `<BR>` is the branch `regression-<V>`, `<REG>` is the Regression ticket.
+Strip a leading `v`. If the argument is empty or `latest` (any case), resolve it as below; otherwise use it as given. `<V>` below is the version (for example `0.2.15`), `<BR>` is the branch `regression-<V>`, `<REG>` is the Regression ticket.
+
+
+### Resolving `latest`
+
+Run `git fetch origin --tags`, then take the highest tag from `git tag --list "v*-dev.*" --sort=-v:refname`. Drop the leading `v` and the `-dev.N` suffix: `v0.2.16-dev.7` gives `0.2.16`. Check that tag's commit is `origin/dev` (`git rev-list -n1 <tag>` against `git rev-parse origin/dev`). If it is not, `dev` has a newer commit with no tag yet: stop and tell the user to wait for the Release workflow. If there is no dev tag, stop. State the resolved version and tag in your first message, then continue; "Before starting" still stops the run if `v<V>` already exists.
 
 ```
 ticket → branch from dev → push (CI runs the suite) → read result
