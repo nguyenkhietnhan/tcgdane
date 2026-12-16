@@ -31,3 +31,9 @@
 ## Dependencies
 
 US1 → US2 → US3 (US3 only needs the behaviour to be settled). MVP: Phase 1.
+
+## Review fixes (round 1)
+
+- [X] T011 After the confirmation, work out the tag again and merge with `--match-head-commit` in `.claude/skills/run-regression-test/SKILL.md`
+- [X] T012 Lowercase the bump argument in `.claude/skills/run-regression-test/SKILL.md`
+- [X] T013 Name the bug fixes beside the build in the release line of `.claude/skills/run-regression-test/SKILL.md`

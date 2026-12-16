@@ -13,7 +13,7 @@ Arguments (version, then an optional bump):
 $ARGUMENTS
 ```
 
-The first word is the version: strip a leading `v`; if it is empty or `latest` (any case), resolve it as below; otherwise use it as given. The second word is the bump: `patch` (default), `minor` or `major`, any case. If it is anything else, or there are more words, stop before doing anything and show the usage.
+The first word is the version: strip a leading `v`; if it is empty or `latest` (any case), resolve it as below; otherwise use it as given. The second word is the bump: `patch` (default), `minor` or `major`, any case; turn it into lower case before saving or using it (the script and the marker accept lower case only). If it is anything else, or there are more words, stop before doing anything and show the usage.
 
 `<V>` below is the version (for example `0.2.15`), `<BR>` is the branch `regression-<V>`, `<REG>` is the Regression ticket, `<BUMP>` is the bump and `<TAG>` is the release tag it gives (step 5). `<V>` names the build that is tested; `<TAG>` names the release. They differ for a minor or major bump: `latest minor` can test build `0.2.17` and release it as `v0.3.0`.
 
@@ -149,10 +149,11 @@ Only after a green result (flaky allowed) that is for the **current head of `<BR
    - `git fetch origin --tags`, then `git tag --list 'v*' | node apps/web/scripts/next-version.ts --branch main --bump <BUMP>` (the release workflow's own numbering). That is `<TAG>`. Save it as `expected_tag`.
    - Ask with `AskUserQuestion`: "Release build <V> to `main` as a <BUMP> release, `<TAG>`?" with the options **Release `<TAG>`** and **Do not merge**. Without that tool, ask the same in text and end your turn; running the command again continues here.
    - Only an answer from the user counts. Any answer other than a clear yes is a no: do not merge, set `bump` and `expected_tag` to `null` in the state file, comment on `<REG>` that the release as `<TAG>` was not confirmed and that `/run-regression-test <V> [patch|minor|major]` continues, leave it not Done, and stop (see "Stopping").
+   - The answer can come hours later, so after a yes work `<TAG>` out again (the two commands above). If it differs from the one confirmed, save it and ask again.
    - If a later problem sends you back to step 3, ask again before merging.
-5. Merge (never `--delete-branch`, never `--admin`). The subject tells `release.yml` which part to raise, so the marker must be the end of it:
-   - minor or major: `gh pr merge <number> --merge --subject "Regression <V>: release to main [bump:<BUMP>]"`
-   - patch: `gh pr merge <number> --merge` (no marker)
+5. Merge (never `--delete-branch`, never `--admin`). `<SHA>` is the commit the green run used: `--match-head-commit` refuses the merge if `<BR>` moved while you waited (then go back to step 3). The subject tells `release.yml` which part to raise, so the marker must be the end of it:
+   - minor or major: `gh pr merge <number> --merge --match-head-commit <SHA> --subject "Regression <V>: release to main [bump:<BUMP>]"`
+   - patch: `gh pr merge <number> --merge --match-head-commit <SHA>` (no marker)
 
    If it cannot merge because of conflicts, merge `origin/main` into `<BR>`, resolve only trivial conflicts, push, run the suite again (back to step 3) and retry; otherwise stop.
 6. **Check the release.** Merging into `main` makes `release.yml` tag `<TAG>` and create a GitHub Release. After a minute or two, run `git ls-remote --tags origin <TAG>`, and `git fetch origin --tags` with `git tag --points-at <merge commit>` (the merge commit is `gh pr view <number> --json mergeCommit`). If `<TAG>` is missing or the commit has another tag, say what you found on `<REG>` and in the final report; do not create, move or delete tags yourself.
@@ -170,7 +171,7 @@ Only after a green result (flaky allowed) that is for the **current head of `<BR
    Flaky tests: <titles, or none>.   Bugs found and fixed: <keys, or none>.
    ```
 
-   `<V>-dev.N` is the highest dev tag of this version on `<BR>` (`git tag --list "v<V>-dev.*" --merged origin/<BR> --sort=-v:refname`), for example "build 0.2.17-dev.3 released as v0.3.0". If the release check in step 5.6 found something else, write what it found.
+   `<V>-dev.N` is the highest dev tag of this version on `<BR>` (`git tag --list "v<V>-dev.*" --merged origin/<BR> --sort=-v:refname`), for example "build 0.2.17-dev.3 released as v0.3.0". Fixes made during the run are not in that build, so when bugs were fixed write "build 0.2.17-dev.3 plus fixes <keys> released as v0.3.0". If the release check in step 5.6 found something else, write what it found.
 
    The artifact link needs a GitHub login with access to the repository. If bugs were fixed, the numbers are from the final run, and say that the first run had failures.
 2. Try to attach the HTML report to the ticket: zip `playwright-report/` from the downloaded artifact and look for an attachment operation with `discover` (for example `uploadAttachmentToJiraIssue`). If it cannot be done, say so in the comment (the link is enough).
