@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository state
 
-Sprint 0 of **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. The repo holds the planning documents and a Next.js app (in `apps/web/`) with CI (F-01), a navigation shell with placeholder pages and Sentry error monitoring (F-04). The database schema (F-02) is in `supabase/`. Email sign-up with verification (A-01) and sign-in, sign-out and password reset (A-02) are built. Sets browsing (C-03) and a basic card page (C-04) are built. A script imports the Pokémon catalog from TCGdex (C-01): `npm run import:catalog -- [--set <id>]...` (see `apps/web/CLAUDE.md`).
+Sprint 0 of **TCG Dane**, a Pokémon TCG portfolio tracker modelled on Collectr. The repo holds the planning documents and a Next.js app (in `apps/web/`) with CI (F-01), a navigation shell with placeholder pages and Sentry error monitoring (F-04). The database schema (F-02) is in `supabase/`. Email sign-up with verification (A-01) and sign-in, sign-out and password reset (A-02) are built. Sets browsing (C-03) and a basic card page (C-04) are built. A script imports the Pokémon catalog from TCGdex (C-01): `npm run import:catalog -- [--set <id>]...` (see `apps/web/CLAUDE.md`). A daily job saves current prices from TCGCSV (P-01): `npm run ingest:prices`, run by the `Prices` workflow from `main`.
 
 Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (Vitest, single run), `npm run e2e` (Playwright browser tests in `e2e/web`; first run `npx playwright install chromium`). One test file: `npm test -- tests/nav.test.ts` (the path is relative to `apps/web`).
 
@@ -53,7 +53,7 @@ npm workspace; run every command from the root, the root scripts forward to `app
 
 ## Planned architecture
 
-The stack is the PRD's suggestion, adopted by the sprint plan: Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price job, Sentry. Free tiers only. The database schema exists and the app connects to Supabase Auth for sign-up; the price job is not built yet.
+The stack is the PRD's suggestion, adopted by the sprint plan: Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price job, Sentry. Free tiers only. The database schema exists, the app connects to Supabase Auth for sign-up, and the price job runs as a GitHub Actions schedule.
 
 Constraints that shape the design:
 

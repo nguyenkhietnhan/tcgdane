@@ -1,5 +1,7 @@
 // TCGdex catalog source (D18). Server-side only; never call it from the browser.
 
+import { createPacedGet, SourceError, type PacedOptions } from "../http/paced-fetch.ts";
+
 export const TCGDEX_BASE_URL = "https://api.tcgdex.net/v2/en";
 export const USER_AGENT = "tcgdane-catalog-import/0.1 (catalog import script)";
 
@@ -57,68 +59,19 @@ export type CatalogSource = {
   getCard(id: string): Promise<CardDetail>;
 };
 
-export type TcgdexOptions = {
+export type TcgdexOptions = PacedOptions & {
   baseUrl?: string;
-  /** Smallest gap between two requests, in milliseconds. */
-  minGapMs?: number;
-  /** How many times a failed request is tried again. */
-  retries?: number;
-  /** Wait before the first retry; it doubles each time. */
-  retryWaitMs?: number;
-  fetchFn?: typeof fetch;
-  sleep?: (ms: number) => Promise<void>;
-  now?: () => number;
 };
 
-const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-export class SourceError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "SourceError";
-  }
-}
+export { SourceError };
 
 export function createTcgdexSource(options: TcgdexOptions = {}): CatalogSource {
-  const baseUrl = options.baseUrl ?? TCGDEX_BASE_URL;
-  const minGapMs = options.minGapMs ?? 100;
-  const retries = options.retries ?? 3;
-  const retryWaitMs = options.retryWaitMs ?? 500;
-  const fetchFn = options.fetchFn ?? fetch;
-  const sleep = options.sleep ?? defaultSleep;
-  const now = options.now ?? Date.now;
-
-  let lastRequestAt = -Infinity;
-
-  async function pace() {
-    const wait = lastRequestAt + minGapMs - now();
-    if (wait > 0) await sleep(wait);
-    lastRequestAt = now();
-  }
-
-  async function getJson<T>(path: string): Promise<T> {
-    let wait = retryWaitMs;
-    for (let attempt = 0; ; attempt++) {
-      await pace();
-      let failure: string;
-      try {
-        const response = await fetchFn(`${baseUrl}/${path}`, {
-          headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
-        });
-        if (response.ok) return (await response.json()) as T;
-        // A missing item will not appear by asking again.
-        if (response.status === 404) throw new SourceError(`${path}: not found`);
-        failure = `${path}: HTTP ${response.status}`;
-        if (response.status !== 429 && response.status < 500) throw new SourceError(failure);
-      } catch (error) {
-        if (error instanceof SourceError) throw error;
-        failure = `${path}: ${error instanceof Error ? error.message : String(error)}`;
-      }
-      if (attempt >= retries) throw new SourceError(failure);
-      await sleep(wait);
-      wait *= 2;
-    }
-  }
+  const get = createPacedGet(
+    options.baseUrl ?? TCGDEX_BASE_URL,
+    { "User-Agent": USER_AGENT, Accept: "application/json" },
+    options,
+  );
+  const getJson = <T>(path: string) => get(path, async (response) => (await response.json()) as T);
 
   return {
     listSets: () => getJson<SetListItem[]>("sets"),
