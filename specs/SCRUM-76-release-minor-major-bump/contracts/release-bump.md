@@ -18,6 +18,6 @@ Bump used: `--bump`, else the marker in `COMMIT_MESSAGE`, else patch. Ignored on
 
 ## Skill
 
-`/run-regression-test <version|latest> [patch|minor|major]` (default `patch`; anything else stops the run).
+`/run-regression-test <version|latest> [patch|minor|major]` (default `patch`; a lone bump word means `latest`; anything else stops the run).
 
 State file fields added: `bump`, `expected_tag`.
