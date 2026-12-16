@@ -16,9 +16,14 @@ function isOutcome(value: unknown): value is Outcome {
 }
 
 /** `url` and `serviceRoleKey` are server-only; the key skips all access rules. */
-export function createSupabaseWriter(url: string, serviceRoleKey: string): CatalogWriter {
+export function createSupabaseWriter(
+  url: string,
+  serviceRoleKey: string,
+  fetchFn?: typeof fetch,
+): CatalogWriter {
   const client = createClient(url, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    ...(fetchFn && { global: { fetch: fetchFn } }),
   });
 
   async function call(name: string, args: Record<string, unknown>): Promise<Outcome> {
@@ -48,6 +53,7 @@ export function createSupabaseWriter(url: string, serviceRoleKey: string): Catal
           variants: row.variants.map((variant) => ({
             finish: variant.finish,
             tcgplayer_product_id: variant.tcgplayerProductId,
+            rejected_tcgplayer_product_ids: variant.rejectedProductIds ?? [],
           })),
         },
       }),
