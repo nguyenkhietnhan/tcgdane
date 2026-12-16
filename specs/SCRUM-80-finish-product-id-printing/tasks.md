@@ -24,6 +24,11 @@
 - [X] T008 Run `npm run lint`, `npm run typecheck`, `npm test` and, with Docker, the database tests
 - [X] T009 Check the mapper on live TCGdex data for base1-5, neo1, gym1 and ex1: only the four known IDs change (SC-001, SC-002)
 
+## Review fixes (round 1)
+
+- [X] T011 Do not reject the ID of a 1st-Edition-only entry in `apps/web/src/lib/catalog/map.ts`; test a re-import without pricing (FR-006)
+- [X] T012 Count the other pattern foils of me02.5 as other printings in `apps/web/src/lib/catalog/map.ts` (FR-001)
+
 ## Manual (owner, not done by the run)
 
 - [ ] T010 Apply the migration to the hosted database and import every loaded set again (quickstart.md), before `dev` is merged into `main` (FR-008, SC-003)

@@ -156,6 +156,8 @@ describe("plain printing", () => {
     ["another size", { size: "jumbo" }],
     ["a Poké Ball foil", { foil: "pokeball" }],
     ["a Master Ball foil", { foil: "masterball" }],
+    ["an energy pattern foil", { foil: "energy" }],
+    ["a Team Rocket pattern foil", { foil: "team-rocket" }],
   ])("treats %s as another printing", (_, extra) => {
     expect(
       ids({ variants: { reverse: true }, variants_detailed: [detail("reverse", 111, extra)] }),
@@ -227,6 +229,28 @@ describe("plain printing", () => {
       }),
     );
     expect(variants[0].rejectedProductIds).toEqual([111, 333]);
+  });
+
+  it("keeps a stored 1st Edition shared product when a later run has no prices", () => {
+    const variants = mapVariants(
+      bare({
+        variants: { normal: true },
+        variants_detailed: [detail("normal", 111, { stamp: ["1st-edition"] })],
+      }),
+    );
+    expect(variants).toEqual([{ finish: "Normal", tcgplayerProductId: null }]);
+  });
+
+  it("still rejects a shadowless 1st Edition product", () => {
+    const variants = mapVariants(
+      bare({
+        variants: { normal: true },
+        variants_detailed: [
+          detail("normal", 111, { subtype: "shadowless", stamp: ["1st-edition"] }),
+        ],
+      }),
+    );
+    expect(variants[0].rejectedProductIds).toEqual([111]);
   });
 
   it("never rejects an ID a plain entry names or the variant was given", () => {

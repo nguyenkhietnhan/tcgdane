@@ -82,9 +82,18 @@ function productIdFromPricing(card: CardDetail, keys: string[]): number | null {
   return null;
 }
 
-// Foil patterns sold as their own products. Other foils (such as "cosmos") can be the
-// ordinary holo of a set.
-const OTHER_PRINTING_FOILS = ["pokeball", "masterball"];
+// Foil patterns sold as their own products (sv08.5, me02.5). Other foils (such as "cosmos"
+// or "gold") can be the ordinary holo of a card.
+const OTHER_PRINTING_FOILS = [
+  "pokeball",
+  "masterball",
+  "duskball",
+  "friendball",
+  "loveball",
+  "quickball",
+  "energy",
+  "team-rocket",
+];
 
 /** The unstamped, unlimited, standard-size printing. Anything else is another product. */
 function isPlain(detail: VariantDetail): boolean {
@@ -122,12 +131,19 @@ function productIdFromDetails(card: CardDetail, finish: Finish): number | null {
   return match ? match.thirdParty!.tcgplayer! : agreedId(withId);
 }
 
-/** IDs named by other printings and by no plain one. */
+/** Old sets sell the 1st Edition printing and the plain one under one product. */
+function sharesPlainProduct(detail: VariantDetail): boolean {
+  return isPlain({ ...detail, stamp: detail.stamp?.filter((stamp) => stamp !== "1st-edition") });
+}
+
+/** IDs named by other printings only, never by a printing the plain product also sells. */
 function otherPrintingIds(card: CardDetail): number[] {
   const withId = detailsWithId(card);
-  const plain = new Set(withId.filter(isPlain).map((detail) => detail.thirdParty!.tcgplayer!));
+  const plain = new Set(
+    withId.filter(sharesPlainProduct).map((detail) => detail.thirdParty!.tcgplayer!),
+  );
   const others = withId
-    .filter((detail) => !isPlain(detail))
+    .filter((detail) => !sharesPlainProduct(detail))
     .map((detail) => detail.thirdParty!.tcgplayer!);
   return [...new Set(others)].filter((id) => !plain.has(id));
 }

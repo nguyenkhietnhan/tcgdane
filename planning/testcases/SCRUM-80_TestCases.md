@@ -18,7 +18,7 @@
 | TC-007 | 1st Edition and W Promo are mapped as before | P2 | US1-5 | regression |
 | TC-008 | The right ID replaces a stored wrong one | P2 | US2-2 | regression |
 | TC-009 | Importing the same data twice changes nothing | P2 | US2-4 | regression |
-| TC-010 | A foil pattern: cosmos is plain, Poké Ball and Master Ball are not | P3 | Edge case: foil patterns | regression |
+| TC-010 | A foil pattern: cosmos is plain, ball and energy patterns are not | P3 | Edge case: foil patterns | regression |
 | TC-011 | A finish without its own entry takes the agreed plain ID | P3 | Edge case: finish with no entry of its own | regression |
 | TC-012 | An ID shared with the plain printing is never removed | P3 | Edge case: shared product ID | regression |
 | TC-013 | A card with no detailed entries is mapped as before | P3 | Edge case: no detailed entries | none |
@@ -187,7 +187,7 @@
 
 **Expected Result (overall):** A second import is a no-op.
 
-### TC-010: A foil pattern: cosmos is plain, Poké Ball and Master Ball are not
+### TC-010: A foil pattern: cosmos is plain, ball and energy patterns are not
 
 - **Priority:** P3
 - **Labels:** regression

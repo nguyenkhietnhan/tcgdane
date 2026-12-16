@@ -53,7 +53,7 @@ The owner imports the loaded sets again and the variants that were given another
 
 ### Edge Cases
 
-* A foil pattern does not make an entry another printing (some sets use `cosmos` for the ordinary Holofoil), except the Poké Ball and Master Ball patterns, which are other printings.
+* A foil pattern does not make an entry another printing (some sets use `cosmos` for the ordinary Holofoil), except the ball patterns (Poké, Master, Dusk, Friend, Love, Quick), the energy pattern and the Team Rocket pattern, which are sold as their own products.
 * A finish with no entry of its own that names a product takes a product ID only when the plain entries of the card agree on exactly one, as before.
 * A finish whose own entries are all other printings never borrows another finish's ID.
 * A product ID that is also named by any plain entry of the card, or chosen for the variant, is never removed as another printing's.
@@ -64,12 +64,12 @@ The owner imports the loaded sets again and the variants that were given another
 
 ### Functional Requirements
 
-- **FR-001**: For Normal, Holofoil and Reverse Holofoil, the import MUST take a product ID from the source's detailed entries only from plain printings. A plain entry has no stamp, no print subtype other than "unlimited", no size other than "standard", and no Poké Ball or Master Ball foil.
+- **FR-001**: For Normal, Holofoil and Reverse Holofoil, the import MUST take a product ID from the source's detailed entries only from plain printings. A plain entry has no stamp, no print subtype other than "unlimited", no size other than "standard", and no ball, energy or Team Rocket pattern foil.
 - **FR-002**: The import MUST leave the product ID empty when the finish has entries of its own that name a product but none of them is plain, or when its plain entries name different products.
 - **FR-003**: A finish with no entry of its own that names a product MUST get an ID only when all plain entries that name one agree on it.
 - **FR-004**: The import MUST read the source's price product ID under the old-set names too: "normal" then "unlimited" for Normal, "holofoil" then "unlimited holofoil" for Holofoil. An ID found this way takes precedence over the detailed entries.
 - **FR-005**: 1st Edition and W Promo MUST be mapped as before.
-- **FR-006**: Importing a card again MUST remove a stored product ID when it belongs to another printing of that card; any other stored ID MUST still be kept when the run finds none.
+- **FR-006**: Importing a card again MUST remove a stored product ID when it belongs to another printing of that card; any other stored ID MUST still be kept when the run finds none. A product named by an entry whose only mark is the 1st Edition stamp is not another printing's, because old sets sell both under one product.
 - **FR-007**: Importing the same data twice MUST change nothing the second time.
 - **FR-008**: The owner MUST be told the steps to correct the hosted catalog before the first real price run: apply the database change, then import every loaded set again.
 
