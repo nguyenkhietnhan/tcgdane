@@ -7,13 +7,13 @@ test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE
 
 test.describe("card page price freshness", () => {
   test("SCRUM-26 TC-001: the Prices section shows a variant's last updated date", async ({ page }) => {
-    await withPriceCard(page, [{ finish: "Normal", checks: [{ date: "2020-12-16" }] }], async (card) => {
+    await withPriceCard(page, [{ finish: "Normal", checks: [{ date: "2020-12-16" }] }], async (card, open) => {
       await test.step("1. Open the card page", async () => {
+        await open();
         await expect(card.pricesSection).toBeVisible();
       });
       await test.step("2. Read the Prices section", async () => {
-        await expect(card.priceLines).toHaveCount(1);
-        await expect(card.priceLines).toContainText("Normal · en: Last updated Dec 16, 2020");
+        await expect(card.priceLines).toHaveText(["Normal · en: Last updated Dec 16, 2020 Stale"]);
       });
     });
   });
@@ -24,8 +24,9 @@ test.describe("card page price freshness", () => {
     await withPriceCard(page, [
       { finish: "Normal", checks: [{ date: older }] },
       { finish: "Holofoil", checks: [{ date: newer }] },
-    ], async (card) => {
+    ], async (card, open) => {
       await test.step("1. Open the card page", async () => {
+        await open();
         await expect(card.pricesSection).toBeVisible();
       });
       await test.step("2. Read the Prices section", async () => {
@@ -39,8 +40,9 @@ test.describe("card page price freshness", () => {
 
   test("SCRUM-26 TC-003: an unchanged price checked today is not stale", async ({ page }) => {
     const today = daysAgo(0);
-    await withPriceCard(page, [{ finish: "Normal", checks: [{ date: today }], price: { date: daysAgo(30), usd: 3 } }], async (card) => {
+    await withPriceCard(page, [{ finish: "Normal", checks: [{ date: today }], price: { date: daysAgo(30), usd: 3 } }], async (card, open) => {
       await test.step("1. Open the card page", async () => {
+        await open();
         await expect(card.pricesSection).toBeVisible();
       });
       await test.step("2. Read the variant's line", async () => {
@@ -51,20 +53,23 @@ test.describe("card page price freshness", () => {
 
   test("SCRUM-26 TC-004: a price older than 48 hours is marked Stale", async ({ page }) => {
     const old = daysAgo(5);
-    await withPriceCard(page, [{ finish: "Normal", checks: [{ date: old }] }], async (card) => {
+    await withPriceCard(page, [{ finish: "Normal", checks: [{ date: old }] }], async (card, open) => {
       await test.step("1. Open the card page", async () => {
+        await open();
         await expect(card.pricesSection).toBeVisible();
       });
       await test.step("2. Read the variant's line", async () => {
         await expect(card.priceLines).toHaveText([`Normal · en: Last updated ${shownDate(old)} Stale`]);
+        await expect(card.priceLines.getByText("Stale", { exact: true })).toBeVisible();
       });
     });
   });
 
   test("SCRUM-26 TC-005: a price 48 hours old or less is not stale", async ({ page }) => {
     const recent = daysAgo(1);
-    await withPriceCard(page, [{ finish: "Normal", checks: [{ date: recent }] }], async (card) => {
+    await withPriceCard(page, [{ finish: "Normal", checks: [{ date: recent }] }], async (card, open) => {
       await test.step("1. Open the card page", async () => {
+        await open();
         await expect(card.pricesSection).toBeVisible();
       });
       await test.step("2. Read the variant's line", async () => {
@@ -74,8 +79,9 @@ test.describe("card page price freshness", () => {
   });
 
   test("SCRUM-26 TC-006: a variant without a price shows Insufficient data", async ({ page }) => {
-    await withPriceCard(page, [{ finish: "Normal" }], async (card) => {
+    await withPriceCard(page, [{ finish: "Normal" }], async (card, open) => {
       await test.step("1. Open the card page", async () => {
+        await open();
         await expect(card.pricesSection).toBeVisible();
       });
       await test.step("2. Read the variant's line", async () => {
@@ -87,12 +93,15 @@ test.describe("card page price freshness", () => {
   test("SCRUM-26 TC-007: a signed-out visitor sees the freshness information", async ({ page }) => {
     // Precondition: not signed in (a fresh browser).
     const today = daysAgo(0);
-    await withPriceCard(page, [{ finish: "Normal", checks: [{ date: today }] }], async (card) => {
+    await withPriceCard(page, [{ finish: "Normal", checks: [{ date: today }] }], async (card, open) => {
       await test.step("1. Open the card page", async () => {
-        await expect(page).toHaveURL(/\/cards\/\d+$/);
+        await open();
+        await expect(page).toHaveURL((url) => /^\/cards\/\d+$/.test(url.pathname));
+        await expect(card.main.getByText(/sign in/i)).toHaveCount(0);
         await expect(card.pricesSection).toBeVisible();
       });
       await test.step("2. Read the Prices section", async () => {
+        await expect(card.priceLines).toBeVisible();
         await expect(card.priceLines).toContainText([`Last updated ${shownDate(today)}`]);
       });
     });
@@ -105,8 +114,9 @@ test.describe("card page price freshness", () => {
       { finish: "Normal", checks: [{ date: today }] },
       { finish: "Holofoil", checks: [{ date: old }] },
       { finish: "Reverse Holofoil" },
-    ], async (card) => {
+    ], async (card, open) => {
       await test.step("1. Open the card page", async () => {
+        await open();
         await expect(card.pricesSection).toBeVisible();
       });
       await test.step("2. Read the three lines", async () => {

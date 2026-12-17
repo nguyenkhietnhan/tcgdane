@@ -7,8 +7,9 @@ test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE
 
 test("SCRUM-26 TC-015: a data date later than now is not stale", async ({ page }) => {
   const tomorrow = daysAgo(-1);
-  await withPriceCard(page, [{ finish: "Normal", checks: [{ date: tomorrow }] }], async (card) => {
+  await withPriceCard(page, [{ finish: "Normal", checks: [{ date: tomorrow }] }], async (card, open) => {
     await test.step("1. Open the card page", async () => {
+      await open();
       await expect(card.pricesSection).toBeVisible();
     });
     await test.step("2. Read the variant's line", async () => {
