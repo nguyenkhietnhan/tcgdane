@@ -1,0 +1,28 @@
+# Tasks: Portfolio CRUD
+
+## Foundational
+
+- [X] T001 Migration `supabase/migrations/<ts>_default_portfolio.sql`: `portfolio.is_default`, backfill, one default per user, sign-up trigger, column grants, delete policy (data-model.md `portfolio.is_default`, `portfolio.name`)
+- [X] T002 pgTAP `supabase/tests/database/default_portfolio.test.sql`: new and existing accounts, refused delete and insert of the mark, rename kept, account deletion
+- [X] T003 [P] `apps/web/src/lib/portfolio/name.ts` (name rules, messages; data-model.md `portfolio.name`) with `apps/web/tests/portfolio/name.test.ts`
+
+## US1: see and create (P1)
+
+- [X] T004 [US1] `apps/web/src/lib/portfolio/list.ts`: read all rows in pages with holding counts, pick and sort the default; `apps/web/tests/portfolio/list.test.ts`
+- [X] T005 [US1] `createPortfolio` in `apps/web/src/app/portfolio/actions.ts`
+- [X] T006 [US1] `apps/web/src/components/portfolio/PortfolioManager.tsx` and `portfolio.module.css`: list and create form; wire `apps/web/src/app/portfolio/page.tsx`
+
+## US2: rename (P2)
+
+- [X] T007 [US2] `renamePortfolio` in `actions.ts` and the rename form in `PortfolioManager.tsx`
+
+## US3: delete (P3)
+
+- [X] T008 [US3] `deletePortfolio` in `actions.ts` and delete with confirmation in `PortfolioManager.tsx`
+- [X] T009 `apps/web/tests/portfolio/actions.test.ts` and `manager.test.tsx` for the three actions and the markup
+
+## Polish
+
+- [X] T010 Update `apps/web/CLAUDE.md`; run lint, type check, tests and database tests
+
+Order: T001 to T004, then T005 to T008, then T009 and T010. MVP: US1.
