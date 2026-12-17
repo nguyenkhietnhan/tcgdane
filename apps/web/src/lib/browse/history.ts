@@ -17,14 +17,19 @@ export const RANGES = [
 ] as const;
 export type RangeKey = (typeof RANGES)[number]["key"];
 
+/** The source whose price counts: the one checked most recently (by name when two tie). */
+export function newestCheck(checks: PriceCheckRow[]): PriceCheckRow | undefined {
+  return [...checks].sort(
+    (a, b) => b.last_checked_on.localeCompare(a.last_checked_on) || a.source.localeCompare(b.source),
+  )[0];
+}
+
 /**
- * The price of the source checked most recently (by name when two tie), or null when that source
- * has no price. Sources are never mixed.
+ * The price of the source checked most recently, or null when that source has no price.
+ * Sources are never mixed.
  */
 export function variantPrice(checks: PriceCheckRow[], points: PricePointRow[]): VariantPrice | null {
-  const [newest] = [...checks].sort(
-    (a, b) => b.last_checked_on.localeCompare(a.last_checked_on) || a.source.localeCompare(b.source),
-  );
+  const newest = newestCheck(checks);
   if (!newest) return null;
   const own = points
     .filter((p) => p.source === newest.source)

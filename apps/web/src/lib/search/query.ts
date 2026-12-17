@@ -22,4 +22,14 @@ export type SearchResult = {
   imageUrl: string | null;
   setName: string;
   setCode: string;
+  /** Null or missing when the card has no price or prices could not be read (P-05). */
+  price?: RowPrice | null;
+};
+
+/** The variant a result row shows (P-05). */
+export type RowPrice = {
+  finish: string;
+  usd: number;
+  /** The price one day before the last checked date, or null when the history is shorter. */
+  previousUsd: number | null;
 };

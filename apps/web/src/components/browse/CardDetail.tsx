@@ -4,7 +4,7 @@ import { formatDataDate, priceFreshness } from "@/lib/browse/freshness";
 import { currentUsd } from "@/lib/browse/history";
 import { setHref } from "@/lib/browse/set-href";
 import type { Currency } from "@/lib/currency";
-import { formatUsd, formatVnd, usdToVnd } from "@/lib/money";
+import { CONVERTED_NOTE, formatUsd, formatVnd, usdToVnd } from "@/lib/money";
 import { PriceChart } from "./PriceChart";
 import styles from "./browse.module.css";
 
@@ -29,7 +29,7 @@ function PriceLine({ variant, now, money }: { variant: CardVariant; now: Date; m
   );
 }
 
-export const CONVERTED_NOTE = "Prices are US market values converted to Vietnamese dong.";
+export { CONVERTED_NOTE };
 export const NO_RATE_MESSAGE = "Prices in VND are unavailable right now.";
 
 /** `vndRate` is VND for one USD today, used only with VND; null when there is no usable rate. */

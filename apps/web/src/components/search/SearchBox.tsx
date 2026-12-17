@@ -2,13 +2,15 @@
 
 import { useEffect, useState, type FormEvent, type FocusEvent, type KeyboardEvent } from "react";
 import { cleanQuery, isSearchable, type SearchResult } from "@/lib/search/query";
+import type { Currency } from "@/lib/currency";
 import { addRecent, clearRecent, loadRecent } from "@/lib/search/recent";
 import { SearchPanel, type PanelView } from "./SearchPanel";
 import styles from "./search.module.css";
 
 const DEBOUNCE_MS = 200;
 
-type Answer = { q: string; results?: SearchResult[]; failed?: boolean };
+type Found = { results: SearchResult[]; currency?: Currency; vndRate?: number | null };
+type Answer = { q: string; found?: Found; failed?: boolean };
 
 /** The top bar's search: results as the user types, recent searches when the box is empty. */
 export function SearchBox() {
@@ -30,8 +32,7 @@ export function SearchBox() {
           signal: controller.signal,
         });
         if (!response.ok) throw new Error("search failed");
-        const body = (await response.json()) as { results: SearchResult[] };
-        setAnswer({ q: cleaned, results: body.results });
+        setAnswer({ q: cleaned, found: (await response.json()) as Found });
       } catch {
         // A newer keystroke aborts this request; its answer must not show.
         if (!controller.signal.aborted) setAnswer({ q: cleaned, failed: true });
@@ -47,8 +48,8 @@ export function SearchBox() {
   if (!searchable) view = { kind: "recent", recent };
   else if (answer?.q !== cleaned) view = { kind: "loading" };
   else if (answer.failed) view = { kind: "error" };
-  else if (!answer.results?.length) view = { kind: "empty" };
-  else view = { kind: "results", results: answer.results };
+  else if (!answer.found?.results.length) view = { kind: "empty" };
+  else view = { kind: "results", ...answer.found };
 
   function remember(term: string) {
     if (isSearchable(term)) setRecent(addRecent(term));
@@ -86,6 +87,8 @@ export function SearchBox() {
           onFocus={() => {
             setRecent(loadRecent());
             setOpen(true);
+            // Search again, so a currency chosen since the last answer is used (P-05).
+            setAttempt((n) => n + 1);
           }}
         />
       </form>

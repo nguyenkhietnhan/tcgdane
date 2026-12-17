@@ -71,16 +71,43 @@
   font-weight: bold;
 }
 
+.price {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.change {
+  font-size: 0.8125rem;
+}
+
+.up {
+  color: #0f6b2f;
+}
+
+.down {
+  color: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  .up {
+    color: #5fd38a;
+  }
+
+  .down {
+    color: #ff8a80;
+  }
+}
+
 .meta,
 .rarity,
 .note,
 .recentHeader {
   font-size: 0.875rem;
   opacity: 0.8;
-}
-
-.rarity {
-  flex: none;
 }
 
 .note {
