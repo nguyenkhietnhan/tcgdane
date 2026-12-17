@@ -46,7 +46,7 @@ test.describe("card page price freshness", () => {
         await expect(card.pricesSection).toBeVisible();
       });
       await test.step("2. Read the variant's line", async () => {
-        await expect(card.priceLines).toHaveText([`Normal · en: Last updated ${shownDate(today)}`]);
+        await expect(card.priceLines).toHaveText([`Normal · en: $3.00 · Last updated ${shownDate(today)}`]);
       });
     });
   });
