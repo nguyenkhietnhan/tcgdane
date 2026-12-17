@@ -2,9 +2,11 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrency } from "@/lib/currency-server";
 import { SITE_TITLE } from "@/lib/site";
 import { SearchBox } from "@/components/search/SearchBox";
 import { AccountMenu } from "./AccountMenu";
+import { CurrencySelect } from "./CurrencySelect";
 import { MobileMenu } from "./MobileMenu";
 import { NavLinks, NavList } from "./NavLinks";
 import styles from "./shell.module.css";
@@ -26,6 +28,12 @@ async function AccountSlot() {
   return <AccountMenu email={email} />;
 }
 
+/** The saved currency is request data too. */
+async function CurrencySlot() {
+  await connection();
+  return <CurrencySelect value={await getCurrency()} />;
+}
+
 export function TopBar() {
   return (
     <header className={styles.header}>
@@ -38,9 +46,9 @@ export function TopBar() {
           <NavLinks />
         </Suspense>
         <SearchBox />
-        <select className={styles.field} aria-label="Currency" defaultValue="USD">
-          <option value="USD">USD</option>
-        </select>
+        <Suspense fallback={<CurrencySelect />}>
+          <CurrencySlot />
+        </Suspense>
         <Suspense fallback={<AccountMenu />}>
           <AccountSlot />
         </Suspense>

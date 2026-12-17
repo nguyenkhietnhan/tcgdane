@@ -24,6 +24,9 @@ export class SourceError extends Error {
   }
 }
 
+/** The source has no such item. */
+export class NotFoundError extends SourceError {}
+
 /** A getter for one source. `read` turns a good response into the value. */
 export function createPacedGet(
   baseUrl: string,
@@ -58,7 +61,7 @@ export function createPacedGet(
         });
         if (response.ok) return await read(response);
         // A missing item will not appear by asking again.
-        if (response.status === 404) throw new SourceError(`${path}: not found`);
+        if (response.status === 404) throw new NotFoundError(`${path}: not found`);
         failure = `${path}: HTTP ${response.status}`;
         if (response.status !== 429 && response.status < 500) throw new SourceError(failure);
       } catch (error) {
