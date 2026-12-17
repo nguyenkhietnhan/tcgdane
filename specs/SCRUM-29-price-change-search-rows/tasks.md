@@ -20,3 +20,9 @@ Tests are required (constitution V).
 
 - [X] T006 Time `GET /api/search` with prices on a local database (SC-003) and note the result in the pull request
 - [X] T007 Update the search and card price notes in `apps/web/CLAUDE.md`
+
+## Review fixes (round 1)
+
+- [X] T008 Keep shown results when a repeat search for the same text fails (`apps/web/src/components/search/SearchBox.tsx`)
+- [X] T009 Send the database code and message with a failed price read (`apps/web/src/app/api/search/route.ts`)
+- [X] T010 Keep name and set readable beside a long VND change on a narrow screen (`apps/web/src/components/search/search.module.css`)

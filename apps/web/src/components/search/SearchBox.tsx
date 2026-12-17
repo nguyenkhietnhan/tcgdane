@@ -35,7 +35,10 @@ export function SearchBox() {
         setAnswer({ q: cleaned, found: (await response.json()) as Found });
       } catch {
         // A newer keystroke aborts this request; its answer must not show.
-        if (!controller.signal.aborted) setAnswer({ q: cleaned, failed: true });
+        // A repeat of an answered search that fails keeps the results already shown.
+        if (!controller.signal.aborted) {
+          setAnswer((last) => (last?.q === cleaned && last.found ? last : { q: cleaned, failed: true }));
+        }
       }
     }, DEBOUNCE_MS);
     return () => {

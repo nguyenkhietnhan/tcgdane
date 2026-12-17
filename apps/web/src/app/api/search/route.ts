@@ -20,7 +20,13 @@ type Row = {
 
 /** The error without the query text, which is user input and is never sent. */
 function report(error: unknown, message: string) {
-  Sentry.captureException(error instanceof Error ? error : new Error(message));
+  if (error instanceof Error) {
+    Sentry.captureException(error);
+    return;
+  }
+  // A database error is a plain object: its code and message say why the read failed.
+  const { code, message: detail } = (error ?? {}) as { code?: string; message?: string };
+  Sentry.captureException(new Error(message), { extra: { code, detail } });
 }
 
 /** Text search over cards (C-02), each with its price and one-day change (P-05). Public: a visitor who is not signed in can search. */

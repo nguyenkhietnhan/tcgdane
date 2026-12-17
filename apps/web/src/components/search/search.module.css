@@ -68,12 +68,14 @@
 }
 
 .name {
+  overflow-wrap: anywhere;
   font-weight: bold;
 }
 
 .price {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  max-width: 45%;
   flex-direction: column;
   align-items: flex-end;
   text-align: right;
