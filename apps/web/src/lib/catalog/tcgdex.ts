@@ -35,7 +35,10 @@ export type VariantFlags = {
 
 export type VariantDetail = {
   type?: string;
+  subtype?: string | null;
   stamp?: string[];
+  size?: string | null;
+  foil?: string | null;
   thirdParty?: { tcgplayer?: number | null } | null;
 };
 

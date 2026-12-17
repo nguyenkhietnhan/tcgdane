@@ -45,22 +45,26 @@ test.describe("sets list", () => {
       })),
     );
     try {
-      let firstPage: string[] = [];
-      await test.step("1. Open the Sets page", async () => {
-        await sets.openSets();
-        await expect(sets.setLinks).toHaveCount(24);
-        firstPage = await sets.setNames();
-      });
+      // Other tests add sets at the same time, which can push one of these from page 1 to page 2
+      // between the two reads. Both pages are then read again; the check itself is unchanged.
+      await expect(async () => {
+        let firstPage: string[] = [];
+        await test.step("1. Open the Sets page", async () => {
+          await sets.openSets();
+          await expect(sets.setLinks).toHaveCount(24);
+          firstPage = await sets.setNames();
+        });
 
-      await test.step("2. Select the next-page control", async () => {
-        await sets.nextLink.click();
-        await expect(page).toHaveURL(/\/sets\?page=2$/);
-        await expect(sets.pageText).toContainText("Page 2 of");
-        await expect(sets.previousLink).toBeVisible();
-        const secondPage = await sets.setNames();
-        expect(secondPage.length).toBeGreaterThan(0);
-        for (const text of secondPage) expect(firstPage).not.toContain(text);
-      });
+        await test.step("2. Select the next-page control", async () => {
+          await sets.nextLink.click();
+          await expect(page).toHaveURL(/\/sets\?page=2$/);
+          await expect(sets.pageText).toContainText("Page 2 of");
+          await expect(sets.previousLink).toBeVisible();
+          const secondPage = await sets.setNames();
+          expect(secondPage.length).toBeGreaterThan(0);
+          for (const text of secondPage) expect(firstPage).not.toContain(text);
+        });
+      }).toPass({ timeout: 20_000 });
     } finally {
       await removeSets(seed);
     }

@@ -5,6 +5,7 @@ import { TopBar } from "@/components/shell/TopBar";
 vi.mock("next/navigation", () => ({ usePathname: () => "/sets" }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 vi.mock("@/app/sign-in/actions", () => ({ signOut: async () => {} }));
+vi.mock("@/app/currency-actions", () => ({ setCurrency: async () => {} }));
 
 const html = renderToStaticMarkup(<TopBar />);
 
@@ -43,9 +44,10 @@ describe("TopBar", () => {
     expect(html).not.toContain("Search is coming soon");
   });
 
-  it("offers USD as the only currency", () => {
-    expect(html.match(/<option/g)).toHaveLength(1);
-    expect(html).toContain(">USD</option>");
+  it("offers USD and VND, with USD selected", () => {
+    expect(html.match(/<option/g)).toHaveLength(2);
+    expect(html).toMatch(/<option value="USD" selected="">USD<\/option>/);
+    expect(html).toContain('<option value="VND">VND</option>');
   });
 
   it("has a closed account menu that links to sign-in and sign-up while signed out", () => {

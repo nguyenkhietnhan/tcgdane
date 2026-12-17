@@ -9,6 +9,7 @@ export class CardPage {
   readonly variants: Locator;
   readonly pricesHeading: Locator;
   readonly pricesSection: Locator;
+  readonly priceLines: Locator;
   readonly notFoundHeading: Locator;
 
   constructor(private readonly page: Page) {
@@ -19,6 +20,7 @@ export class CardPage {
     this.variants = this.main.getByTestId("variant");
     this.pricesHeading = this.main.getByRole("heading", { name: "Prices" });
     this.pricesSection = this.main.getByRole("region", { name: "Prices" });
+    this.priceLines = this.main.getByTestId("price-line");
     this.notFoundHeading = page.getByRole("heading", { name: "Page not found" });
   }
 

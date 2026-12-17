@@ -8,6 +8,15 @@ import { seedConfigured } from "./catalog-seed";
 
 export { seedConfigured };
 
+export type SeedVariant = {
+  finish: string;
+  language?: string;
+  /** Price checks to add (SCRUM-26): the data date, "YYYY-MM-DD"; the source defaults to "tcgcsv". */
+  checks?: { date: string; source?: string }[];
+  /** A price point to add (SCRUM-26): since when the price applies, and its amount in USD. */
+  price?: { date: string; usd: number };
+};
+
 export type BrowseCard = {
   name: string;
   /** A card number, or null for a card with none. */
@@ -17,7 +26,7 @@ export type BrowseCard = {
   /** Defaults to "card". */
   type?: "card" | "sealed";
   /** Variants to add to the card (SCRUM-24); none by default. Language defaults to "en". */
-  variants?: { finish: string; language?: string }[];
+  variants?: SeedVariant[];
 };
 
 export type BrowseSet = {
@@ -139,15 +148,41 @@ async function createSeed(tag: string, sets: BrowseSet[], options: SeedOptions, 
       (set.cards ?? []).flatMap((card, index) => {
         const product = made.find((row) => row.set_id === idByCode.get(codes[set.slug]) && row.key === `${set.slug}-${index}`);
         return (card.variants ?? []).map((variant) => ({
+          seed: variant,
           product_id: product?.id,
           finish: variant.finish,
           language: variant.language ?? "en",
         }));
       }),
     );
-    if (variants.length > 0) await call("POST", "variant", variants);
+    if (variants.length > 0) {
+      const rows = (await call(
+        "POST",
+        "variant",
+        variants.map(({ product_id, finish, language }) => ({ product_id, finish, language })),
+      )) as VariantRow[];
+      await seedPrices(variants, rows);
+    }
   }
   return { gameId: game.id, gameSlug, setIds: rows.map((row) => row.id), ownsGame, codes, ids };
+}
+
+type VariantRow = { id: number; product_id: number; finish: string; language: string };
+
+/** Price checks and points for the seeded variants. Removing a variant removes them too. */
+async function seedPrices(seeded: { seed: SeedVariant; product_id?: number; finish: string; language: string }[], rows: VariantRow[]) {
+  const idOf = (v: (typeof seeded)[number]) =>
+    rows.find((row) => row.product_id === v.product_id && row.finish === v.finish && row.language === v.language)?.id;
+  const checks = seeded.flatMap((v) =>
+    (v.seed.checks ?? []).map((c) => ({ variant_id: idOf(v), source: c.source ?? "tcgcsv", last_checked_on: c.date })),
+  );
+  const points = seeded.flatMap((v) =>
+    v.seed.price
+      ? [{ variant_id: idOf(v), source: "tcgcsv", effective_date: v.seed.price.date, market_price_usd: v.seed.price.usd }]
+      : [],
+  );
+  if (checks.length > 0) await call("POST", "price_check", checks);
+  if (points.length > 0) await call("POST", "price_point", points);
 }
 
 /** Deletes what `seedSets` made: the cards, the sets, then the game (only when the seed made it). */

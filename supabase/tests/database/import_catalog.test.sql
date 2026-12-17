@@ -1,7 +1,7 @@
 -- Catalog import functions: SCRUM-21 spec.md User Stories 1 to 3.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(32);
 
 -- Sets
 select is(public.import_catalog_set('ic1', 'Import Set', date '2026-01-01'), 'added',
@@ -90,6 +90,49 @@ select throws_ok($j$select public.import_catalog_card(
   '23514', null, 'an invalid value is refused');
 select is((select count(*)::int from public.product where key = 'ic1-4'), 0,
   'and the card is not left half-written');
+
+-- SCRUM-80: a stored ID of another printing is cleared
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-5","name":"Stamped Card","number":"5","rarity":null,
+   "image_url":null,"tcgdex_card_id":"ic1-5",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":900},
+               {"finish":"Holofoil","tcgplayer_product_id":901}]}
+$j$::jsonb), 'added', 'a card with wrong product IDs is stored');
+insert into public.price_point (variant_id, source, effective_date, market_price_usd)
+select v.id, 'test', date '2026-01-01', 1.00
+  from public.variant v join public.product p on p.id = v.product_id
+ where p.key = 'ic1-5' and v.finish = 'Normal';
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-5","name":"Stamped Card","number":"5","rarity":null,
+   "image_url":null,"tcgdex_card_id":"ic1-5",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":null,"rejected_tcgplayer_product_ids":[900]},
+               {"finish":"Holofoil","tcgplayer_product_id":null,"rejected_tcgplayer_product_ids":[555]}]}
+$j$::jsonb), 'updated', 'a rejected stored ID counts as a change');
+select is((select tcgplayer_product_id from public.variant v join public.product p on p.id = v.product_id
+           where p.key = 'ic1-5' and v.finish = 'Normal'), null,
+  'the rejected ID is cleared');
+select is((select tcgplayer_product_id from public.variant v join public.product p on p.id = v.product_id
+           where p.key = 'ic1-5' and v.finish = 'Holofoil'), 901,
+  'a stored ID that is not rejected is kept');
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-5","name":"Stamped Card","number":"5","rarity":null,
+   "image_url":null,"tcgdex_card_id":"ic1-5",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":null,"rejected_tcgplayer_product_ids":[900]},
+               {"finish":"Holofoil","tcgplayer_product_id":null,"rejected_tcgplayer_product_ids":[555]}]}
+$j$::jsonb), 'unchanged', 'importing again changes nothing');
+select is((select count(*)::int from public.price_point q
+             join public.variant v on v.id = q.variant_id
+             join public.product p on p.id = v.product_id
+            where p.key = 'ic1-5'), 1, 'a saved price is not removed');
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-5","name":"Stamped Card","number":"5","rarity":null,
+   "image_url":null,"tcgdex_card_id":"ic1-5",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":902},
+               {"finish":"Holofoil","tcgplayer_product_id":903,"rejected_tcgplayer_product_ids":[901]}]}
+$j$::jsonb), 'updated', 'a right ID replaces a wrong one');
+select is((select tcgplayer_product_id from public.variant v join public.product p on p.id = v.product_id
+           where p.key = 'ic1-5' and v.finish = 'Holofoil'), 903,
+  'the right ID is stored');
 
 -- Access
 select is(
