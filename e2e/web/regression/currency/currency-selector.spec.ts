@@ -18,6 +18,7 @@ test.describe("currency selector", () => {
     const topBar = new TopBarPage(page);
     await test.step("1. Open the home page", async () => {
       await page.goto("/");
+      await expect(topBar.currency).toBeEnabled();
     });
     await test.step("2. Pick a currency", async () => {
       await topBar.chooseCurrency("VND");

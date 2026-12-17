@@ -12,9 +12,14 @@ test("SCRUM-27 TC-011: switching back to USD is saved", async ({ page, browser }
     // Precondition: the profile currency is VND.
     await signInAs(page, account);
     await topBar.chooseCurrency("VND");
+    // A reload shows the profile's value, which wins over the browser's: proof it was saved.
+    await page.reload();
+    await expect(topBar.currency).toBeEnabled();
     await expect(topBar.currency).toHaveValue("VND");
     await test.step("1. Pick USD", async () => {
       await topBar.chooseCurrency("USD");
+      await page.reload();
+      await expect(topBar.currency).toBeEnabled();
       await expect(topBar.currency).toHaveValue("USD");
     });
     await test.step("2. Sign in from a fresh browser", async () => {

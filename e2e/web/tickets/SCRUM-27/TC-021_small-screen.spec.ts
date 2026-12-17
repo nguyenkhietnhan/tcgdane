@@ -12,6 +12,9 @@ test("SCRUM-27 TC-021: the selector is reachable on a small screen", async ({ pa
     await openMenu(topBar.menuButton);
     await expect(topBar.currency).toBeVisible();
     await topBar.chooseCurrency("VND");
+    await page.reload();
+    await openMenu(topBar.menuButton);
+    await expect(topBar.currency).toBeEnabled();
     await expect(topBar.currency).toHaveValue("VND");
   });
 });

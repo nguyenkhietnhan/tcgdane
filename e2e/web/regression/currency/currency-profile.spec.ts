@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { accountConfigured, createVerifiedAccount, deleteAccount } from "../../helpers/account";
+import { accountConfigured, createVerifiedAccount, deleteAccount, type TestAccount } from "../../helpers/account";
 import { signInAs } from "../../helpers/sign-in";
 import { TopBarPage } from "../../pages/top-bar.page";
 
@@ -49,22 +49,25 @@ test.describe("currency on the profile", () => {
 
   test("SCRUM-27 TC-004: one collector's choice does not change another's", async ({ page, browser }) => {
     const first = await createVerifiedAccount("currency-a");
-    const second = await createVerifiedAccount("currency-b");
+    let second: TestAccount | undefined;
     try {
+      second = await createVerifiedAccount("currency-b");
+      const secondAccount = second;
       await test.step("1. Sign in as the first and pick a currency", async () => {
         await signInAs(page, first);
         await new TopBarPage(page).chooseCurrency("VND");
+        await page.reload();
         await expectCurrency(page, "VND");
       });
       await test.step("2. In another browser sign in as the second", async () => {
         const other = await freshPage(browser);
-        await signInAs(other, second);
+        await signInAs(other, secondAccount);
         await expectCurrency(other, "USD");
         await other.context().close();
       });
     } finally {
-      await deleteAccount(first);
-      await deleteAccount(second);
+      const accounts = second ? [first, second] : [first];
+      await Promise.all(accounts.map(deleteAccount));
     }
   });
 });

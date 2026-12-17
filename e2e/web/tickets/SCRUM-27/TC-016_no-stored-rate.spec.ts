@@ -8,6 +8,12 @@ test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE
 // The precondition "no stored rates" holds on a freshly built database, as in CI.
 test("SCRUM-27 TC-016: pages work before any rate is stored", async ({ page }) => {
   const topBar = new TopBarPage(page);
+  // Precondition: no stored rates.
+  const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY as string;
+  const rates = await fetch(`${process.env.E2E_SUPABASE_URL}/rest/v1/fx_rate?select=rate_date&limit=1`, {
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+  });
+  expect(await rates.json(), "needs a database with no stored rates").toEqual([]);
   await withPriceCard(page, [{ finish: "Normal" }], async (card, open) => {
     await test.step("1. Pick VND and open a card page", async () => {
       await open();

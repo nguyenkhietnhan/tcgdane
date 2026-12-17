@@ -19,6 +19,9 @@ test("SCRUM-27 TC-018: after signing out the browser's last choice applies", asy
       await openMenu(topBar.accountButton);
       await topBar.signOut.click();
       await expect(page).toHaveURL(/\/$/);
+      await page.reload();
+      await openMenu(topBar.accountButton);
+      await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
       await expect(topBar.currency).toBeEnabled();
       await expect(topBar.currency).toHaveValue("VND");
     });

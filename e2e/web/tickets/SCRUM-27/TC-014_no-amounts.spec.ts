@@ -9,12 +9,17 @@ test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE
 test("SCRUM-27 TC-014: no price amount is shown in either currency", async ({ page }) => {
   const variant = { finish: "Normal", checks: [{ date: daysAgo(0) }], price: { date: daysAgo(0), usd: 12.34 } };
   await withPriceCard(page, [variant], async (card, open) => {
-    await open();
-    await new TopBarPage(page).chooseCurrency("VND");
-    await test.step("1. Open the card page", async () => {
-      await open();
+    const expectNoAmounts = async () => {
       await expect(card.priceLines).toContainText(["Last updated"]);
       for (const text of ["$", "₫", "12.34"]) await expect(card.pricesSection).not.toContainText(text);
+    };
+    await test.step("1. Open the card page", async () => {
+      await open();
+      await expectNoAmounts();
+      await new TopBarPage(page).chooseCurrency("VND");
+      await open();
+      await expect(card.pricesSection).toContainText("Prices are US market values converted to Vietnamese dong.");
+      await expectNoAmounts();
     });
   });
 });
