@@ -18,7 +18,7 @@ test("SCRUM-27 TC-018: after signing out the browser's last choice applies", asy
     await test.step("2. Sign out", async () => {
       await openMenu(topBar.accountButton);
       await topBar.signOut.click();
-      await expect(page).toHaveURL(/\/$/);
+      await page.waitForURL((url) => url.pathname === "/");
       await page.reload();
       await openMenu(topBar.accountButton);
       await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();

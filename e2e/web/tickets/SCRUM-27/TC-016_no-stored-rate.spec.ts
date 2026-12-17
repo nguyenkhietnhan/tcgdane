@@ -5,7 +5,7 @@ import { TopBarPage } from "../../pages/top-bar.page";
 
 test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
-// The precondition "no stored rates" holds on a freshly built database, as in CI.
+// Needs a database with no stored rates, as CI builds it (locally: `npx supabase db reset`).
 test("SCRUM-27 TC-016: pages work before any rate is stored", async ({ page }) => {
   const topBar = new TopBarPage(page);
   // Precondition: no stored rates.
