@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { latestDate } from "@/lib/browse/freshness";
 import { createClient } from "@/lib/supabase/server";
 
 export type CardVariant = {
@@ -6,6 +7,8 @@ export type CardVariant = {
   finish: string;
   language: string;
   grade: string | null;
+  /** The newest data date a source gave a price for it, "YYYY-MM-DD", or null if it never had one. */
+  checkedOn: string | null;
 };
 
 export type CardDetailData = {
@@ -24,6 +27,7 @@ type VariantRow = {
   language: string;
   grade_company: string | null;
   grade_value: number | string | null;
+  price_check?: { last_checked_on: string }[] | null;
 };
 
 type GameEmbed = { slug: string } | { slug: string }[] | null;
@@ -56,6 +60,7 @@ export function mapCard(row: CardRow): CardDetailData | null {
       finish: v.finish,
       language: v.language,
       grade: v.grade_company && v.grade_value !== null ? `${v.grade_company} ${Number(v.grade_value)}` : null,
+      checkedOn: latestDate((v.price_check ?? []).map((c) => c.last_checked_on)),
     }))
     .sort((a, b) => a.finish.localeCompare(b.finish) || a.language.localeCompare(b.language));
   return {
@@ -77,7 +82,7 @@ export const getCard = cache(async (id: number): Promise<CardDetailData | null> 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("product")
-    .select("id, name, number, rarity, image_url, card_set(code, name, game(slug)), variant(id, finish, language, grade_company, grade_value)")
+    .select("id, name, number, rarity, image_url, card_set(code, name, game(slug)), variant(id, finish, language, grade_company, grade_value, price_check(last_checked_on))")
     .eq("id", id)
     .eq("type", "card")
     .maybeSingle();

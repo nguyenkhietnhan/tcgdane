@@ -12,7 +12,7 @@
 | TC-001 | Card page shows image, name, set, number, rarity and all variants | P1 | US1 scenario 1 (AC-1) | automation, regression |
 | TC-002 | Set name on the card page opens the set page | P1 | US2 scenario 1 (AC-2) | automation, regression |
 | TC-003 | A signed-out visitor sees the full card page | P1 | US1 scenario 3 | automation, regression |
-| TC-004 | Prices section shows the placeholder and no figures | P2 | US3 scenario 1 (AC-3) | automation, regression |
+| TC-004 | Prices section shows no price figures | P2 | US3 scenario 1 (AC-3) | automation, regression |
 | TC-005 | Missing image, number and rarity do not break the page | P2 | US1 scenario 2 | automation |
 | TC-006 | Invalid or unknown id gives a not-found page | P3 | Edge case: id invalid or unknown | automation |
 | TC-007 | A sealed product id gives a not-found page | P3 | Edge case: sealed product | automation |
@@ -79,23 +79,23 @@
 
 ---
 
-### TC-004: Prices section shows the placeholder and no figures
+### TC-004: Prices section shows no price figures
 
 - **Priority:** P2
 - **Labels:** automation, regression
 - **Label reason:** automation: visible text; regression: the section is the place P-04 builds on and its contract should not silently change.
 - **Regression folder:** regression/card-detail
-- **Source:** US3 scenario 1 (AC-3: a price section placeholder exists)
-- **Objective:** Verify the placeholder section.
+- **Source:** US3 scenario 1 (AC-3: a price section exists; the placeholder was replaced by SCRUM-26)
+- **Objective:** Verify the price section shows no amounts.
 - **Preconditions:** An imported card.
 
 | Step | Action | Data | Expected Result |
 |---|---|---|---|
 | 1 | Open the card page | The card's id | The page loads |
 | 2 | Find the Prices section | N/A | A section headed "Prices" is visible |
-| 3 | Read its text | N/A | It says "Prices coming soon" and shows no price figures |
+| 3 | Read its text | N/A | An unpriced variant's line says "Insufficient data"; no price figures |
 
-**Expected Result (overall):** A Prices placeholder is shown without any numbers.
+**Expected Result (overall):** A Prices section is shown without any price amounts.
 
 ---
 

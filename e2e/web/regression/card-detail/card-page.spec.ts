@@ -99,7 +99,7 @@ test.describe("card page", () => {
     }
   });
 
-  test("SCRUM-24 TC-004: the Prices section shows the placeholder and no figures", async ({ page }) => {
+  test("SCRUM-24 TC-004: the Prices section shows no price figures", async ({ page }) => {
     const tag = uniqueTag();
     const card = new CardPage(page);
     const name = `E2E Card ${tag}`;
@@ -118,7 +118,7 @@ test.describe("card page", () => {
       });
 
       await test.step("3. Read its text", async () => {
-        await expect(card.pricesSection.getByText("Prices coming soon")).toBeVisible();
+        await expect(card.priceLines).toHaveText(["Normal · en: Insufficient data"]);
         await expect(card.pricesSection).not.toContainText("$");
         await expect(card.pricesSection).not.toContainText("USD");
         await expect(card.pricesSection).not.toContainText("VND");
