@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { formatDataDate } from "@/lib/browse/freshness";
 import { dailySeries, type PricePoint, RANGES, type RangeKey, type VariantPrice } from "@/lib/browse/history";
 import type { Currency } from "@/lib/currency";
@@ -34,6 +34,8 @@ function linePoints(series: PricePoint[]): string {
 export function PriceChart({ variants, currency, vndRate }: Props) {
   const [variantId, setVariantId] = useState(variants[0].id);
   const [range, setRange] = useState<RangeKey>("1M");
+  // One radio group per chart: Next keeps earlier card pages in the document, hidden.
+  const rangeName = useId();
   const variant = variants.find((v) => v.id === variantId) ?? variants[0];
   const { days } = RANGES.find((r) => r.key === range)!;
   const series = dailySeries(variant.price, days);
@@ -67,7 +69,7 @@ export function PriceChart({ variants, currency, vndRate }: Props) {
         <legend>Range</legend>
         {RANGES.map((r) => (
           <label key={r.key}>
-            <input type="radio" name="price-range" value={r.key} checked={r.key === range} onChange={() => setRange(r.key)} />{" "}
+            <input type="radio" name={rangeName} value={r.key} checked={r.key === range} onChange={() => setRange(r.key)} />{" "}
             {r.key}
           </label>
         ))}
