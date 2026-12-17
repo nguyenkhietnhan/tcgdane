@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { CardDetail } from "@/components/browse/CardDetail";
 import { Loading } from "@/components/states/Loading";
 import { getCard, parseCardId } from "@/lib/browse/card";
+import { getCurrency } from "@/lib/currency-server";
 import { SITE_TITLE } from "@/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
@@ -23,7 +24,7 @@ async function Content({ params }: Props) {
   if (!card) notFound();
   // The age of a price is judged at request time, never during a prerender.
   await connection();
-  return <CardDetail card={card} now={new Date()} />;
+  return <CardDetail card={card} now={new Date()} currency={await getCurrency()} />;
 }
 
 export default function CardPage(props: Props) {

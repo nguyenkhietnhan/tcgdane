@@ -12,6 +12,7 @@
     "test": "vitest run",
     "import:catalog": "node --env-file-if-exists=.env.local scripts/import-catalog.ts",
     "ingest:prices": "node --env-file-if-exists=.env.local scripts/ingest-prices.ts",
+    "ingest:fx": "node --env-file-if-exists=.env.local scripts/ingest-fx.ts",
     "time:search": "node --env-file-if-exists=.env.local scripts/time-search.ts"
   },
   "dependencies": {

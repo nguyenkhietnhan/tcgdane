@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CardDetailData, CardVariant } from "@/lib/browse/card";
 import { formatDataDate, priceFreshness } from "@/lib/browse/freshness";
 import { setHref } from "@/lib/browse/set-href";
+import type { Currency } from "@/lib/currency";
 import styles from "./browse.module.css";
 
 const variantLabel = (v: CardVariant) => [v.finish, v.language, v.grade].filter(Boolean).join(" · ");
@@ -22,7 +23,11 @@ function PriceLine({ variant, now }: { variant: CardVariant; now: Date }) {
   );
 }
 
-export function CardDetail({ card, now }: { card: CardDetailData; now: Date }) {
+export const CONVERTED_NOTE = "Prices are US market values converted to Vietnamese dong.";
+
+type Props = { card: CardDetailData; now: Date; currency?: Currency };
+
+export function CardDetail({ card, now, currency = "USD" }: Props) {
   return (
     <article className={styles.detail}>
       {card.imageUrl ? (
@@ -66,6 +71,7 @@ export function CardDetail({ card, now }: { card: CardDetailData; now: Date }) {
         </section>
         <section aria-labelledby="prices-heading">
           <h2 id="prices-heading">Prices</h2>
+          {currency === "VND" ? <p className={styles.meta}>{CONVERTED_NOTE}</p> : null}
           {card.variants.length === 0 ? (
             <p>Insufficient data</p>
           ) : (

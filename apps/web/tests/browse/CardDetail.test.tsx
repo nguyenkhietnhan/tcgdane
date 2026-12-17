@@ -64,4 +64,10 @@ describe("CardDetail", () => {
     const html = render({ ...card, variants: [{ id: 3, finish: "Holofoil", language: "en", grade: "PSA 9", checkedOn: null }] });
     expect(html).toContain("Holofoil · en · PSA 9");
   });
+
+  it("notes that VND prices are converted US values, only when VND is chosen", () => {
+    const note = "Prices are US market values converted to Vietnamese dong.";
+    expect(renderToStaticMarkup(<CardDetail card={card} now={now} currency="VND" />)).toContain(note);
+    expect(render(card)).not.toContain(note);
+  });
 });

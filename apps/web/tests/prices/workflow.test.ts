@@ -18,4 +18,10 @@ describe("prices workflow", () => {
     const crons = [...workflow.matchAll(/cron: "([^"]+)"/g)].map((match) => match[1]);
     expect(crons).toEqual(["30 21 * * *"]);
   });
+
+  it("saves exchange rates even when the price step fails", () => {
+    const step = workflow.slice(workflow.indexOf("- name: Save the exchange rates"));
+    expect(step).toContain("if: ${{ !cancelled() }}");
+    expect(step).toContain("run: npm run ingest:fx");
+  });
 });
