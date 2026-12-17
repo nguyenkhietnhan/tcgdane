@@ -3,7 +3,7 @@
 - **Source:** specs/SCRUM-28-item-price-chart/spec.md
 - **Generated:** 2026-12-17
 - **Total:** 21 test cases (P1: 6, P2: 6, P3: 9)
-- **Labels:** automation: 20, regression: 11
+- **Labels:** automation: 20, regression: 10
 
 ## Summary
 

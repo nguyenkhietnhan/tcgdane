@@ -14,6 +14,7 @@ test.describe("card page price chart", () => {
         await expect(card.chartDrawing).toBeVisible();
         await expect(card.chartText).toContainText("Normal · en,");
         await expect(card.range("1M")).toBeChecked();
+        await expect(card.chart.getByRole("radio")).toHaveCount(5);
         for (const key of ["1D", "7D", "3M", "6M"]) await expect(card.range(key)).not.toBeChecked();
         await expect(card.variantSelect.getByRole("option")).toHaveText(["Normal · en"]);
       });
@@ -61,9 +62,10 @@ test.describe("card page price chart", () => {
         await expectShort();
       });
       await test.step("2. Pick 1D, then 7D", async () => {
-        for (const key of ["1D", "7D"]) {
+        for (const [key, points] of [["1D", 2], ["7D", 8]] as const) {
           await card.range(key).check();
           await expect(card.chartDrawing).toBeVisible();
+          await expect(card.chartLine).toHaveAttribute("points", new RegExp(`^(\\S+ ){${points - 1}}\\S+$`));
         }
       });
       await test.step("3. Pick 3M, then 6M", async () => {
