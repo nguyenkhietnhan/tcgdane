@@ -1,0 +1,21 @@
+import { expect, test } from "@playwright/test";
+import { seedConfigured } from "../../helpers/browse-seed";
+import { withPriceCard } from "../../helpers/price-card";
+import { TopBarPage } from "../../pages/top-bar.page";
+
+test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
+
+// The precondition "no stored rates" holds on a freshly built database, as in CI.
+test("SCRUM-27 TC-016: pages work before any rate is stored", async ({ page }) => {
+  const topBar = new TopBarPage(page);
+  await withPriceCard(page, [{ finish: "Normal" }], async (card, open) => {
+    await test.step("1. Pick VND and open a card page", async () => {
+      await open();
+      await topBar.chooseCurrency("VND");
+      await open();
+      await expect(card.pricesSection).toContainText("Prices are US market values converted to Vietnamese dong.");
+      await expect(topBar.currency).toHaveValue("VND");
+      await expect(page.getByRole("heading", { name: "Something went wrong" })).toHaveCount(0);
+    });
+  });
+});
