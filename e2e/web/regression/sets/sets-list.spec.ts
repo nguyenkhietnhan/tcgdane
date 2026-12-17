@@ -32,44 +32,6 @@ test.describe("sets list", () => {
     }
   });
 
-  test("SCRUM-23 TC-004: the Sets page shows 24 sets per page with page controls", async ({ page }) => {
-    const tag = uniqueTag();
-    const sets = new SetsPage(page);
-    // Precondition: more than 24 sets exist (26 test sets, dated 2000 so they sit after newer ones).
-    const seed = await seedSets(
-      tag,
-      Array.from({ length: 26 }, (_, index) => ({
-        slug: String(index + 1).padStart(2, "0"),
-        name: `E2E Many ${tag} ${String(index + 1).padStart(2, "0")}`,
-        releaseDate: "2000-01-01",
-      })),
-    );
-    try {
-      // Other tests add sets at the same time, which can push one of these from page 1 to page 2
-      // between the two reads. Both pages are then read again; the check itself is unchanged.
-      await expect(async () => {
-        let firstPage: string[] = [];
-        await test.step("1. Open the Sets page", async () => {
-          await sets.openSets();
-          await expect(sets.setLinks).toHaveCount(24);
-          firstPage = await sets.setNames();
-        });
-
-        await test.step("2. Select the next-page control", async () => {
-          await sets.nextLink.click();
-          await expect(page).toHaveURL(/\/sets\?page=2$/);
-          await expect(sets.pageText).toContainText("Page 2 of");
-          await expect(sets.previousLink).toBeVisible();
-          const secondPage = await sets.setNames();
-          expect(secondPage.length).toBeGreaterThan(0);
-          for (const text of secondPage) expect(firstPage).not.toContain(text);
-        });
-      }).toPass({ timeout: 20_000 });
-    } finally {
-      await removeSets(seed);
-    }
-  });
-
   test("SCRUM-23 TC-005: a guest browses sets and cards with no sign-in prompt", async ({ page }) => {
     const tag = uniqueTag();
     const sets = new SetsPage(page);

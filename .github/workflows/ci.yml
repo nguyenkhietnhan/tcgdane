@@ -63,6 +63,7 @@ jobs:
           npm run e2e
       - name: Repeat the seeded set browsing tests
         # Checks that the tests that seed their own data are stable: three runs each, no retries.
+        # "*.alone.spec.ts" tests run once here, after the others (see e2e/web/CLAUDE.md).
         run: |
           eval "$(npx supabase status -o env \
             --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
