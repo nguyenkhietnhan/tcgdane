@@ -3,7 +3,7 @@
 - **Source:** specs/SCRUM-29-price-change-search-rows/spec.md
 - **Generated:** 2026-12-17
 - **Total:** 15 test cases (P1: 3, P2: 6, P3: 6)
-- **Labels:** automation: 13, regression: 5
+- **Labels:** automation: 13, regression: 6
 
 ## Summary
 
@@ -17,7 +17,7 @@
 | TC-006 | Row price matches the card page | P2 | FR-003, SC-002 | automation |
 | TC-007 | VND price and change with the converted note | P2 | AC US2-1 | automation, regression |
 | TC-008 | VND without a rate shows dashes | P2 | AC US2-2; FR-008 | automation |
-| TC-009 | Switching currency applies on the next search | P2 | AC US2-3 | automation |
+| TC-009 | Switching currency applies on the next search | P2 | AC US2-3 | automation, regression |
 | TC-010 | Short history shows the price and a dash for change | P3 | Edge case: less than one day of history | automation |
 | TC-011 | Previous price of zero shows a dash for percent | P3 | Edge case: previous price 0 | automation |
 | TC-012 | Stale price has no badge in the row | P3 | Edge case: stale price | automation |
@@ -163,8 +163,9 @@
 ### TC-009: Switching currency applies on the next search
 
 - **Priority:** P2
-- **Labels:** automation
-- **Label reason:** automation: seeded data, result visible in the browser; regression: not labelled, a narrow or one-off check
+- **Labels:** automation, regression
+- **Label reason:** automation: seeded data, result visible in the browser; regression: a currency switch could break with later changes
+- **Regression folder:** regression/search
 - **Source:** AC US2-3
 - **Objective:** Verify: switching currency applies on the next search.
 - **Preconditions:** A rate is stored; a priced card
