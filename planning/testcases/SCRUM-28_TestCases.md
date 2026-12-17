@@ -3,7 +3,7 @@
 - **Source:** specs/SCRUM-28-item-price-chart/spec.md
 - **Generated:** 2026-12-17
 - **Total:** 21 test cases (P1: 6, P2: 6, P3: 9)
-- **Labels:** automation: 20, regression: 9
+- **Labels:** automation: 20, regression: 11
 
 ## Summary
 
@@ -16,7 +16,7 @@
 | TC-005 | Picking a range changes the chart | P1 | AC-2 (US2 scenario 2) | automation, regression |
 | TC-006 | A range longer than the history says not enough history | P1 | AC-3 (US3 scenario 1) | automation, regression |
 | TC-007 | Picking the other variant changes the chart | P2 | US2 scenario 3 | automation |
-| TC-008 | A VND chart uses the same rate as the price | P2 | US2 scenario 5; FR-003 | automation |
+| TC-008 | A VND chart uses the same rate as the price | P2 | US2 scenario 5; FR-003 | automation, regression |
 | TC-009 | A stale price still shows with the Stale badge | P2 | US1 scenario 4; edge case: stale chart ends on last checked date | automation, regression |
 | TC-010 | A variant that never got a price shows Insufficient data | P2 | US1 scenario 5; edge case: no price check | automation, regression |
 | TC-011 | An unchanged price draws a level line | P2 | US2 scenario 4 | automation |
@@ -154,8 +154,9 @@
 ### TC-008: A VND chart uses the same rate as the price
 
 - **Priority:** P2
-- **Labels:** automation
-- **Label reason:** automation: seeded data and visible text in the browser; regression: narrow edge behaviour, covered by unit tests or a one-off check
+- **Labels:** automation, regression
+- **Label reason:** automation: seeded data and visible text in the browser; regression: money conversion; it stores exchange rates, so it runs alone
+- **Regression folder:** regression/currency
 - **Source:** US2 scenario 5; FR-003
 - **Objective:** Verify VND chart values.
 - **Preconditions:** Rate 26,000 VND today and a different older rate. A variant with price history.
