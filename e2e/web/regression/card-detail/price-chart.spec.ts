@@ -12,6 +12,7 @@ test.describe("card page price chart", () => {
       await test.step("1. Open the card page", async () => {
         await open();
         await expect(card.chartDrawing).toBeVisible();
+        await expect(card.chartText).toContainText("Normal · en,");
         await expect(card.range("1M")).toBeChecked();
         for (const key of ["1D", "7D", "3M", "6M"]) await expect(card.range(key)).not.toBeChecked();
         await expect(card.variantSelect.getByRole("option")).toHaveText(["Normal · en"]);
@@ -40,6 +41,8 @@ test.describe("card page price chart", () => {
           await expect(card.range(key)).toBeChecked();
           await expect(card.chartText).toHaveText(summary(days, first, first));
           await expect(card.chartDrawing).toBeVisible();
+          // One point per day of the range, both ends included.
+          await expect(card.chartLine).toHaveAttribute("points", new RegExp(`^(\\S+ ){${days}}\\S+$`));
         }
       });
     });
