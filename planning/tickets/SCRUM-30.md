@@ -61,7 +61,7 @@ No conflict in scope, criteria, points (3), priority or dependencies.
 
 ## 6. Technical approach and subtasks
 
-1. Migration: `portfolio.is_default`, set by the sign-up trigger and backfilled (oldest "Main", else oldest, per user), at most one per user; column grants so a user cannot set it; delete policy refuses the default. Account deletion still removes it (cascade is not subject to row-level security). pgTAP tests.
+1. Migration: `portfolio.is_default`, set by the sign-up trigger and backfilled (oldest portfolio per user), at most one per user; column grants so a user cannot set it; delete policy refuses the default. Account deletion still removes it (cascade is not subject to row-level security). pgTAP tests.
 2. Data layer: list portfolios with holding counts; name validation shared by create and rename. Vitest.
 3. Server actions for create, rename and delete, each checking the user. Vitest.
 4. `/portfolio` UI: list, create form, rename, delete with confirmation when non-empty, errors. Vitest.
@@ -98,7 +98,7 @@ None
 ### Auto-accepted
 - Can "Main" be renamed? → Yes. Protection from deletion follows the default portfolio (the sign-up one), not its name.
 - Which portfolio is protected as "Main"? → The one marked `portfolio.is_default` (set by the sign-up trigger, at most one per account). The database refuses its deletion by a signed-in user, the server action refuses it too, and the UI does not offer it. A signed-in user cannot set or change the mark on insert or update. Account deletion still removes it. Another portfolio that a user names "Main" can be deleted.
-- How are existing accounts marked? → The migration marks, per account, the oldest portfolio named "Main", else the oldest portfolio. Until the column exists in a database, the app picks the default by the same rule.
+- How are existing accounts marked? → The migration marks, per account, the oldest portfolio (changed in code review: the sign-up one, even if renamed). Until the column exists in a database, the app picks the default by the same rule.
 - What about an account with no portfolio (made before the sign-up trigger)? → The same migration creates a default "Main" for every account that has none. Until it is applied, the page shows an empty list with the create form.
 - Are duplicate names allowed? → Yes.
 - Which names are valid? → Not blank and at most 100 characters, the same rule for create and rename.

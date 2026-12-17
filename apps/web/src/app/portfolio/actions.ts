@@ -1,9 +1,9 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
-import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isAuthServiceFailure } from "@/lib/portfolio/auth";
 import { listPortfolios } from "@/lib/portfolio/list";
 import { PORTFOLIO_MESSAGES as MESSAGES, parseName } from "@/lib/portfolio/name";
 import { withReturnPath } from "@/lib/return-path";
@@ -29,10 +29,7 @@ async function change(run: (supabase: Client) => Promise<PortfolioResult>): Prom
     const supabase = await createClient();
     const { data, error } = await supabase.auth.getUser();
     if (data.user) result = await run(supabase);
-    // No session, or a refused one (4xx), is signed out. Anything else is the service failing.
-    else if (error && !isAuthSessionMissingError(error) && !(error.status! >= 400 && error.status! < 500)) {
-      result = notSaved(error.code);
-    }
+    else if (isAuthServiceFailure(error)) result = notSaved((error as { code?: string }).code);
   } catch (error) {
     // No name or provider text goes to monitoring.
     Sentry.captureException(new Error("portfolio change failed"), {
@@ -93,6 +90,8 @@ export async function deletePortfolio(id: string, confirmed = 0): Promise<Portfo
     }
     const { data, error } = await supabase.from("portfolio").delete().eq("id", id).select("id");
     if (error) return notSaved(error.code);
-    return data.length ? { status: "ok" } : notSaved();
+    if (data.length) return { status: "ok" };
+    const still = (await listPortfolios(supabase)).some((p) => p.id === id);
+    return still ? notSaved() : failure(MESSAGES.gone);
   });
 }

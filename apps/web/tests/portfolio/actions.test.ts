@@ -64,6 +64,13 @@ describe("failures", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
+  it("keeps the input when the auth check is rate limited or times out", async () => {
+    for (const status of [408, 429]) {
+      getUser.mockResolvedValue({ data: { user: null }, error: { status } });
+      expect(await createPortfolio("A")).toEqual(error(MESSAGES.failed));
+    }
+  });
+
   it("treats a refused session as signed out", async () => {
     getUser.mockResolvedValue({ data: { user: null }, error: { status: 403 } });
     await expect(createPortfolio("A")).rejects.toThrow("REDIRECT");
@@ -136,6 +143,12 @@ describe("deletePortfolio", () => {
 
   it("says when the portfolio is gone", async () => {
     listPortfolios.mockResolvedValue([]);
+    expect(await deletePortfolio(ID)).toEqual(error(MESSAGES.gone));
+  });
+
+  it("says gone when it vanished just before the delete", async () => {
+    remove.mockResolvedValue({ data: [], error: null });
+    listPortfolios.mockResolvedValueOnce([portfolio()]).mockResolvedValueOnce([]);
     expect(await deletePortfolio(ID)).toEqual(error(MESSAGES.gone));
   });
 

@@ -34,3 +34,10 @@ Order: T001 to T004, then T005 to T008, then T009 and T010. MVP: US1.
 - [X] T013 Default = oldest portfolio, in `lib/portfolio/list.ts` and the migration backfill; update spec and data model
 - [X] T014 Ask again when there are more holdings than were confirmed (`actions.ts`, `PortfolioManager.tsx`)
 - [X] T015 Keep text typed while a create is saving (`PortfolioManager.tsx`)
+
+## Review fixes (round 2)
+
+- [X] T016 A 408 or 429 auth failure is a failed save, not signed out (`lib/portfolio/auth.ts`)
+- [X] T017 The Portfolio page shows an error on an auth outage (`app/portfolio/page.tsx`)
+- [X] T018 A portfolio deleted just before the delete reports "gone" (`actions.ts`)
+- [X] T019 Match the report to FR-010 (`planning/tickets/SCRUM-30.md`)
