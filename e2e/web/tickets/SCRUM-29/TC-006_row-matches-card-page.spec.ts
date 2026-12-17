@@ -9,10 +9,9 @@ test("SCRUM-29 TC-006: the row price matches the card page", async ({ page }) =>
     await test.step("1. Search for the card", async () => {
       await search.open("/");
       await search.type(term);
-      await expect(row("Match")).toHaveCount(1);
+      await expect(row("Match")).toContainText("Normal");
+      await expect(row("Match").getByTestId("row-price")).toHaveText("$12.50");
     });
-
-    await expect(row("Match").getByTestId("row-price")).toHaveText("$12.50");
 
     await test.step("2. Open the row", async () => {
       await row("Match").click();

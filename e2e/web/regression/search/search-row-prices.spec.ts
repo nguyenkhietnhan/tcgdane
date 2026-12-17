@@ -46,15 +46,17 @@ test.describe("search row prices", () => {
   });
 
   test("SCRUM-29 TC-003: cards without price data show dashes", async ({ page }) => {
-    const cards = { NoVariant: [], NoPrice: [{ finish: "Normal", checks: [{ date: daysAgo(0) }] }] };
+    const cards = { NoVariant: [], NoPrice: [{ finish: "Normal", checks: [{ date: daysAgo(0) }] }], Priced: [moved("Normal", 1, 2)] };
     await withSearchCards(page, cards, async (search, term, row) => {
       await test.step("1. Search for both cards", async () => {
         await search.open("/");
         await search.type(term);
-        await expect(search.results).toHaveCount(2);
+        await expect(search.results).toHaveCount(3);
       });
 
       await test.step("2. Read each row", async () => {
+        // A priced card beside them shows that prices were read at all.
+        await expect(row("Priced").getByTestId("row-price")).toHaveText("$2.00");
         for (const label of ["NoVariant", "NoPrice"]) {
           await expect(row(label).getByTestId("row-price")).toHaveText("\u2014");
           await expect(row(label).getByTestId("row-change")).toHaveText("\u2014");

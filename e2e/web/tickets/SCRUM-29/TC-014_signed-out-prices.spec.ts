@@ -17,6 +17,8 @@ test("SCRUM-29 TC-014: a signed-out visitor sees price and change", async ({ pag
       await expect(row("Public").getByTestId("row-price")).toHaveText("$12.50");
       await expect(row("Public").getByTestId("row-change")).toHaveText("\u25B2 +$2.50 (+25.00%)");
       await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(row("Public")).not.toContainText("Sign in");
+      await expect(page).toHaveURL("/");
       await openMenu(page.getByRole("button", { name: "Account" }));
       await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
     });
