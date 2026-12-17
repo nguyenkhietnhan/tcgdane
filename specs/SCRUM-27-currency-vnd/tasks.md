@@ -35,3 +35,8 @@
 - [X] T016 Use the mirror when the CDN file is unusable in `currency-api.ts`
 - [X] T017 Keep the selector disabled until mounted
 - [X] T018 Add tests for `setCurrency` and `getCurrency` in `apps/web/tests/currency.test.ts`
+
+## Review fixes (round 2)
+
+- [X] T019 Report an auth failure in `setCurrency`
+- [X] T020 Reset the failure count on a stored day in `apps/web/src/lib/fx/ingest.ts`

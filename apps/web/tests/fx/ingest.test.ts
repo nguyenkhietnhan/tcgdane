@@ -57,6 +57,18 @@ describe("runFxIngest", () => {
     expect(stored.map((r) => r.date)).toEqual(["2024-03-12", "2024-03-11"]);
   });
 
+  it("counts only failures that are next to each other", async () => {
+    const bad = ["07", "09", "11", "13", "15"];
+    const known = ["08", "10", "12", "14"].map((day) => `2024-03-${day}`);
+    const { source, store, stored } = setup(
+      "2024-03-15",
+      Object.fromEntries(bad.map((day) => [`2024-03-${day}`, new Error("bad")])),
+      known,
+    );
+    await runFxIngest({ source, store });
+    expect(stored.map((r) => r.date)).toEqual([FIRST_RATE_DATE]);
+  });
+
   it("stops when the source keeps failing", async () => {
     const { source, store, rateOn, stored } = setup("2025-01-01", {});
     rateOn.mockRejectedValue(new Error("down"));

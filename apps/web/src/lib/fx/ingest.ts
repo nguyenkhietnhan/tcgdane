@@ -47,7 +47,10 @@ export async function runFxIngest({
 
   let failuresInARow = 0;
   for (let date = latestDate; date >= FIRST_RATE_DATE; date = previousDay(date)) {
-    if (known.has(date)) continue;
+    if (known.has(date)) {
+      failuresInARow = 0;
+      continue;
+    }
     try {
       const usdVnd = await source.rateOn(date);
       failuresInARow = 0;

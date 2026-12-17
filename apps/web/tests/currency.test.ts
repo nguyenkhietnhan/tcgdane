@@ -1,3 +1,4 @@
+import { AuthSessionMissingError } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setCurrency } from "@/app/currency-actions";
 import { getCurrency } from "@/lib/currency-server";
@@ -5,6 +6,7 @@ import { getCurrency } from "@/lib/currency-server";
 const fake = vi.hoisted(() => ({
   cookie: undefined as string | undefined,
   user: null as { id: string } | null,
+  authError: null as Error | null,
   profile: "USD",
   updated: [{ user_id: "u1" }] as unknown[],
   set: vi.fn(),
@@ -21,7 +23,7 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: fake.user } }) },
+    auth: { getUser: async () => ({ data: { user: fake.user }, error: fake.authError }) },
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { currency: fake.profile } }) }) }),
       update: (values: unknown) => {
@@ -33,7 +35,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 beforeEach(() => {
-  Object.assign(fake, { cookie: undefined, user: null, profile: "USD", updated: [{ user_id: "u1" }] });
+  Object.assign(fake, { cookie: undefined, user: null, authError: null, profile: "USD", updated: [{ user_id: "u1" }] });
   vi.clearAllMocks();
 });
 
@@ -66,6 +68,15 @@ describe("setCurrency", () => {
 
   it("reports a profile save that changed no row", async () => {
     Object.assign(fake, { user: { id: "u1" }, updated: [] });
+    await setCurrency("VND");
+    expect(fake.report).toHaveBeenCalled();
+  });
+
+  it("reports an auth failure, but not an ordinary signed-out visitor", async () => {
+    fake.authError = new AuthSessionMissingError();
+    await setCurrency("VND");
+    expect(fake.report).not.toHaveBeenCalled();
+    fake.authError = new Error("auth is down");
     await setCurrency("VND");
     expect(fake.report).toHaveBeenCalled();
   });

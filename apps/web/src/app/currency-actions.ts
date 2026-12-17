@@ -1,6 +1,7 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { CURRENCY_COOKIE, CURRENCY_COOKIE_MAX_AGE_SECONDS, isCurrency } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/server";
@@ -20,8 +21,16 @@ export async function setCurrency(value: string): Promise<void> {
 
   try {
     const supabase = await createClient();
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) return;
+    const { data, error: authError } = await supabase.auth.getUser();
+    if (!data.user) {
+      // No session is the ordinary signed-out case. Anything else means a save was lost.
+      if (authError && !isAuthSessionMissingError(authError)) {
+        Sentry.captureException(new Error("currency save failed"), {
+          extra: { code: authError.code, status: authError.status },
+        });
+      }
+      return;
+    }
     // Row-level security refuses silently (no row), for example for an unverified account.
     const { data: rows, error } = await supabase
       .from("profile")
