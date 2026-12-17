@@ -37,6 +37,21 @@ describe("mapCard", () => {
     expect(card?.variants[0].grade).toBe("PSA 9.5");
   });
 
+  it("attaches each variant's price from its checks and points", () => {
+    const card = mapCard({
+      ...base,
+      card_set: { code: "base1", name: "Base Set", game: { slug: "pokemon" } },
+      variant: [
+        {
+          id: 1, finish: "Normal", language: "en", grade_company: null, grade_value: null,
+          price_check: [{ source: "tcgcsv", last_checked_on: "2026-12-16" }],
+          price_point: [{ source: "tcgcsv", effective_date: "2026-12-01", market_price_usd: "1.25" }],
+        },
+      ],
+    });
+    expect(card?.variants[0].price).toEqual({ end: "2026-12-16", points: [{ date: "2026-12-01", usd: 1.25 }] });
+  });
+
   it("gives no card when the set has no game", () => {
     expect(mapCard({ ...base, card_set: { code: "a", name: "A", game: null }, variant: [] })).toBeNull();
   });
