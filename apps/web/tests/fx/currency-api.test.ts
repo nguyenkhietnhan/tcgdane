@@ -27,6 +27,11 @@ describe("currency-api source", () => {
     expect(await api.rateOn("2024-03-06")).toBe(24803.9);
   });
 
+  it("uses the mirror when the CDN file is unusable", async () => {
+    const { api } = source((url) => json(url.includes("jsdelivr") ? { date: "2024-03-06" } : good));
+    expect(await api.rateOn("2024-03-06")).toBe(24803.9);
+  });
+
   it("answers null only when both hosts have no such day", async () => {
     const { api } = source(() => json({}, 404));
     expect(await api.rateOn("2024-03-01")).toBeNull();

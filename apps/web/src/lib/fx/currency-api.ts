@@ -17,13 +17,16 @@ type RawFile = { date?: unknown; usd?: { vnd?: unknown } };
 export function createCurrencyApiSource(options: PacedOptions = {}): FxSource {
   const get = createPacedGet("https:/", { "User-Agent": FX_USER_AGENT }, { retries: 2, ...options });
 
-  /** The first host that answers. Null only when every host says the file does not exist. */
-  async function file(date: string): Promise<RawFile | null> {
+  /**
+   * The first host with a usable file, as `read` judges it. Null only when every host says the
+   * file does not exist.
+   */
+  async function file<T>(date: string, read: (body: RawFile) => T): Promise<T | null> {
     let failure: unknown;
     for (const url of FX_URLS) {
       try {
         const path = url(date).slice("https://".length);
-        return await get(path, async (response) => (await response.json()) as RawFile);
+        return read(await get(path, async (response) => (await response.json()) as RawFile));
       } catch (error) {
         if (!(error instanceof NotFoundError)) failure = error;
       }
@@ -36,21 +39,24 @@ export function createCurrencyApiSource(options: PacedOptions = {}): FxSource {
     name: "currency-api",
 
     async latestDate() {
-      const date = (await file("latest"))?.date;
-      if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-        throw new SourceError("latest: no date");
-      }
-      return date;
+      const latest = await file("latest", ({ date }) => {
+        if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+          throw new SourceError("latest: no date");
+        }
+        return date;
+      });
+      if (latest === null) throw new SourceError("latest: not found");
+      return latest;
     },
 
     async rateOn(date) {
-      const body = await file(date);
-      if (body === null) return null;
-      const rate = body.usd?.vnd;
-      if (body.date !== date || typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0) {
-        throw new SourceError(`${date}: unexpected answer`);
-      }
-      return rate;
+      return file(date, (body) => {
+        const rate = body?.usd?.vnd;
+        if (body?.date !== date || typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0) {
+          throw new SourceError(`${date}: unexpected answer`);
+        }
+        return rate;
+      });
     },
   };
 }

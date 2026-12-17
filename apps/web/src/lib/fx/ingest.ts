@@ -1,4 +1,5 @@
-// The daily rate run: every day from the source's first one that has no rate yet.
+// The daily rate run: every day since the source's first that has no rate yet, newest first, so
+// old days that keep failing never hold back new ones.
 
 import type { FxSource } from "./source.ts";
 import type { FxRate, FxStore } from "./store.ts";
@@ -19,8 +20,8 @@ export type FxSummary = {
   failures: { what: string; reason: string }[];
 };
 
-const nextDay = (date: string) =>
-  new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+const previousDay = (date: string) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -45,7 +46,7 @@ export async function runFxIngest({
   }
 
   let failuresInARow = 0;
-  for (let date = FIRST_RATE_DATE; date <= latestDate; date = nextDay(date)) {
+  for (let date = latestDate; date >= FIRST_RATE_DATE; date = previousDay(date)) {
     if (known.has(date)) continue;
     try {
       const usdVnd = await source.rateOn(date);

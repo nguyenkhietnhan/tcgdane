@@ -22,8 +22,8 @@ describe("runFxIngest", () => {
   it("fills every day from the first one on an empty store", async () => {
     const { source, store, stored } = setup("2024-03-08", {});
     const summary = await runFxIngest({ source, store });
-    expect(stored.map((r) => r.date)).toEqual([FIRST_RATE_DATE, "2024-03-07", "2024-03-08"]);
-    expect(stored[0]).toEqual({ date: FIRST_RATE_DATE, usdVnd: 25000, source: "fake" });
+    expect(stored.map((r) => r.date)).toEqual(["2024-03-08", "2024-03-07", FIRST_RATE_DATE]);
+    expect(stored[2]).toEqual({ date: FIRST_RATE_DATE, usdVnd: 25000, source: "fake" });
     expect(summary).toMatchObject({ added: 3, stored: 3, skipped: 0, failures: [] });
   });
 
@@ -44,8 +44,17 @@ describe("runFxIngest", () => {
   it("records a failed day and still stores the others", async () => {
     const { source, store, stored } = setup("2024-03-08", { "2024-03-07": new Error("bad") });
     const summary = await runFxIngest({ source, store });
-    expect(stored.map((r) => r.date)).toEqual(["2024-03-06", "2024-03-08"]);
+    expect(stored.map((r) => r.date)).toEqual(["2024-03-08", "2024-03-06"]);
     expect(summary.failures).toEqual([{ what: "2024-03-07", reason: "bad" }]);
+  });
+
+  it("stores new days before old ones that keep failing", async () => {
+    const bad = Object.fromEntries(
+      ["06", "07", "08", "09", "10"].map((day) => [`2024-03-${day}`, new Error("bad")]),
+    );
+    const { source, store, stored } = setup("2024-03-12", bad);
+    await runFxIngest({ source, store });
+    expect(stored.map((r) => r.date)).toEqual(["2024-03-12", "2024-03-11"]);
   });
 
   it("stops when the source keeps failing", async () => {

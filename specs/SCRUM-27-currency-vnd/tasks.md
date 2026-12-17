@@ -27,3 +27,11 @@
 
 - [X] T012 Docs: `CLAUDE.md`, `apps/web/CLAUDE.md`
 - [X] T013 Run lint, typecheck, tests, database tests
+
+## Review fixes (round 1)
+
+- [X] T014 Catch a rejected save in `CurrencySelect.tsx` so no error page appears
+- [X] T015 Fetch missing days newest first in `apps/web/src/lib/fx/ingest.ts`
+- [X] T016 Use the mirror when the CDN file is unusable in `currency-api.ts`
+- [X] T017 Keep the selector disabled until mounted
+- [X] T018 Add tests for `setCurrency` and `getCurrency` in `apps/web/tests/currency.test.ts`
