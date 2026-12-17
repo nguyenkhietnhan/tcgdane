@@ -45,7 +45,7 @@ describe("CardDetail", () => {
 
   it("marks a price older than 48 hours as Stale and keeps its date", () => {
     const html = render(card, new Date("2026-12-19T00:00:00Z"));
-    expect(html).toMatch(/Normal · en: Last updated Dec 16, 2026<span[^>]*>Stale<\/span>/);
+    expect(html).toMatch(/Normal · en: Last updated Dec 16, 2026 <span[^>]*>Stale<\/span>/);
     expect(html.match(/>Stale</g)).toHaveLength(1);
   });
 

@@ -12,7 +12,12 @@ function PriceLine({ variant, now }: { variant: CardVariant; now: Date }) {
   return (
     <li data-testid="price-line">
       {`${variantLabel(variant)}: ${checkedOn === null ? "Insufficient data" : `Last updated ${formatDataDate(checkedOn)}`}`}
-      {priceFreshness(checkedOn, now) === "stale" ? <span className={styles.stale}>Stale</span> : null}
+      {priceFreshness(checkedOn, now) === "stale" ? (
+        <>
+          {" "}
+          <span className={styles.stale}>Stale</span>
+        </>
+      ) : null}
     </li>
   );
 }
