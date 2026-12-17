@@ -8,12 +8,12 @@ insert into public.portfolio (user_id, name)
 select u.id, 'Main' from auth.users u
 where not exists (select 1 from public.portfolio p where p.user_id = u.id);
 
--- Per account: the oldest "Main", else the oldest portfolio. The app uses the same rule
--- on a database that does not have the column yet (apps/web/src/lib/portfolio/list.ts).
+-- Per account: the oldest portfolio, which is the one made at sign-up even if renamed. The app
+-- uses the same rule on a database without the column (apps/web/src/lib/portfolio/list.ts).
 update public.portfolio set is_default = true
 where id in (
   select distinct on (user_id) id from public.portfolio
-  order by user_id, (name = 'Main') desc, created_at, id
+  order by user_id, created_at, id
 );
 
 create unique index portfolio_one_default_idx on public.portfolio (user_id) where is_default;

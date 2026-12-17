@@ -16,6 +16,7 @@
 - Q: Are duplicate names allowed? → A: Yes.
 - Q: What counts as non-empty? → A: At least one holding. An empty portfolio is deleted without asking.
 - Q: Must the database change reach the hosted database before the work is built and merged? → A: No. The app works without it, and applying it is an owner step.
+- Q: Which existing portfolio becomes the default? → A: The oldest (made at sign-up), so renaming "Main" never moves the mark (changed in code review).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -98,11 +99,11 @@ A collector removes a portfolio they no longer need. One that holds something as
 - **FR-007**: Deleting a portfolio with at least one holding MUST require an explicit confirmation; an empty one is deleted without asking.
 - **FR-008**: The default portfolio MUST NOT be deletable by its owner, whether through the page or a direct request. A collector MUST NOT be able to make or unmake a portfolio the default.
 - **FR-009**: Deleting the account MUST still remove the default portfolio with all other data.
-- **FR-010**: Every existing account MUST get exactly one default portfolio: the oldest named "Main", else the oldest; an account with none gets a new default "Main". New accounts get a default "Main" at sign-up.
+- **FR-010**: Every existing account MUST get exactly one default portfolio: the oldest one (the one made at sign-up); an account with none gets a new default "Main". New accounts get a default "Main" at sign-up.
 - **FR-011**: Signed-out visitors MUST see the existing sign-in prompt and be returned to the Portfolio page after signing in.
 - **FR-012**: A failed read or save MUST show an error; a failed save MUST keep what was typed.
 - **FR-013**: Collectors MUST only ever reach their own portfolios.
-- **FR-014**: The page MUST keep working on a database that has not yet received this feature's change, treating the oldest portfolio named "Main", else the oldest, as the default.
+- **FR-014**: The page MUST keep working on a database that has not yet received this feature's change, treating the oldest portfolio as the default.
 
 ### Key Entities
 

@@ -22,11 +22,9 @@ describe("toPortfolios", () => {
     ]);
   });
 
-  it("without the column, takes the oldest Main, else the oldest", () => {
-    const withMain = toPortfolios([row("1", "Binder"), row("2", "Main"), row("3", "Main")]);
-    expect(withMain.filter((p) => p.isDefault).map((p) => p.id)).toEqual(["2"]);
-    const without = toPortfolios([row("1", "Binder"), row("2", "Vault")]);
-    expect(without.filter((p) => p.isDefault).map((p) => p.id)).toEqual(["1"]);
+  it("without the column, takes the oldest, so a renamed default stays protected", () => {
+    const result = toPortfolios([row("1", "Vault"), row("2", "Main")]);
+    expect(result.filter((p) => p.isDefault).map((p) => p.id)).toEqual(["1"]);
   });
 
   it("handles an account with none", () => {

@@ -17,14 +17,13 @@ const PAGE = 1000;
 /** The default first, the others oldest first. `rows` must be oldest first. */
 export function toPortfolios(rows: PortfolioRow[]): Portfolio[] {
   const marked = rows.some((row) => row.is_default !== undefined);
-  // Without the column, the migration's rule picks the default: the oldest "Main", else the oldest.
-  const fallback = rows.find((row) => row.name === "Main") ?? rows[0];
+  // Without the column, the default is the oldest: the one made at sign-up, whatever its name now.
   return rows
     .map((row) => ({
       id: row.id,
       name: row.name,
       holdings: row.holding[0]?.count ?? 0,
-      isDefault: marked ? row.is_default === true : row === fallback,
+      isDefault: marked ? row.is_default === true : row === rows[0],
     }))
     .sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
 }

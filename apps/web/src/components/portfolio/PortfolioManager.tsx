@@ -48,11 +48,13 @@ export function PortfolioManager({ portfolios }: { portfolios: Portfolio[] }) {
 
   function create(event: FormEvent) {
     event.preventDefault();
+    const submitted = name;
     run(
-      () => createPortfolio(name),
+      () => createPortfolio(submitted),
       setCreateError,
       (result) => {
-        if (result.status === "ok") setName("");
+        // Keep anything typed while the save was running.
+        if (result.status === "ok") setName((current) => (current === submitted ? "" : current));
       },
     );
   }
@@ -69,7 +71,7 @@ export function PortfolioManager({ portfolios }: { portfolios: Portfolio[] }) {
     );
   }
 
-  function remove(id: string, confirmed: boolean) {
+  function remove(id: string, confirmed = 0) {
     run(
       () => deletePortfolio(id, confirmed),
       setListError,
@@ -144,7 +146,7 @@ export function PortfolioManager({ portfolios }: { portfolios: Portfolio[] }) {
                     <button
                       type="button"
                       className={styles.button}
-                      onClick={() => remove(portfolio.id, false)}
+                      onClick={() => remove(portfolio.id)}
                       disabled={busy}
                     >
                       Delete
@@ -166,7 +168,7 @@ export function PortfolioManager({ portfolios }: { portfolios: Portfolio[] }) {
                     <button
                       type="button"
                       className={styles.button}
-                      onClick={() => remove(portfolio.id, true)}
+                      onClick={() => remove(portfolio.id, confirming.holdings)}
                       disabled={busy}
                     >
                       Delete portfolio

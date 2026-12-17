@@ -1,6 +1,7 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { listPortfolios } from "@/lib/portfolio/list";
@@ -19,14 +20,19 @@ const failure = (message: string): PortfolioResult => ({ status: "error", messag
 
 /**
  * Runs a change for the signed-in collector. A signed-out caller is sent to sign in. The page is
- * read again after every attempt, so a list that was out of date catches up.
+ * read again only when the list may have changed: after a failure a second failing read would
+ * replace the page and lose what was typed.
  */
 async function change(run: (supabase: Client) => Promise<PortfolioResult>): Promise<PortfolioResult> {
   let result: PortfolioResult | null = null;
   try {
     const supabase = await createClient();
-    const { data } = await supabase.auth.getUser();
+    const { data, error } = await supabase.auth.getUser();
     if (data.user) result = await run(supabase);
+    // No session, or a refused one (4xx), is signed out. Anything else is the service failing.
+    else if (error && !isAuthSessionMissingError(error) && !(error.status! >= 400 && error.status! < 500)) {
+      result = notSaved(error.code);
+    }
   } catch (error) {
     // No name or provider text goes to monitoring.
     Sentry.captureException(new Error("portfolio change failed"), {
@@ -35,7 +41,9 @@ async function change(run: (supabase: Client) => Promise<PortfolioResult>): Prom
     result = failure(MESSAGES.failed);
   }
   if (!result) redirect(withReturnPath("/sign-in", "/portfolio"));
-  revalidatePath("/portfolio");
+  if (result.status === "ok" || (result.status === "error" && result.message === MESSAGES.gone)) {
+    revalidatePath("/portfolio");
+  }
   return result;
 }
 
@@ -74,13 +82,13 @@ export async function renamePortfolio(id: string, value: string): Promise<Portfo
   });
 }
 
-/** `confirmed` is true once the collector has agreed to delete the holdings too. */
-export async function deletePortfolio(id: string, confirmed: boolean): Promise<PortfolioResult> {
+/** `confirmed` is the number of holdings the collector has agreed to delete with it. */
+export async function deletePortfolio(id: string, confirmed = 0): Promise<PortfolioResult> {
   return change(async (supabase) => {
     const portfolio = (await listPortfolios(supabase)).find((p) => p.id === id);
     if (!portfolio) return failure(MESSAGES.gone);
     if (portfolio.isDefault) return failure(MESSAGES.isDefault);
-    if (portfolio.holdings > 0 && confirmed !== true) {
+    if (portfolio.holdings > confirmed) {
       return { status: "confirm", holdings: portfolio.holdings };
     }
     const { data, error } = await supabase.from("portfolio").delete().eq("id", id).select("id");

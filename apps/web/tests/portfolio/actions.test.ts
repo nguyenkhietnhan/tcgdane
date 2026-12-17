@@ -48,12 +48,25 @@ beforeEach(() => {
 describe("signed out", () => {
   it("sends every action to sign-in and changes nothing", async () => {
     getUser.mockResolvedValue({ data: { user: null } });
-    for (const call of [createPortfolio("A"), renamePortfolio(ID, "A"), deletePortfolio(ID, true)]) {
+    for (const call of [createPortfolio("A"), renamePortfolio(ID, "A"), deletePortfolio(ID, 2)]) {
       await expect(call).rejects.toThrow("REDIRECT /sign-in?next=%2Fportfolio");
     }
     expect(insert).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
+  });
+});
+
+describe("failures", () => {
+  it("does not take an auth-service failure for signed out, and does not reread the page", async () => {
+    getUser.mockResolvedValue({ data: { user: null }, error: { status: 503 } });
+    expect(await createPortfolio("A")).toEqual(error(MESSAGES.failed));
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("treats a refused session as signed out", async () => {
+    getUser.mockResolvedValue({ data: { user: null }, error: { status: 403 } });
+    await expect(createPortfolio("A")).rejects.toThrow("REDIRECT");
   });
 });
 
@@ -98,30 +111,36 @@ describe("renamePortfolio", () => {
 
 describe("deletePortfolio", () => {
   it("deletes an empty portfolio without asking", async () => {
-    expect(await deletePortfolio(ID, false)).toEqual({ status: "ok" });
+    expect(await deletePortfolio(ID)).toEqual({ status: "ok" });
     expect(remove).toHaveBeenCalledWith(ID);
   });
 
   it("asks first when there are holdings, then deletes once confirmed", async () => {
     listPortfolios.mockResolvedValue([portfolio({ holdings: 2 })]);
-    expect(await deletePortfolio(ID, false)).toEqual({ status: "confirm", holdings: 2 });
+    expect(await deletePortfolio(ID)).toEqual({ status: "confirm", holdings: 2 });
     expect(remove).not.toHaveBeenCalled();
-    expect(await deletePortfolio(ID, true)).toEqual({ status: "ok" });
+    expect(await deletePortfolio(ID, 2)).toEqual({ status: "ok" });
+  });
+
+  it("asks again when there are more holdings than were confirmed", async () => {
+    listPortfolios.mockResolvedValue([portfolio({ holdings: 5 })]);
+    expect(await deletePortfolio(ID, 1)).toEqual({ status: "confirm", holdings: 5 });
+    expect(remove).not.toHaveBeenCalled();
   });
 
   it("refuses the default, even when confirmed", async () => {
     listPortfolios.mockResolvedValue([portfolio({ isDefault: true })]);
-    expect(await deletePortfolio(ID, true)).toEqual(error(MESSAGES.isDefault));
+    expect(await deletePortfolio(ID, 2)).toEqual(error(MESSAGES.isDefault));
     expect(remove).not.toHaveBeenCalled();
   });
 
   it("says when the portfolio is gone", async () => {
     listPortfolios.mockResolvedValue([]);
-    expect(await deletePortfolio(ID, false)).toEqual(error(MESSAGES.gone));
+    expect(await deletePortfolio(ID)).toEqual(error(MESSAGES.gone));
   });
 
   it("says when nothing was deleted", async () => {
     remove.mockResolvedValue({ data: [], error: null });
-    expect(await deletePortfolio(ID, false)).toEqual(error(MESSAGES.failed));
+    expect(await deletePortfolio(ID)).toEqual(error(MESSAGES.failed));
   });
 });

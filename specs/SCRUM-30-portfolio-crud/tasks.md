@@ -26,3 +26,11 @@
 - [X] T010 Update `apps/web/CLAUDE.md`; run lint, type check, tests and database tests
 
 Order: T001 to T004, then T005 to T008, then T009 and T010. MVP: US1.
+
+## Review fixes (round 1)
+
+- [X] T011 Revalidate only after a success or a "gone" result (`app/portfolio/actions.ts`)
+- [X] T012 An auth-service failure reports "not saved" instead of redirecting (`actions.ts`)
+- [X] T013 Default = oldest portfolio, in `lib/portfolio/list.ts` and the migration backfill; update spec and data model
+- [X] T014 Ask again when there are more holdings than were confirmed (`actions.ts`, `PortfolioManager.tsx`)
+- [X] T015 Keep text typed while a create is saving (`PortfolioManager.tsx`)
