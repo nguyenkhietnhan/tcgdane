@@ -9,7 +9,9 @@ test("SCRUM-30 TC-013: a name over 100 characters is refused and kept", async ({
   await test.step('1. Submit a long name', async () => {
     await portfolios.createPortfolio(long);
     await expect(portfolios.alert).toHaveText("Use at most 100 characters.");
-    await expect(portfolios.items).toHaveCount(1);
     await expect(portfolios.nameField).toHaveValue(long);
+    // A refused save does not reread the list, so reload before counting.
+    await portfolios.goto();
+    await expect(portfolios.items).toHaveCount(1);
   });
 });

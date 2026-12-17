@@ -13,7 +13,7 @@ const test = base.extend<{ card: number }>({
 
 test.skip(!accountConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
-test("SCRUM-30 TC-021: a holding added after the page loaded still asks first", async ({ card, account, portfolios }) => {
+test("SCRUM-30 TC-021: a holding added after the page loaded still asks first", async ({ page, card, account, portfolios }) => {
   const [binder] = await addPortfolios(account.id, ["Binder"]);
   await portfolios.goto();
   await expect(portfolios.item("Binder")).toContainText("0 holdings");
@@ -24,6 +24,8 @@ test("SCRUM-30 TC-021: a holding added after the page loaded still asks first", 
   await test.step('2. Choose "Delete" on Binder', async () => {
     await portfolios.delete("Binder");
     await expect(portfolios.confirmation).toContainText("Its 1 holding will be deleted too.");
-    await expect(portfolios.item("Binder")).toBeVisible();
+    // The list is not reread while the confirmation is open, so reload to see what is stored.
+    await page.reload();
+    await expect(portfolios.item("Binder")).toContainText("1 holding");
   });
 });

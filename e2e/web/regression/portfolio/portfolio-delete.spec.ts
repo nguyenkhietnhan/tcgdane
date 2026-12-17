@@ -33,11 +33,12 @@ test.describe("portfolio delete", () => {
     });
   });
 
-  test("SCRUM-30 TC-005: deleting a non-empty portfolio asks first", async ({ held: _, portfolios }) => {
+  test("SCRUM-30 TC-005: deleting a non-empty portfolio asks first", async ({ page, held: _, portfolios }) => {
     await test.step('1. Choose "Delete" on Binder', async () => {
       await portfolios.delete("Binder");
       await expect(portfolios.confirmation).toContainText("Delete “Binder”? Its 1 holding will be deleted too.");
-      await expect(portfolios.item("Binder")).toBeVisible();
+      await page.reload();
+      await expect(portfolios.item("Binder")).toContainText("1 holding");
     });
   });
 
