@@ -19,7 +19,7 @@ $ARGUMENTS
 Both parts are optional:
 
 - Ticket key (for example `SCRUM-14`). Default: taken from the current branch `tickets/<KEY>`.
-- Effort level for `/code-review`: `low`, `medium` or `high`. Default: `medium`.
+- Effort level for `/code-review`: `low`, `medium` or `high`. Default: `low`. Use `medium` only for risky changes (money calculations, RLS or migrations, auth) or when the user asks for it.
 
 ## 1. Find the feature and the changes
 
@@ -52,9 +52,16 @@ Check the diff against every MUST in the constitution and every rule in `CLAUDE.
 
 Run `npm run lint`, `npm run typecheck` and `npm test`. If `supabase/` changed and Docker is available, run `npx supabase db start`, `npx supabase db reset` and `npx supabase test db`; otherwise say the database tests were not run locally and check the `database` CI job with `gh pr checks`.
 
+If any check fails, skip step 5 (the code is about to change, so a bug review now is wasted cost), report the failure as a blocker in step 6, and say `/code-review` was not run because a check failed.
+
 ## 5. Look for bugs with /code-review
 
 Invoke the Skill tool with `skill: "code-review"` and the effort level as `args`. Do not pass `--fix` or `--comment`. Do not use `max` or `ultra` unless the user asked for it. Let it do the bug hunting instead of repeating it yourself.
+
+Keep the cost down:
+
+- **Limit the target to code that can hold bugs.** Pass paths, for example `apps/web/src apps/web/scripts supabase/migrations supabase/tests e2e`, and leave out `specs/`, `planning/`, `README.md`, `*.md`, `*.csv` and `package-lock.json`. If the diff touches none of those code paths, skip `/code-review` and say so.
+- **Re-reviews cover only the fixes.** If this ticket was already reviewed (an earlier review report in the conversation, or earlier "fix review findings" commits on the branch), do not review the whole branch again. Pass only the new commits as the target (for example `HEAD~1` or the range since the last reviewed commit). If the fixes touch only tests or docs, skip `/code-review`; steps 2-4 are enough.
 
 Its findings are input to your report, not the end of the task: continue to step 6 after it finishes, and include the findings there even if they were already shown. If it cannot run, say so in the report; do not present your own reading as its result.
 
