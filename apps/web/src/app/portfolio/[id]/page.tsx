@@ -57,7 +57,7 @@ async function Content({ params }: Props) {
     }
   }
   return (
-    <HoldingList name={String(portfolio.data.name)} holdings={holdings} currency={currency} vndRate={vndRate} />
+    <HoldingList portfolioId={id} name={String(portfolio.data.name)} holdings={holdings} currency={currency} vndRate={vndRate} />
   );
 }
 

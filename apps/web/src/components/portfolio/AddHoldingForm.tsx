@@ -28,7 +28,7 @@ type Props = {
 
 type Saved = { status: "added" | "merged"; quantity: string; id: string; name: string };
 
-function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
+export function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
   return (
     <div className={styles.fieldGroup}>
       <label htmlFor={id}>{label}</label>

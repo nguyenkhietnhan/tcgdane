@@ -2,6 +2,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { newestCheck, type PriceCheckRow, type PricePointRow } from "@/lib/browse/history";
+import type { Currency } from "@/lib/currency";
+import type { Cost } from "./holding";
 
 export type Holding = {
   id: string;
@@ -14,7 +16,7 @@ export type Holding = {
   quantity: number;
   purchaseDate: string;
   /** Cost per unit as saved, or null. */
-  cost: { usd: number; vnd: number } | null;
+  cost: Cost | null;
   /** The latest market price in USD, or null when the variant has none. */
   priceUsd: number | null;
 };
@@ -29,6 +31,7 @@ export type HoldingRow = {
   purchase_date: string;
   cost_usd: number | string | null;
   cost_vnd: number | string | null;
+  cost_currency: Currency | null;
   variant: One<{
     id: number;
     finish: string;
@@ -59,7 +62,9 @@ export function toHolding(row: HoldingRow, prices: Map<number, number>): Holding
     quantity: row.quantity,
     purchaseDate: row.purchase_date,
     cost:
-      row.cost_usd === null || row.cost_vnd === null ? null : { usd: Number(row.cost_usd), vnd: Number(row.cost_vnd) },
+      row.cost_usd === null || row.cost_vnd === null || row.cost_currency === null
+        ? null
+        : { usd: Number(row.cost_usd), vnd: Number(row.cost_vnd), currency: row.cost_currency },
     priceUsd: prices.get(variant.id) ?? null,
   };
 }
@@ -112,7 +117,7 @@ export async function listHoldings(supabase: SupabaseClient, portfolioId: string
     const { data, error } = await supabase
       .from("holding")
       .select(
-        "id, condition, quantity, purchase_date, cost_usd, cost_vnd, variant(id, finish, language, grade_company, grade_value, price_check(source, last_checked_on), product(id, name, number, card_set(name)))",
+        "id, condition, quantity, purchase_date, cost_usd, cost_vnd, cost_currency, variant(id, finish, language, grade_company, grade_value, price_check(source, last_checked_on), product(id, name, number, card_set(name)))",
       )
       .eq("portfolio_id", portfolioId)
       .order("purchase_date", { ascending: false })
