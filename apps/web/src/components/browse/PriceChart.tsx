@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { formatDataDate } from "@/lib/browse/freshness";
-import { dailySeries, type PricePoint, RANGES, type RangeKey, type VariantPrice } from "@/lib/browse/history";
+import { checkedDays, dailySeries, type PricePoint, RANGES, type RangeKey, type VariantPrice } from "@/lib/browse/history";
 import type { Currency } from "@/lib/currency";
 import { formatUsd, formatVnd, usdToVnd } from "@/lib/money";
 import styles from "./browse.module.css";
@@ -16,18 +16,23 @@ const WIDTH = 600;
 const HEIGHT = 200;
 const PAD = 8;
 
-/** The line as SVG points. A range with one level price runs through the middle. */
-function linePoints(series: PricePoint[]): string {
-  const values = series.map((p) => p.usd);
+/**
+ * The line as runs of checked days, each a list of [x, y]; unchecked days are left out (SCRUM-86).
+ * A range with one level price runs through the middle.
+ */
+function lineRuns(series: PricePoint[], checked: boolean[]): [string, string][][] {
+  const values = series.filter((_, i) => checked[i]).map((p) => p.usd);
   const min = Math.min(...values);
   const span = Math.max(...values) - min;
-  return values
-    .map((value, i) => {
-      const x = PAD + (i * (WIDTH - 2 * PAD)) / (values.length - 1);
-      const y = span === 0 ? HEIGHT / 2 : HEIGHT - PAD - ((value - min) * (HEIGHT - 2 * PAD)) / span;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
+  const runs: [string, string][][] = [];
+  series.forEach((day, i) => {
+    if (!checked[i]) return;
+    const x = PAD + (i * (WIDTH - 2 * PAD)) / (series.length - 1);
+    const y = span === 0 ? HEIGHT / 2 : HEIGHT - PAD - ((day.usd - min) * (HEIGHT - 2 * PAD)) / span;
+    if (i === 0 || !checked[i - 1]) runs.push([]);
+    runs[runs.length - 1].push([x.toFixed(1), y.toFixed(1)]);
+  });
+  return runs;
 }
 
 /** The price history of one variant at a time (P-04). `variants` holds at least one. */
@@ -42,14 +47,19 @@ export function PriceChart({ variants, currency, vndRate }: Props) {
   const money = (usd: number) =>
     currency === "VND" && vndRate ? formatVnd(usdToVnd(usd, vndRate)) : formatUsd(usd);
 
+  const checked = series ? checkedDays(variant.price, series) : [];
   let summary = "";
   if (series) {
-    const first = series[0];
-    const last = series[series.length - 1];
-    const values = series.map((p) => p.usd);
+    // Only checked days are quoted. The last day of a range is always one.
+    const quoted = series.filter((_, i) => checked[i]);
+    const first = quoted[0];
+    const last = quoted[quoted.length - 1];
+    const values = quoted.map((p) => p.usd);
+    const missed = series.length - quoted.length;
     summary =
       `${variant.label}, ${formatDataDate(first.date)} ${money(first.usd)} to ${formatDataDate(last.date)} ${money(last.usd)}. ` +
       `Lowest ${money(Math.min(...values))}, highest ${money(Math.max(...values))}.`;
+    if (missed > 0) summary += ` ${missed} ${missed === 1 ? "day" : "days"} in this range not checked.`;
   }
 
   return (
@@ -78,7 +88,13 @@ export function PriceChart({ variants, currency, vndRate }: Props) {
         {series ? (
           <>
             <svg className={styles.chartLine} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true">
-              <polyline points={linePoints(series)} fill="none" stroke="currentColor" strokeWidth="2" />
+              {lineRuns(series, checked).map((run) =>
+                run.length > 1 ? (
+                  <polyline key={run[0][0]} points={run.map((point) => point.join(",")).join(" ")} fill="none" stroke="currentColor" strokeWidth="2" />
+                ) : (
+                  <circle key={run[0][0]} cx={run[0][0]} cy={run[0][1]} r="3" fill="currentColor" />
+                ),
+              )}
             </svg>
             <p className={styles.meta}>{summary}</p>
           </>

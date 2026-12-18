@@ -18,6 +18,8 @@ export class CardPage {
   /** The drawing, and the line in it. A level line has no height, so look for the drawing to see it. */
   readonly chartDrawing: Locator;
   readonly chartLine: Locator;
+  /** A checked day with no checked neighbour (SCRUM-86). */
+  readonly chartDots: Locator;
 
   constructor(private readonly page: Page) {
     this.main = page.getByRole("main");
@@ -35,6 +37,7 @@ export class CardPage {
     this.chartText = this.chart.locator("p");
     this.chartDrawing = this.chart.locator("svg");
     this.chartLine = this.chart.locator("svg polyline");
+    this.chartDots = this.chart.locator("svg circle");
   }
 
   range(key: string): Locator {

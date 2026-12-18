@@ -33,7 +33,11 @@ function fakeSource(overrides: Partial<PriceSource> = {}): PriceSource {
 
 function fakeStore(overrides: Partial<PriceStore> = {}) {
   const writes: { source: string; date: string; ids: number[] }[] = [];
+  const recorded: string[] = [];
   const store: PriceStore = {
+    recordRun: async (source, date) => {
+      recorded.push(`${source} ${date}`);
+    },
     listVariants: async () => variants,
     writePrices: async (source, date, prices) => {
       writes.push({ source, date, ids: prices.map((price) => price.variantId) });
@@ -41,7 +45,7 @@ function fakeStore(overrides: Partial<PriceStore> = {}) {
     },
     ...overrides,
   };
-  return { store, writes };
+  return { store, writes, recorded };
 }
 
 const down = (message: string) => async () => {
@@ -137,6 +141,53 @@ describe("runIngest", () => {
         reason: "the data date changed from 2026-12-16 to 2026-12-17; nothing written, run again",
       },
     ]);
+  });
+
+  it("records the data date once after a run with no failure", async () => {
+    const { store, recorded } = fakeStore();
+    await runIngest({ source: fakeSource(), store, batchSize: 1 });
+    expect(recorded).toEqual(["fake 2026-12-16"]);
+  });
+
+  it("records nothing after any failure", async () => {
+    const changing = ["2026-12-16", "2026-12-17"];
+    const sources: PriceSource[] = [
+      fakeSource({
+        getPrices: async (id) => {
+          if (id === 1) throw new Error("HTTP 500");
+          return rows[id];
+        },
+      }),
+      fakeSource({ dataDate: async () => changing.shift()! }),
+      fakeSource({ getPrices: async () => [] }),
+    ];
+    for (const source of sources) {
+      const { store, recorded } = fakeStore();
+      await runIngest({ source, store });
+      expect(recorded).toEqual([]);
+    }
+
+    const batch = fakeStore({ writePrices: down("timeout") });
+    await runIngest({ source: fakeSource(), store: batch.store });
+    expect(batch.recorded).toEqual([]);
+
+    let time = 0;
+    const late = fakeStore();
+    const slow = fakeSource({
+      getPrices: async (id) => {
+        time += 1000;
+        return rows[id];
+      },
+    });
+    await runIngest({ source: slow, store: late.store, fetchBudgetMs: 1000, now: () => time });
+    expect(late.recorded).toEqual([]);
+  });
+
+  it("reports a date that cannot be recorded, keeping the prices", async () => {
+    const { store, writes } = fakeStore({ recordRun: down("permission denied") });
+    const summary = await runIngest({ source: fakeSource(), store });
+    expect(writes).toHaveLength(1);
+    expect(summary.failures).toEqual([{ what: "recording the run", reason: "permission denied" }]);
   });
 
   it("stops asking for groups when out of time, and writes what it has", async () => {

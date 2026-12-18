@@ -2,11 +2,16 @@
 
 export type PricePoint = { date: string; usd: number };
 
-/** The chosen source's points, oldest first, and the last date it was checked. */
-export type VariantPrice = { end: string; points: PricePoint[] };
+/**
+ * The chosen source's points, oldest first, and the last date it was checked. `checked` holds the
+ * first data date recorded for that source and its recorded dates near the chart's ranges
+ * (SCRUM-86); it is absent when none is recorded.
+ */
+export type VariantPrice = { end: string; points: PricePoint[]; checked?: { since: string; dates: string[] } };
 
 export type PriceCheckRow = { source: string; last_checked_on: string };
 export type PricePointRow = { source: string; effective_date: string; market_price_usd: number | string };
+export type PriceRunRow = { source: string; data_date: string };
 
 export const RANGES = [
   { key: "1D", days: 1 },
@@ -28,14 +33,25 @@ export function newestCheck(checks: PriceCheckRow[]): PriceCheckRow | undefined 
  * The price of the source checked most recently, or null when that source has no price.
  * Sources are never mixed.
  */
-export function variantPrice(checks: PriceCheckRow[], points: PricePointRow[]): VariantPrice | null {
+export function variantPrice(
+  checks: PriceCheckRow[],
+  points: PricePointRow[],
+  runs: PriceRunRow[] = [],
+): VariantPrice | null {
   const newest = newestCheck(checks);
   if (!newest) return null;
   const own = points
     .filter((p) => p.source === newest.source)
     .map((p) => ({ date: p.effective_date, usd: Number(p.market_price_usd) }))
     .sort((a, b) => a.date.localeCompare(b.date));
-  return own.length === 0 ? null : { end: newest.last_checked_on, points: own };
+  if (own.length === 0) return null;
+  const price: VariantPrice = { end: newest.last_checked_on, points: own };
+  const recorded = runs.filter((r) => r.source === newest.source).map((r) => r.data_date).sort();
+  if (recorded.length > 0) {
+    const from = addDays(price.end, -Math.max(...RANGES.map((r) => r.days)));
+    price.checked = { since: recorded[0], dates: recorded.filter((date) => date >= from) };
+  }
+  return price;
 }
 
 /** The current market price in USD: the latest saved one. */
@@ -62,4 +78,16 @@ export function dailySeries(price: VariantPrice, days: number): PricePoint[] | n
     while (next < price.points.length && price.points[next].date <= date) usd = price.points[next++].usd;
     return { date, usd };
   });
+}
+
+/**
+ * For each day of a series, whether its price was checked (SCRUM-86): the run of that day is
+ * recorded, a price was saved on it, it is the last checked date, or it is from before recording
+ * started, so nobody can tell.
+ */
+export function checkedDays(price: VariantPrice, series: PricePoint[]): boolean[] {
+  const { checked } = price;
+  if (!checked) return series.map(() => true);
+  const known = new Set([...checked.dates, ...price.points.map((p) => p.date), price.end]);
+  return series.map((day) => day.date < checked.since || known.has(day.date));
 }
