@@ -25,7 +25,8 @@ export class CardPage {
     this.main = page.getByRole("main");
     this.name = this.main.getByRole("heading", { level: 1 });
     this.image = this.main.getByRole("img");
-    this.setLink = this.main.getByRole("link");
+    // Inside the card itself: the add form below it (SCRUM-31) has links of its own.
+    this.setLink = this.main.getByRole("article").getByRole("link");
     this.variants = this.main.getByTestId("variant");
     this.pricesHeading = this.main.getByRole("heading", { name: "Prices" });
     this.pricesSection = this.main.getByRole("region", { name: "Prices" });

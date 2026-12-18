@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CardDetail } from "@/components/browse/CardDetail";
+import { AddHolding } from "@/components/portfolio/AddHolding";
 import { Loading } from "@/components/states/Loading";
 import { getCard, parseCardId } from "@/lib/browse/card";
 import { getCurrency } from "@/lib/currency-server";
@@ -29,7 +30,7 @@ async function todaysRate(now: Date): Promise<number | null> {
   }
 }
 
-/** One card with its set, variants (C-04), prices and history (P-02, P-04). Public. A failed read goes to the error boundary. */
+/** One card with its set, variants (C-04), prices and history (P-02, P-04), and adding it (H-02). Public. A failed read goes to the error boundary. */
 async function Content({ params }: Props) {
   const id = parseCardId((await params).id);
   if (id === null) notFound();
@@ -40,7 +41,15 @@ async function Content({ params }: Props) {
   const now = new Date();
   const currency = await getCurrency();
   const vndRate = currency === "VND" ? await todaysRate(now) : null;
-  return <CardDetail card={card} now={now} currency={currency} vndRate={vndRate} />;
+  return (
+    <>
+      <CardDetail card={card} now={now} currency={currency} vndRate={vndRate} />
+      {/* A part of its own, so that reading the collector does not hold the card back. */}
+      <Suspense fallback={null}>
+        <AddHolding card={card} />
+      </Suspense>
+    </>
+  );
 }
 
 export default function CardPage(props: Props) {

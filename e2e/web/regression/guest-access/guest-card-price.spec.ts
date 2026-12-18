@@ -13,7 +13,9 @@ test("SCRUM-28 TC-012: a signed-out visitor sees prices and the chart", async ({
       await open();
       await expect(card.priceLines).toContainText(["$2.00"]);
       await expect(card.chartDrawing).toBeVisible();
-      await expect(card.main.getByText(/sign in/i)).toHaveCount(0);
+      // The card and its prices need no sign-in; only adding it does, in a part of its own (SCRUM-31).
+      await expect(card.main.getByRole("article").getByText(/sign in/i)).toHaveCount(0);
+      await expect(card.main.getByRole("article")).toContainText("Prices");
     });
   });
 });
