@@ -155,7 +155,7 @@
 
 | Step | Action | Data | Expected Result |
 |---|---|---|---|
-| 1 | Open the card page | N/A | The page loads without a sign-in prompt |
+| 1 | Open the card page | N/A | The card and its prices load without asking to sign in |
 | 2 | Read the Prices section | N/A | The last updated date is visible |
 
 **Expected Result (overall):** No sign-in is needed.

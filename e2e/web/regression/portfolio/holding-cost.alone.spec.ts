@@ -2,19 +2,22 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../../fixtures/holding";
 import { accountConfigured } from "../../helpers/account";
-import { daysAgo } from "../../helpers/dates";
+import { daysAgo, localDay } from "../../helpers/dates";
 import { withRates } from "../../helpers/rate-seed";
+import { HoldingsPage } from "../../pages/holdings.page";
+import { TopBarPage } from "../../pages/top-bar.page";
 
-const today = () => new Intl.DateTimeFormat("en-CA").format(new Date());
-/** A rate old enough to apply to every date used here. */
-const rate = () => [{ date: daysAgo(30), usdVnd: 26_000 }];
+/** Today's rate, and a different older one, so that the wrong day's rate shows. */
+const rate = () => [
+  { date: daysAgo(0), usdVnd: 26_000 },
+  { date: daysAgo(30), usdVnd: 25_000 },
+];
 
 /** Picks the currency in the top bar. */
 async function show(page: Page, currency: "USD" | "VND") {
-  const select = page.getByRole("banner").getByRole("combobox", { name: "Currency" });
-  await select.selectOption(currency);
-  await expect(select).toHaveValue(currency);
-  await expect(select).toBeEnabled();
+  const topBar = new TopBarPage(page);
+  await topBar.chooseCurrency(currency);
+  await expect(topBar.currency).toHaveValue(currency);
 }
 
 test.describe("Holding costs", () => {
@@ -62,10 +65,10 @@ test.describe("Holding costs", () => {
           },
           async () => {
             await form.condition.selectOption("NM");
-            await form.date.fill(daysAgo(2));
+            await form.date.fill(localDay(1));
           },
           async () => {
-            await form.date.fill(today());
+            await form.date.fill(localDay());
             await form.cost.fill("11");
           },
           async () => {
@@ -175,9 +178,9 @@ test.describe("Holding costs", () => {
   });
 
   test("SCRUM-31 TC-021: without a stored rate a cost is refused but a holding saves", async ({
+    page,
     cards,
     form,
-    holdings,
     main,
   }) => {
     const card = await cards([{ finish: "Normal" }]);
@@ -187,13 +190,15 @@ test.describe("Holding costs", () => {
       await expect(form.alerts).toHaveText(
         "No exchange rate is stored, so a cost cannot be saved. Clear the cost to save without it.",
       );
-      await holdings.open(main);
-      await expect(holdings.heading).toHaveText("Main");
-      await expect(holdings.items).toHaveCount(0);
+      const second = await page.context().newPage();
+      const portfolio = new HoldingsPage(second);
+      await portfolio.open(main);
+      await expect(portfolio.heading).toHaveText("Main");
+      await expect(portfolio.items).toHaveCount(0);
+      await second.close();
     });
     await test.step("2. Clear the cost and save", async () => {
-      await form.open(card.cardId);
-      await form.add();
+      await form.add({ cost: "" });
       await expect(form.status).toContainText("Added 1 to Main.");
     });
   });

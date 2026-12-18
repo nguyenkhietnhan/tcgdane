@@ -1,5 +1,6 @@
 /** Cards to add, and reads of the account's portfolios, for the holding tests (SCRUM-31). */
 import { call, seedSets, uniqueTag, type BrowseSeed, type SeedVariant } from "./browse-seed";
+import { addHolding } from "./portfolio-seed";
 
 export type HoldingCard = { seed: BrowseSeed; cardId: number; name: string; setName: string };
 
@@ -18,6 +19,12 @@ export async function seedCard(variants: SeedVariant[], graded: string[] = []): 
     });
   }
   return { seed, cardId: seed.ids[name], name, setName };
+}
+
+/** Puts one copy of the card's first variant into the portfolio, through the database. */
+export async function seedHolding(portfolioId: string, cardId: number) {
+  const [variant] = (await call("GET", `variant?product_id=eq.${cardId}&select=id`)) as { id: number }[];
+  await addHolding(portfolioId, variant.id);
 }
 
 /** The id of the portfolio every new account gets. */

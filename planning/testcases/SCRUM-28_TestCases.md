@@ -228,9 +228,9 @@
 
 | Step | Action | Data | Expected Result |
 |---|---|---|---|
-| 1 | Open the card page | N/A | Price and chart show, with no sign-in prompt |
+| 1 | Open the card page | N/A | Price and chart show without asking to sign in (the card's add form, SCRUM-31, has its own prompt) |
 
-**Expected Result (overall):** Price and chart show, with no sign-in prompt.
+**Expected Result (overall):** Price and chart show without asking to sign in (the card's add form, SCRUM-31, has its own prompt).
 
 ### TC-013: One day of history is not enough for any range
 

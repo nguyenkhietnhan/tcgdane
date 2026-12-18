@@ -1,11 +1,10 @@
 import { expect, test } from "../../fixtures/holding";
 import { accountConfigured, createVerifiedAccount, deleteAccount } from "../../helpers/account";
-import { daysAgo } from "../../helpers/dates";
-import { mainPortfolioId } from "../../helpers/holding-seed";
+import { daysAgo, localDay } from "../../helpers/dates";
+import { mainPortfolioId, seedHolding } from "../../helpers/holding-seed";
 import { addPortfolios } from "../../helpers/portfolio-seed";
 import { SignInPage } from "../../pages/sign-in.page";
 
-const today = (timeZone?: string) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
 const priced = (usd: number) => ({ checks: [{ date: daysAgo(1) }], price: { date: daysAgo(10), usd } });
 
 test.describe("Holdings in a portfolio", () => {
@@ -27,7 +26,7 @@ test.describe("Holdings in a portfolio", () => {
       await expect(holdings.items).toHaveCount(1);
       await expect(holdings.items).toContainText("Quantity: 2");
       await expect(holdings.items).toContainText("Condition: NM");
-      await expect(holdings.items).toContainText(`Bought: ${today()}`);
+      await expect(holdings.items).toContainText(`Bought: ${localDay()}`);
       await expect(holdings.items).toContainText("Cost per unit: —");
     });
   });
@@ -50,7 +49,7 @@ test.describe("Holdings in a portfolio", () => {
         "Normal · en",
         "Condition: NM",
         "Quantity: 2",
-        `Bought: ${today()}`,
+        `Bought: ${localDay()}`,
         "Cost per unit: —",
       ]) {
         await expect(holdings.items).toContainText(text);
@@ -66,10 +65,13 @@ test.describe("Holdings in a portfolio", () => {
     });
   });
 
-  test("SCRUM-31 TC-007: another collector's portfolio is not found", async ({ form, holdings }) => {
+  test("SCRUM-31 TC-007: another collector's portfolio is not found", async ({ cards, form, holdings, main }) => {
     void form; // Signs the collector in.
+    const card = await cards([{ finish: "Normal" }]);
     const other = await createVerifiedAccount("holding-other");
     try {
+      await seedHolding(main, card.cardId);
+      await seedHolding(await mainPortfolioId(other.id), card.cardId);
       await test.step("1. As the second, open the first's portfolio address", async () => {
         await holdings.open(await mainPortfolioId(other.id));
         await expect(holdings.notFound).toBeVisible();
@@ -85,21 +87,27 @@ test.describe("Holdings in a portfolio", () => {
 
   test("SCRUM-31 TC-008: a signed-out visitor of a portfolio signs in and returns to it", async ({
     page,
+    cards,
     account,
     main,
     holdings,
   }) => {
+    const card = await cards([{ finish: "Normal" }]);
+    await seedHolding(main, card.cardId);
     await test.step("1. Open the portfolio address", async () => {
       await holdings.open(main);
       await expect(page.getByRole("heading", { name: "Sign in to continue" })).toBeVisible();
       await expect(holdings.items).toHaveCount(0);
       await expect(holdings.total).toHaveCount(0);
+      await expect(holdings.main.getByText(card.name)).toHaveCount(0);
+      await expect(holdings.main.getByRole("heading", { name: "Main" })).toHaveCount(0);
     });
     await test.step("2. Sign in", async () => {
       await holdings.main.getByRole("link", { name: "Sign in" }).click();
       await new SignInPage(page).fillAndSubmit(account.email, account.password);
       await page.waitForURL(new RegExp(`/portfolio/${main}$`));
       await expect(holdings.heading).toHaveText("Main");
+      await expect(holdings.items).toContainText(card.name);
     });
   });
 
@@ -176,15 +184,25 @@ test.describe("Holdings in a portfolio", () => {
   test.describe("ahead of UTC", () => {
     test.use({ timezoneId: "Pacific/Kiritimati" });
 
-    test("SCRUM-31 TC-033: a collector ahead of UTC can save their today", async ({ cards, form, holdings, main }) => {
+    test("SCRUM-31 TC-033: a collector ahead of UTC can save their today", async ({
+      page,
+      cards,
+      form,
+      holdings,
+      main,
+    }) => {
       const card = await cards([{ finish: "Normal" }]);
+      // Yesterday at noon UTC is already the next day, today, in Kiritimati (UTC+14).
+      const utcDay = daysAgo(1);
+      const theirDay = daysAgo(0);
+      await page.clock.setFixedTime(new Date(`${utcDay}T12:00:00Z`));
       await test.step("1. Open the card page and save", async () => {
         await form.open(card.cardId);
-        await expect(form.date).toHaveValue(today("Pacific/Kiritimati"));
+        await expect(form.date).toHaveValue(theirDay);
         await form.add();
         await expect(form.status).toContainText("Added 1 to Main.");
         await holdings.open(main);
-        await expect(holdings.items).toContainText(`Bought: ${today("Pacific/Kiritimati")}`);
+        await expect(holdings.items).toContainText(`Bought: ${theirDay}`);
       });
     });
   });

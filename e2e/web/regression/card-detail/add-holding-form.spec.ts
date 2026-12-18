@@ -1,6 +1,6 @@
 import { expect, test } from "../../fixtures/holding";
 import { accountConfigured } from "../../helpers/account";
-import { daysAgo } from "../../helpers/dates";
+import { daysAgo, localDay } from "../../helpers/dates";
 import { addPortfolios, removePortfolio } from "../../helpers/portfolio-seed";
 import { signInAs } from "../../helpers/sign-in";
 import { AddHoldingForm } from "../../pages/add-holding.page";
@@ -10,9 +10,6 @@ const QUANTITY = "Enter a whole number from 1 to 100,000.";
 const COST_USD = "Enter an amount from 0 to 1,000,000 with at most 2 decimals, without commas.";
 const COST_VND = "Enter a whole number of dong from 0 to 25,000,000,000, without commas.";
 const DATE = "Enter a date from 1 January 1996 to today.";
-
-/** Today where the browser is. */
-const today = () => new Intl.DateTimeFormat("en-CA").format(new Date());
 
 test.describe("Add holding form", () => {
   test.skip(!accountConfigured, "Needs the local Supabase");
@@ -29,7 +26,7 @@ test.describe("Add holding form", () => {
       await expect(form.condition).toHaveValue("NM");
       await expect(form.condition.locator("option")).toHaveText(["NM", "LP", "MP", "HP", "DMG"]);
       await expect(form.quantity).toHaveValue("1");
-      await expect(form.date).toHaveValue(today());
+      await expect(form.date).toHaveValue(localDay());
       await expect(form.cost).toHaveValue("");
       await expect(form.currency).toHaveValue("USD");
     });
@@ -57,10 +54,11 @@ test.describe("Add holding form", () => {
   });
 
   test("SCRUM-31 TC-012: a graded variant asks for no condition", async ({ cards, form, holdings, main }) => {
-    const card = await cards([{ finish: "Holo" }], ["Holo"]);
+    const card = await cards([{ finish: "Normal" }, { finish: "Reverse" }], ["Reverse"]);
     await test.step("1. Open the card page and choose the graded variant", async () => {
       await form.open(card.cardId);
-      await expect(form.variant.locator("option:checked")).toHaveText("Holo · en · PSA 10");
+      await expect(form.condition).toBeVisible();
+      await form.variant.selectOption({ label: "Reverse · en · PSA 10" });
       await expect(form.condition).toHaveCount(0);
     });
     await test.step("2. Save", async () => {
@@ -87,6 +85,7 @@ test.describe("Add holding form", () => {
         await expect(form.submit).toBeEnabled();
         await expect(form.alerts).toHaveText(QUANTITY);
         await expect(form.quantity).toHaveValue(quantity);
+        await expect(form.cost).toHaveValue("5");
       }
     });
     await holdings.open(main);

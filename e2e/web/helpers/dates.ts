@@ -11,3 +11,8 @@ export function shownDate(date: string): string {
     new Date(`${date}T00:00:00Z`),
   );
 }
+
+/** Today where the browser is, "YYYY-MM-DD" (SCRUM-31); `daysBack` days earlier when given. */
+export function localDay(daysBack = 0, timeZone?: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date(Date.now() - daysBack * 24 * 60 * 60 * 1000));
+}
