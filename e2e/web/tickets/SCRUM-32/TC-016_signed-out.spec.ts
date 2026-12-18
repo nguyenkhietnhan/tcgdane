@@ -1,5 +1,6 @@
 import { expect, test } from "../../fixtures/holding";
 import { accountConfigured } from "../../helpers/account";
+import { call } from "../../helpers/browse-seed";
 import { holdCard } from "../../helpers/holding-seed";
 
 test.skip(!accountConfigured, "Needs the local Supabase");
@@ -20,4 +21,5 @@ test("SCRUM-32 TC-016: a signed-out collector is sent to sign in", async ({ page
     await holdings.save.click();
     await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent(`/portfolio/${main}`)}`);
   });
+  expect(await call("GET", `holding?portfolio_id=eq.${main}&select=quantity`)).toEqual([{ quantity: 1 }]);
 });

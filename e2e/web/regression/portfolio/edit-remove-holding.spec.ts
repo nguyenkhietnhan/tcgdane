@@ -159,7 +159,11 @@ test.describe("Editing and removing a holding", () => {
       await expect(holdings.items).toContainText("Quantity: 2");
     });
     await test.step("3. Switch the currency to USD", async () => {
-      await new TopBarPage(page).chooseCurrency("USD");
+      const topBar = new TopBarPage(page);
+      // A new account shows USD: look at the saved VND amount first, then switch back.
+      await topBar.chooseCurrency("VND");
+      await expect(holdings.items).toContainText("Cost per unit: 250,000 ₫");
+      await topBar.chooseCurrency("USD");
       await expect(holdings.items).toContainText("Cost per unit: $9.00");
     });
   });

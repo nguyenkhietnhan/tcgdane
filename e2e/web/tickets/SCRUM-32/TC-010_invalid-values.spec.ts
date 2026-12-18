@@ -4,7 +4,7 @@ import { holdCard } from "../../helpers/holding-seed";
 
 test.skip(!accountConfigured, "Needs the local Supabase");
 
-test("SCRUM-32 TC-010: invalid values are refused and kept in the form", async ({ cards, form: _signedIn, holdings, main }) => {
+test("SCRUM-32 TC-010: invalid values are refused and kept in the form", async ({ page, cards, form: _signedIn, holdings, main }) => {
   const card = await cards([{ finish: "Normal" }]);
   await holdCard(main, card.cardId);
   await holdings.open(main);
@@ -25,6 +25,7 @@ test("SCRUM-32 TC-010: invalid values are refused and kept in the form", async (
   });
   await test.step("3. Choose Cancel", async () => {
     await holdings.cancel.click();
+    await page.reload();
     await expect(holdings.items).toContainText("Quantity: 1");
     await expect(holdings.items).toContainText("Cost per unit: —");
   });
