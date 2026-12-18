@@ -20,3 +20,6 @@ export function formatUsd(usd: number): string {
 export function formatVnd(vnd: number): string {
   return `${vndFormat.format(roundVnd(vnd))} ₫`;
 }
+
+/** Shown wherever market prices are shown in VND (P-03). */
+export const CONVERTED_NOTE = "Prices are US market values converted to Vietnamese dong.";

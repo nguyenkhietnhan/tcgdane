@@ -200,6 +200,8 @@
 
 ### TC-010: Prices section shows no amounts or charts
 
+> Superseded by SCRUM-28 (P-04), which shows amounts and a chart: this now holds only for a variant with no saved price.
+
 - **Priority:** P2
 - **Labels:** automation
 - **Label reason:** automation: visible text; regression: temporary until P-04

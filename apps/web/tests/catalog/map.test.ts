@@ -265,6 +265,22 @@ describe("plain printing", () => {
         ...priced({ normal: { productId: 222 } }),
       }),
     );
-    expect(variants).toEqual([{ finish: "Normal", tcgplayerProductId: 222 }]);
+    expect(variants).toEqual([
+      { finish: "Normal", tcgplayerProductId: 222, productIdFromPrice: true },
+    ]);
+  });
+
+  it("marks only the IDs that the price data names", () => {
+    const variants = mapVariants(
+      bare({
+        variants: { normal: true, holo: true },
+        variants_detailed: [detail("holo", 333)],
+        ...priced({ normal: { productId: 222 } }),
+      }),
+    );
+    expect(variants).toEqual([
+      { finish: "Normal", tcgplayerProductId: 222, productIdFromPrice: true },
+      { finish: "Holofoil", tcgplayerProductId: 333 },
+    ]);
   });
 });

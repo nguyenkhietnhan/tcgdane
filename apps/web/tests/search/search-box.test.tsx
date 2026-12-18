@@ -82,3 +82,29 @@ describe("SearchPanel other states", () => {
     expect(html).not.toContain(">Clear<");
   });
 });
+
+describe("SearchPanel prices (P-05)", () => {
+  const priced = { ...full, price: { finish: "Holofoil", usd: 12.5, previousUsd: 10 } };
+
+  it("shows the finish, the price and the change with its direction", () => {
+    const html = render({ kind: "results", results: [priced] });
+    expect(html).toContain("Holofoil");
+    expect(html).toContain("$12.50");
+    expect(html).toContain('data-direction="up"');
+    expect(html).toContain("+$2.50 (+25.00%)");
+    expect(html).not.toContain("Vietnamese dong");
+  });
+
+  it("shows dashes and no finish without a price", () => {
+    const html = render({ kind: "results", results: [{ ...full, price: null }] });
+    expect(html).toContain('data-testid="row-price">\u2014<');
+    expect(html).toContain('data-testid="row-change">\u2014<');
+  });
+
+  it("shows VND with the converted note", () => {
+    const html = render({ kind: "results", results: [priced], currency: "VND", vndRate: 25000 });
+    expect(html).toContain("313,000 \u20ab");
+    expect(html).toContain("+63,000 \u20ab (+25.00%)");
+    expect(html).toContain("Prices are US market values converted to Vietnamese dong.");
+  });
+});

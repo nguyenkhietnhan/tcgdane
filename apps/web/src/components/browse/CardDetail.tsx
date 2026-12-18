@@ -1,18 +1,24 @@
 import Link from "next/link";
 import type { CardDetailData, CardVariant } from "@/lib/browse/card";
 import { formatDataDate, priceFreshness } from "@/lib/browse/freshness";
+import { currentUsd } from "@/lib/browse/history";
 import { setHref } from "@/lib/browse/set-href";
 import type { Currency } from "@/lib/currency";
+import { CONVERTED_NOTE, formatUsd, formatVnd, usdToVnd } from "@/lib/money";
+import { PriceChart } from "./PriceChart";
 import styles from "./browse.module.css";
 
 const variantLabel = (v: CardVariant) => [v.finish, v.language, v.grade].filter(Boolean).join(" · ");
 
-/** One variant's price freshness (P-02). Amounts and charts come with P-04. */
-function PriceLine({ variant, now }: { variant: CardVariant; now: Date }) {
-  const { checkedOn } = variant;
+type Money = ((usd: number) => string) | null;
+
+/** One variant's market price (P-04) and how current it is (P-02). `money` is null when amounts cannot be shown. */
+function PriceLine({ variant, now, money }: { variant: CardVariant; now: Date; money: Money }) {
+  const { checkedOn, price } = variant;
+  const amount = price && money ? `${money(currentUsd(price))} · ` : "";
   return (
     <li data-testid="price-line">
-      {`${variantLabel(variant)}: ${checkedOn === null ? "Insufficient data" : `Last updated ${formatDataDate(checkedOn)}`}`}
+      {`${variantLabel(variant)}: ${checkedOn === null ? "Insufficient data" : `${amount}Last updated ${formatDataDate(checkedOn)}`}`}
       {priceFreshness(checkedOn, now) === "stale" ? (
         <>
           {" "}
@@ -23,11 +29,16 @@ function PriceLine({ variant, now }: { variant: CardVariant; now: Date }) {
   );
 }
 
-export const CONVERTED_NOTE = "Prices are US market values converted to Vietnamese dong.";
+export { CONVERTED_NOTE };
+export const NO_RATE_MESSAGE = "Prices in VND are unavailable right now.";
 
-type Props = { card: CardDetailData; now: Date; currency?: Currency };
+/** `vndRate` is VND for one USD today, used only with VND; null when there is no usable rate. */
+type Props = { card: CardDetailData; now: Date; currency?: Currency; vndRate?: number | null };
 
-export function CardDetail({ card, now, currency = "USD" }: Props) {
+export function CardDetail({ card, now, currency = "USD", vndRate = null }: Props) {
+  const money: Money =
+    currency === "USD" ? formatUsd : vndRate === null ? null : (usd) => formatVnd(usdToVnd(usd, vndRate));
+  const priced = card.variants.flatMap((v) => (v.price ? [{ id: v.id, label: variantLabel(v), price: v.price }] : []));
   return (
     <article className={styles.detail}>
       {card.imageUrl ? (
@@ -72,15 +83,19 @@ export function CardDetail({ card, now, currency = "USD" }: Props) {
         <section aria-labelledby="prices-heading">
           <h2 id="prices-heading">Prices</h2>
           {currency === "VND" ? <p className={styles.meta}>{CONVERTED_NOTE}</p> : null}
+          {money === null ? <p>{NO_RATE_MESSAGE}</p> : null}
           {card.variants.length === 0 ? (
             <p>Insufficient data</p>
           ) : (
             <ul className={styles.variantList}>
               {card.variants.map((v) => (
-                <PriceLine key={v.id} variant={v} now={now} />
+                <PriceLine key={v.id} variant={v} now={now} money={money} />
               ))}
             </ul>
           )}
+          {money !== null && priced.length > 0 ? (
+            <PriceChart key={card.id} variants={priced} currency={currency} vndRate={vndRate ?? undefined} />
+          ) : null}
         </section>
       </div>
     </article>

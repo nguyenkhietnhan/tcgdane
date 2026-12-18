@@ -12,6 +12,10 @@ export const FX_URLS: ((date: string) => string)[] = [
   (date) => `https://${date}.currency-api.pages.dev/v1/currencies/usd.min.json`,
 ];
 
+/** A rate outside this range (VND per USD, bounds included) is a fault at the source (SCRUM-84). */
+export const MIN_USD_VND = 20_000;
+export const MAX_USD_VND = 35_000;
+
 type RawFile = { date?: unknown; usd?: { vnd?: unknown } };
 
 export function createCurrencyApiSource(options: PacedOptions = {}): FxSource {
@@ -52,8 +56,12 @@ export function createCurrencyApiSource(options: PacedOptions = {}): FxSource {
     async rateOn(date) {
       return file(date, (body) => {
         const rate = body?.usd?.vnd;
-        if (body?.date !== date || typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0) {
+        if (body?.date !== date || typeof rate !== "number") {
           throw new SourceError(`${date}: unexpected answer`);
+        }
+        // Written as "not inside", so that NaN is refused too.
+        if (!(rate >= MIN_USD_VND && rate <= MAX_USD_VND)) {
+          throw new SourceError(`${date}: rate ${rate} outside ${MIN_USD_VND}-${MAX_USD_VND}`);
         }
         return rate;
       });

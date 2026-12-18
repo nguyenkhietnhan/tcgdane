@@ -17,7 +17,7 @@ vi.mock("react", async (importOriginal) => {
 
 const maybeSingle = vi.fn();
 const from = vi.fn(() => ({
-  select: () => ({ eq: () => ({ eq: () => ({ maybeSingle }) }) }),
+  select: () => ({ eq: () => ({ eq: () => ({ order: () => ({ maybeSingle }) }) }) }),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from }) }));
 

@@ -42,6 +42,21 @@ describe("price store", () => {
     });
   });
 
+  it("records a run through record_price_run", async () => {
+    const { store, calls } = storeWith(() => null);
+    await store.recordRun("tcgcsv", "2026-12-16");
+    expect(calls[0].url.pathname).toBe("/rest/v1/rpc/record_price_run");
+    expect(calls[0].body).toEqual({ p_source: "tcgcsv", p_date: "2026-12-16" });
+  });
+
+  it("goes on only when the database has no such function yet", async () => {
+    const failing = (code: string) =>
+      createSupabaseStore("http://db.test", "key", (async () =>
+        Response.json({ code, message: "nope" }, { status: 404 })) as typeof fetch);
+    await expect(failing("PGRST202").recordRun("tcgcsv", "2026-12-16")).resolves.toBeUndefined();
+    await expect(failing("42501").recordRun("tcgcsv", "2026-12-16")).rejects.toThrow("nope");
+  });
+
   it("refuses an unexpected answer", async () => {
     const { store } = storeWith(() => ({ added: 1 }));
     await expect(store.writePrices("tcgcsv", "2026-12-16", [])).rejects.toThrow("unexpected");

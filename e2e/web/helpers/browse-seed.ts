@@ -15,6 +15,8 @@ export type SeedVariant = {
   checks?: { date: string; source?: string }[];
   /** A price point to add (SCRUM-26): since when the price applies, and its amount in USD. */
   price?: { date: string; usd: number };
+  /** Several price points (SCRUM-28), such as a history; the source defaults to "tcgcsv". */
+  prices?: { date: string; usd: number; source?: string }[];
 };
 
 export type BrowseCard = {
@@ -58,7 +60,7 @@ export function uniqueTag(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-async function call(method: string, path: string, body?: unknown): Promise<unknown[]> {
+export async function call(method: string, path: string, body?: unknown): Promise<unknown[]> {
   const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY as string;
   const response = await fetch(`${process.env.E2E_SUPABASE_URL}/rest/v1/${path}`, {
     method,
@@ -177,9 +179,12 @@ async function seedPrices(seeded: { seed: SeedVariant; product_id?: number; fini
     (v.seed.checks ?? []).map((c) => ({ variant_id: idOf(v), source: c.source ?? "tcgcsv", last_checked_on: c.date })),
   );
   const points = seeded.flatMap((v) =>
-    v.seed.price
-      ? [{ variant_id: idOf(v), source: "tcgcsv", effective_date: v.seed.price.date, market_price_usd: v.seed.price.usd }]
-      : [],
+    [...(v.seed.price ? [v.seed.price] : []), ...(v.seed.prices ?? [])].map((p: { date: string; usd: number; source?: string }) => ({
+      variant_id: idOf(v),
+      source: p.source ?? "tcgcsv",
+      effective_date: p.date,
+      market_price_usd: p.usd,
+    })),
   );
   if (checks.length > 0) await call("POST", "price_check", checks);
   if (points.length > 0) await call("POST", "price_point", points);

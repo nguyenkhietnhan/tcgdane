@@ -11,6 +11,8 @@ export type PriceStore = {
   listVariants(): Promise<VariantToPrice[]>;
   /** One transaction. */
   writePrices(source: string, date: string, prices: VariantPrice[]): Promise<WriteResult>;
+  /** Records a data date on which the whole run had no failure (SCRUM-86). */
+  recordRun(source: string, date: string): Promise<void>;
 };
 
 const PAGE_SIZE = 1000;
@@ -76,6 +78,12 @@ export function createSupabaseStore(
       if (error) throw new Error(error.message);
       if (!isWriteResult(data)) throw new Error("ingest_prices returned an unexpected value");
       return data;
+    },
+
+    async recordRun(source, date) {
+      const { error } = await client.rpc("record_price_run", { p_source: source, p_date: date });
+      // PGRST202: the database does not have the function yet, so there is nothing to record into.
+      if (error && error.code !== "PGRST202") throw new Error(error.message);
     },
   };
 }
