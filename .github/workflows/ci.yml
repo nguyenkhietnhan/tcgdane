@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   checks:
@@ -42,6 +43,9 @@ jobs:
 
   e2e-web:
     name: e2e-web
+    # Slow, so not run on pull requests: it runs on push to main and by hand.
+    # The regression suite runs separately on regression-* branches.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
