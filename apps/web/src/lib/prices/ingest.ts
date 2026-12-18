@@ -131,5 +131,13 @@ export async function runIngest({
   }
 
   if (summary.priced === 0) fail("run", "no variant was priced");
+  // Only a run with no failure at all counts as having checked this data date (SCRUM-86).
+  if (summary.failures.length === 0) {
+    try {
+      await store.recordRun(source.name, date);
+    } catch (error) {
+      fail("recording the run", error);
+    }
+  }
   return summary;
 }

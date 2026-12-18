@@ -1,6 +1,13 @@
 import { cache } from "react";
 import { latestDate } from "@/lib/browse/freshness";
-import { type PriceCheckRow, type PricePointRow, type VariantPrice, variantPrice } from "@/lib/browse/history";
+import {
+  newestCheck,
+  type PriceCheckRow,
+  type PricePointRow,
+  type PriceRunRow,
+  type VariantPrice,
+  variantPrice,
+} from "@/lib/browse/history";
 import { createClient } from "@/lib/supabase/server";
 
 export type CardVariant = {
@@ -53,7 +60,7 @@ export function parseCardId(value: string): number | null {
 }
 
 /** Turns a database row into what the page shows. Variants are sorted by finish, then language. */
-export function mapCard(row: CardRow): CardDetailData | null {
+export function mapCard(row: CardRow, runs: PriceRunRow[] = []): CardDetailData | null {
   const set = Array.isArray(row.card_set) ? row.card_set[0] : row.card_set;
   if (!set) return null;
   const game = Array.isArray(set.game) ? set.game[0] : set.game;
@@ -65,7 +72,7 @@ export function mapCard(row: CardRow): CardDetailData | null {
       language: v.language,
       grade: v.grade_company && v.grade_value !== null ? `${v.grade_company} ${Number(v.grade_value)}` : null,
       checkedOn: latestDate((v.price_check ?? []).map((c) => c.last_checked_on)),
-      price: variantPrice(v.price_check ?? [], v.price_point ?? []),
+      price: variantPrice(v.price_check ?? [], v.price_point ?? [], runs),
     }))
     .sort((a, b) => a.finish.localeCompare(b.finish) || a.language.localeCompare(b.language));
   return {
@@ -77,6 +84,26 @@ export function mapCard(row: CardRow): CardDetailData | null {
     set: { gameSlug: game.slug, code: set.code, name: set.name },
     variants,
   };
+}
+
+/**
+ * The recorded price runs of the given sources (SCRUM-86), newest first so a row limit on the
+ * server only drops dates older than any range. None while the database has no such table.
+ */
+async function getPriceRuns(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  sources: string[],
+): Promise<PriceRunRow[]> {
+  if (sources.length === 0) return [];
+  const { data, error } = await supabase
+    .from("price_run")
+    .select("source, data_date")
+    .in("source", sources)
+    .order("data_date", { ascending: false });
+  // PGRST205: the table is not there yet. Any other failure is a real one.
+  if (error?.code === "PGRST205") return [];
+  if (error) throw error;
+  return data as PriceRunRow[];
 }
 
 /**
@@ -94,5 +121,8 @@ export const getCard = cache(async (id: number): Promise<CardDetailData | null> 
     .order("effective_date", { referencedTable: "variant.price_point", ascending: false })
     .maybeSingle();
   if (error) throw error;
-  return data ? mapCard(data as unknown as CardRow) : null;
+  if (!data) return null;
+  const row = data as unknown as CardRow;
+  const sources = (row.variant ?? []).flatMap((v) => newestCheck(v.price_check ?? [])?.source ?? []);
+  return mapCard(row, await getPriceRuns(supabase, [...new Set(sources)]));
 });

@@ -17,7 +17,7 @@ Row-level security is on for every table. Anything not listed is refused. `servi
 | Table | anon | authenticated | Rows a collector can reach |
 |---|---|---|---|
 | game, card_set, product, variant | read | read | all |
-| price_point, price_check | read | read | all |
+| price_point, price_check, price_run (SCRUM-86) | read | read | all |
 | profile | none | read; insert (`user_id`, `currency`); update (`currency`) | `user_id` is theirs |
 | portfolio | none | read, insert, update (`name`), delete | `user_id` is theirs |
 | holding | none | read, insert, update, delete | its portfolio is theirs, both before and after a change |
