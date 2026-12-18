@@ -18,6 +18,7 @@ export const HOLDING_MESSAGES = {
   condition: "Choose a condition.",
   noRate: "No exchange rate is stored, so a cost cannot be saved. Clear the cost to save without it.",
   unverified: "Verify your email before adding cards.",
+  unverifiedChange: "Verify your email before changing your holdings.",
   variant: "That variant is not part of this card.",
   tooMany: "One holding can have at most 100,000 copies.",
   gone: "This holding no longer exists.",

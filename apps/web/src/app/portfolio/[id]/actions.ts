@@ -8,7 +8,6 @@ import { isAuthServiceFailure } from "@/lib/portfolio/auth";
 import { deleteHolding, type Edit, type Shown, type Target, updateHolding, type Written } from "@/lib/portfolio/change";
 import {
   CONDITIONS,
-  type Condition,
   convertCost,
   type EditInput,
   HOLDING_MESSAGES,
@@ -50,7 +49,7 @@ async function change(
     const supabase = await createClient();
     const { data, error } = await supabase.auth.getUser();
     if (data.user) {
-      if (!data.user.email_confirmed_at) return failure(HOLDING_MESSAGES.unverified);
+      if (!data.user.email_confirmed_at) return failure(HOLDING_MESSAGES.unverifiedChange);
       result = isId(portfolioId) && isId(holdingId) ? await run(supabase) : { status: "gone" };
     } else if (isAuthServiceFailure(error)) {
       result = notSaved((error as { code?: string }).code);
@@ -90,15 +89,15 @@ export async function editHolding(
     if ("errors" in parsed) return { status: "error", errors: parsed.errors };
     const { quantity, cost } = parsed.values;
 
-    // A stored null is a graded card or sealed product, which has no condition.
-    let condition: Condition | null = null;
+    const edit: Edit = { quantity };
+    // A stored null is a graded card or sealed product, which has no condition. An unchanged one is
+    // not written: the database checks a written condition against the card as it is today, which a
+    // catalog correction may have made sealed or graded since.
     if (row.condition !== null) {
       const chosen = CONDITIONS.find((c) => c === input.condition);
       if (!chosen) return failure(HOLDING_MESSAGES.condition);
-      condition = chosen;
+      if (chosen !== row.condition) edit.condition = chosen;
     }
-
-    const edit: Edit = { quantity, condition };
     const before = shown.cost;
     const unchanged =
       cost === null

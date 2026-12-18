@@ -93,6 +93,11 @@ describe("editHolding", () => {
     ]);
   });
 
+  it("does not write an unchanged condition", async () => {
+    await edit({ condition: "NM" });
+    expect(writes("update")).toEqual([{ quantity: 3 }]);
+  });
+
   it("removes a cleared cost", async () => {
     await edit({ cost: "" });
     expect(writes("update")).toEqual([
@@ -103,7 +108,7 @@ describe("editHolding", () => {
   it("gives a graded card no condition", async () => {
     stored = { condition: null, purchase_date: "2026-01-10" };
     await edit({ condition: "" }, { quantity: 1, condition: null, cost: null });
-    expect(writes("update")).toMatchObject([{ condition: null }]);
+    expect(writes("update")[0]).not.toHaveProperty("condition");
     expect(calls).toContainEqual(["filter", "condition", "is", null]);
     expect(calls).toContainEqual(["filter", "cost_currency", "is", null]);
   });
@@ -134,7 +139,7 @@ describe("editHolding", () => {
 
   it("refuses an unverified collector and sends a signed-out one to sign in", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
-    expect(await edit()).toEqual({ status: "error", message: MESSAGES.unverified });
+    expect(await edit()).toEqual({ status: "error", message: MESSAGES.unverifiedChange });
     getUser.mockResolvedValue({ data: { user: null }, error: null });
     await expect(edit()).rejects.toThrow("REDIRECT /sign-in?next=");
     expect(writes("update")).toEqual([]);

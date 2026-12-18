@@ -9,7 +9,7 @@ Paths are from `apps/web/`. Design: [plan.md](./plan.md), [contract](./contracts
 
 ## Phase 2: User Story 1 - Correct a holding
 
-- [X] T003 [US1] Conditional update in `src/lib/portfolio/change.ts` (data-model.md `holding.quantity`, `holding.condition`, `holding.cost_usd`, `holding.cost_vnd`, `holding.cost_currency`), with tests in `tests/portfolio/change.test.ts`
+- [X] T003 [US1] Conditional update in `src/lib/portfolio/change.ts` (data-model.md `holding.quantity`, `holding.condition`, `holding.cost_usd`, `holding.cost_vnd`, `holding.cost_currency`), with tests in `tests/portfolio/holding-actions.test.ts`
 - [X] T004 [US1] Action `editHolding` in `src/app/portfolio/[id]/actions.ts`, with tests in `tests/portfolio/holding-actions.test.ts`
 - [X] T005 [US1] Edit form in `src/components/portfolio/HoldingItems.tsx`, used by `HoldingList.tsx`
 
@@ -21,3 +21,8 @@ Paths are from `apps/web/`. Design: [plan.md](./plan.md), [contract](./contracts
 ## Phase 4: Polish
 
 - [X] T008 Describe the feature in `CLAUDE.md`; run lint, typecheck and tests
+
+## Review fixes (round 1)
+
+- [X] T009 Write `condition` only when it changed, in `src/app/portfolio/[id]/actions.ts`, with a test
+- [X] T010 Verify-email message that fits a change, in `src/lib/portfolio/holding.ts`

@@ -11,10 +11,10 @@ export type Shown = { quantity: number; condition: Condition | null; cost: Cost 
 
 export type Target = { portfolioId: string; holdingId: string; shown: Shown };
 
-/** The columns an edit writes. The cost columns are left out when the cost did not change. */
+/** The columns an edit writes. Condition and cost are left out when they did not change. */
 export type Edit = {
   quantity: number;
-  condition: Condition | null;
+  condition?: Condition;
   cost_usd?: number | null;
   cost_vnd?: number | null;
   cost_currency?: Cost["currency"] | null;
