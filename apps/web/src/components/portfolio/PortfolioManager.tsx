@@ -1,6 +1,7 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
+import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { type FormEvent, useState, useSyncExternalStore, useTransition } from "react";
 import {
@@ -125,7 +126,9 @@ export function PortfolioManager({ portfolios }: { portfolios: Portfolio[] }) {
                 </form>
               ) : (
                 <div className={styles.row}>
-                  <span className={styles.name}>{portfolio.name}</span>
+                  <Link href={`/portfolio/${portfolio.id}`} className={styles.name}>
+                    {portfolio.name}
+                  </Link>
                   {portfolio.isDefault && <span className={styles.badge}>Default</span>}
                   <span className={styles.count}>
                     {portfolio.holdings} {portfolio.holdings === 1 ? "holding" : "holdings"}

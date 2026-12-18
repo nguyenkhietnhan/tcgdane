@@ -3,10 +3,10 @@ import { withReturnPath } from "@/lib/return-path";
 import styles from "@/app/sign-up/sign-up.module.css";
 
 /** Shown instead of an account page or action when the visitor is signed out. */
-export function SignInPrompt({ returnTo }: { returnTo: string }) {
+export function SignInPrompt({ returnTo, heading: Heading = "h1" }: { returnTo: string; heading?: "h1" | "h2" }) {
   return (
     <section className={styles.main} aria-labelledby="sign-in-prompt-title">
-      <h1 id="sign-in-prompt-title">Sign in to continue</h1>
+      <Heading id="sign-in-prompt-title">Sign in to continue</Heading>
       <p>You need an account to do this. Browsing the catalog stays open to everyone.</p>
       <p>
         <Link href={withReturnPath("/sign-in", returnTo)} className={styles.submit}>
