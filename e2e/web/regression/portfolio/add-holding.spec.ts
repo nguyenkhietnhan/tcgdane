@@ -192,10 +192,12 @@ test.describe("Holdings in a portfolio", () => {
       main,
     }) => {
       const card = await cards([{ finish: "Normal" }]);
-      // Yesterday at noon UTC is already the next day, today, in Kiritimati (UTC+14).
-      const utcDay = daysAgo(1);
-      const theirDay = daysAgo(0);
-      await page.clock.setFixedTime(new Date(`${utcDay}T12:00:00Z`));
+      // From 10:00 UTC, Kiritimati (UTC+14) is really on the next day, so the server is tested too.
+      // Before that, the browser is set to yesterday noon UTC: their date still differs from the UTC
+      // date there, which tests the form's default (the server rightly refuses a day not begun anywhere).
+      const ahead = new Date().getUTCHours() >= 10;
+      if (!ahead) await page.clock.setFixedTime(new Date(`${daysAgo(1)}T12:00:00Z`));
+      const theirDay = daysAgo(ahead ? -1 : 0);
       await test.step("1. Open the card page and save", async () => {
         await form.open(card.cardId);
         await expect(form.date).toHaveValue(theirDay);

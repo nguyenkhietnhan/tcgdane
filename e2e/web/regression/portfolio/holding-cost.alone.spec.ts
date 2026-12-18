@@ -2,7 +2,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../../fixtures/holding";
 import { accountConfigured } from "../../helpers/account";
-import { daysAgo, localDay } from "../../helpers/dates";
+import { daysAgo } from "../../helpers/dates";
 import { withRates } from "../../helpers/rate-seed";
 import { HoldingsPage } from "../../pages/holdings.page";
 import { TopBarPage } from "../../pages/top-bar.page";
@@ -22,6 +22,8 @@ async function show(page: Page, currency: "USD" | "VND") {
 
 test.describe("Holding costs", () => {
   test.skip(!accountConfigured, "Needs the local Supabase");
+  // Rates are stored by UTC day, so the browser's purchase date must be the UTC day too.
+  test.use({ timezoneId: "UTC" });
 
   test("SCRUM-31 TC-003: matching additions merge into one holding", async ({ cards, form, holdings, main }) => {
     const card = await cards([{ finish: "Normal" }]);
@@ -65,10 +67,10 @@ test.describe("Holding costs", () => {
           },
           async () => {
             await form.condition.selectOption("NM");
-            await form.date.fill(localDay(1));
+            await form.date.fill(daysAgo(1));
           },
           async () => {
-            await form.date.fill(localDay());
+            await form.date.fill(daysAgo(0));
             await form.cost.fill("11");
           },
           async () => {
