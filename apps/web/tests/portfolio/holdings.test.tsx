@@ -11,6 +11,7 @@ const row = (id: number, sources: [string, string][]): HoldingRow => ({
   purchase_date: "2026-01-10",
   cost_usd: "10.00",
   cost_vnd: "260000.00",
+  cost_currency: "USD",
   variant: {
     id,
     finish: "Normal",
@@ -73,7 +74,7 @@ describe("listHoldings", () => {
       cardName: "Card 1",
       setName: "Base",
       variant: "Normal · en",
-      cost: { usd: 10, vnd: 260_000 },
+      cost: { usd: 10, vnd: 260_000, currency: "USD" },
       priceUsd: 12.34,
     });
     expect(holdings.at(-1)?.priceUsd).toBeNull();
@@ -92,11 +93,11 @@ describe("HoldingList", () => {
     condition: "NM",
     quantity: 2,
     purchaseDate: "2026-01-10",
-    cost: { usd: 10, vnd: 260_000 },
+    cost: { usd: 10, vnd: 260_000, currency: "USD" },
     priceUsd: 12.34,
   };
   const render = (holdings: Holding[], currency: "USD" | "VND" = "USD", vndRate: number | null = null) =>
-    renderToStaticMarkup(<HoldingList name="Main" holdings={holdings} currency={currency} vndRate={vndRate} />);
+    renderToStaticMarkup(<HoldingList portfolioId="p1" name="Main" holdings={holdings} currency={currency} vndRate={vndRate} />);
 
   it("shows the total and the saved cost in USD", () => {
     const html = render([holding]);

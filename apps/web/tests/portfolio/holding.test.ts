@@ -4,6 +4,7 @@ import {
   type HoldingInput,
   HOLDING_MESSAGES as MESSAGES,
   marketTotal,
+  parseEdit,
   parseHolding,
 } from "@/lib/portfolio/holding";
 
@@ -96,5 +97,22 @@ describe("marketTotal", () => {
     });
     expect(marketTotal([{ quantity: 3, priceUsd: 0.1 }, { quantity: 1, priceUsd: 0.2 }]).usd).toBe(0.5);
     expect(marketTotal([])).toEqual({ usd: 0, unpriced: 0 });
+  });
+});
+
+describe("parseEdit", () => {
+  const input = { quantity: " 3 ", condition: "NM", cost: "", costCurrency: "USD" };
+
+  it("reads a quantity and an optional cost", () => {
+    expect(parseEdit(input)).toEqual({ values: { quantity: 3, cost: null } });
+    expect(parseEdit({ ...input, cost: "12.5" })).toEqual({
+      values: { quantity: 3, cost: { amount: 12.5, currency: "USD" } },
+    });
+  });
+
+  it("has the limits of adding", () => {
+    expect(parseEdit({ ...input, quantity: "100001", cost: "1.5", costCurrency: "VND" })).toEqual({
+      errors: { quantity: MESSAGES.quantity, cost: MESSAGES.costVnd },
+    });
   });
 });

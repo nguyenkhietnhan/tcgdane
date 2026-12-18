@@ -32,3 +32,28 @@ export async function mainPortfolioId(userId: string): Promise<string> {
   const [row] = (await call("GET", `portfolio?user_id=eq.${userId}&name=eq.Main&select=id`)) as { id: string }[];
   return row.id;
 }
+
+/** Puts a holding of one finish of the card into the portfolio, with the given column values. */
+export async function holdCard(
+  portfolioId: string,
+  cardId: number,
+  values: Record<string, unknown> = {},
+  finish = "Normal",
+) {
+  const [variant] = (await call(
+    "GET",
+    `variant?product_id=eq.${cardId}&finish=eq.${encodeURIComponent(finish)}&select=id`,
+  )) as { id: number }[];
+  await call("POST", "holding", {
+    portfolio_id: portfolioId,
+    variant_id: variant.id,
+    condition: "NM",
+    quantity: 1,
+    ...values,
+  });
+}
+
+/** Changes every holding of the portfolio, as another tab or device would. */
+export async function changeHoldings(portfolioId: string, values: Record<string, unknown>) {
+  await call("PATCH", `holding?portfolio_id=eq.${portfolioId}`, values);
+}

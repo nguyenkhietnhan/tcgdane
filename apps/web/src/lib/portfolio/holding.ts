@@ -18,8 +18,12 @@ export const HOLDING_MESSAGES = {
   condition: "Choose a condition.",
   noRate: "No exchange rate is stored, so a cost cannot be saved. Clear the cost to save without it.",
   unverified: "Verify your email before adding cards.",
+  unverifiedChange: "Verify your email before changing your holdings.",
   variant: "That variant is not part of this card.",
   tooMany: "One holding can have at most 100,000 copies.",
+  gone: "This holding no longer exists.",
+  notEdited: "This holding changed, so nothing was saved. Its current values are shown.",
+  notRemoved: "This holding changed, so it was not removed. Its current values are shown.",
 };
 
 /** What the form sends. Everything is text, and a direct request can send anything. */
@@ -58,29 +62,50 @@ function latestDate(today: string, now: Date): string {
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
+function parseQuantity(value: unknown, errors: HoldingErrors): number {
+  const quantityText = text(value);
+  const quantity = /^\d+$/.test(quantityText) ? Number(quantityText) : 0;
+  if (quantity < 1 || quantity > QUANTITY_MAX) errors.quantity = HOLDING_MESSAGES.quantity;
+  return quantity;
+}
+
+/** An empty cost is no cost. */
+function parseCost(value: unknown, costCurrency: string, errors: HoldingErrors): HoldingValues["cost"] {
+  const costText = text(value);
+  if (costText === "") return null;
+  const currency = isCurrency(costCurrency) ? costCurrency : null;
+  const pattern = currency === "VND" ? /^\d+$/ : /^\d+(\.\d{1,2})?$/;
+  const amount = pattern.test(costText) ? Number(costText) : Number.NaN;
+  if (currency && amount <= COST_MAX[currency]) return { amount, currency };
+  errors.cost = currency === "VND" ? HOLDING_MESSAGES.costVnd : HOLDING_MESSAGES.costUsd;
+  return null;
+}
+
 export function parseHolding(input: HoldingInput, now: Date): { values: HoldingValues } | { errors: HoldingErrors } {
   const errors: HoldingErrors = {};
 
-  const quantityText = text(input.quantity);
-  const quantity = /^\d+$/.test(quantityText) ? Number(quantityText) : 0;
-  if (quantity < 1 || quantity > QUANTITY_MAX) errors.quantity = HOLDING_MESSAGES.quantity;
+  const quantity = parseQuantity(input.quantity, errors);
 
   const purchaseDate = text(input.purchaseDate);
   if (!isDate(purchaseDate) || purchaseDate < FIRST_DATE || purchaseDate > latestDate(text(input.today), now)) {
     errors.date = HOLDING_MESSAGES.date;
   }
 
-  let cost: HoldingValues["cost"] = null;
-  const costText = text(input.cost);
-  if (costText !== "") {
-    const currency = isCurrency(input.costCurrency) ? input.costCurrency : null;
-    const pattern = currency === "VND" ? /^\d+$/ : /^\d+(\.\d{1,2})?$/;
-    const amount = pattern.test(costText) ? Number(costText) : Number.NaN;
-    if (currency && amount <= COST_MAX[currency]) cost = { amount, currency };
-    else errors.cost = currency === "VND" ? HOLDING_MESSAGES.costVnd : HOLDING_MESSAGES.costUsd;
-  }
+  const cost = parseCost(input.cost, input.costCurrency, errors);
 
   return Object.keys(errors).length > 0 ? { errors } : { values: { quantity, purchaseDate, cost } };
+}
+
+/** What the edit form sends (SCRUM-32). */
+export type EditInput = { quantity: string; condition: string; cost: string; costCurrency: string };
+
+export function parseEdit(
+  input: EditInput,
+): { values: Pick<HoldingValues, "quantity" | "cost"> } | { errors: HoldingErrors } {
+  const errors: HoldingErrors = {};
+  const quantity = parseQuantity(input.quantity, errors);
+  const cost = parseCost(input.cost, input.costCurrency, errors);
+  return Object.keys(errors).length > 0 ? { errors } : { values: { quantity, cost } };
 }
 
 const cents = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100;
