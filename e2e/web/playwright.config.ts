@@ -38,9 +38,10 @@ export default defineConfig({
     cwd: path.resolve(__dirname, "../.."),
     command: isCI
       ? "npm run build -w @tcgdane/web && npm run start -w @tcgdane/web"
-      : "npm run dev -w @tcgdane/web",
+      : `npm run dev -w @tcgdane/web${process.env.E2E_PORT ? ` -- -p ${process.env.E2E_PORT}` : ""}`,
     url: baseURL,
-    reuseExistingServer: !isCI,
+    // run-e2e.mjs picks a free port, so nothing is there to reuse; an explicit E2E_BASE_URL still reuses a running app.
+    reuseExistingServer: !isCI && !process.env.E2E_PORT,
     timeout: 240_000,
   },
 });

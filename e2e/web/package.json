@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "e2e": "playwright test",
+    "e2e": "node run-e2e.mjs",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

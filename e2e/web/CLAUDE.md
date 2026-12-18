@@ -5,7 +5,7 @@ Playwright browser tests for the web app in `apps/web`. Paths here are from `e2e
 ## Run
 
 - First time: `npx playwright install chromium` (from the repo root; on Linux add `--with-deps`).
-- `npm run e2e` from the repo root. The config starts the app itself (`npm run dev` locally; build and start in CI). If an app is already running at `E2E_BASE_URL` (default `http://localhost:3000`), a local run reuses it; CI always starts its own.
+- `npm run e2e` from the repo root. The config starts the app itself (`npm run dev` locally; build and start in CI). Locally, `run-e2e.mjs` picks a free port and starts its own app there, so a stale server on 3000 cannot break a run. To test an app you already run, set `E2E_BASE_URL` (it is reused); CI always starts its own.
 - Type check: `npm run typecheck -w @tcgdane/e2e-web`.
 - Output goes to `playwright-report/` and `test-results/` (git-ignored). A failure keeps a screenshot; a retried test (one retry in CI, none locally) keeps a trace. Open a report with `npx playwright show-report e2e/web/playwright-report`.
 
