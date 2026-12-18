@@ -12,7 +12,7 @@ test("SCRUM-86 TC-015: search result prices do not change", async ({ page }) => 
         await search.open("/");
         await search.type(term);
         await expect(row("Missed")).toHaveCount(1);
-        await expect(row("Missed")).toContainText("$5.00");
+        await expect(row("Missed").getByTestId("row-price")).toHaveText("$5.00");
       });
       await test.step("2. Look at the one-day change", async () => {
         await expect(row("Missed").getByTestId("row-change")).toHaveText("$0.00 (0.00%)");
