@@ -1,0 +1,227 @@
+// Alone: these store exchange rates, which other tests expect to be absent.
+import type { Page } from "@playwright/test";
+import { expect, test } from "../../fixtures/holding";
+import { accountConfigured } from "../../helpers/account";
+import { daysAgo } from "../../helpers/dates";
+import { withRates } from "../../helpers/rate-seed";
+
+const today = () => new Intl.DateTimeFormat("en-CA").format(new Date());
+/** A rate old enough to apply to every date used here. */
+const rate = () => [{ date: daysAgo(30), usdVnd: 26_000 }];
+
+/** Picks the currency in the top bar. */
+async function show(page: Page, currency: "USD" | "VND") {
+  const select = page.getByRole("banner").getByRole("combobox", { name: "Currency" });
+  await select.selectOption(currency);
+  await expect(select).toHaveValue(currency);
+  await expect(select).toBeEnabled();
+}
+
+test.describe("Holding costs", () => {
+  test.skip(!accountConfigured, "Needs the local Supabase");
+
+  test("SCRUM-31 TC-003: matching additions merge into one holding", async ({ cards, form, holdings, main }) => {
+    const card = await cards([{ finish: "Normal" }]);
+    await withRates(rate(), async () => {
+      await form.open(card.cardId);
+      await test.step("1. Add the card", async () => {
+        await form.add({ quantity: "2", cost: "10" });
+        await expect(form.status).toContainText("Added 2 to Main.");
+      });
+      await test.step("2. Add it again with the same values", async () => {
+        await form.add({ quantity: "3" });
+        await expect(form.status).toContainText("Added 3 to an existing holding in Main.");
+      });
+      await test.step("3. Open the portfolio", async () => {
+        await holdings.open(main);
+        await expect(holdings.items).toHaveCount(1);
+        await expect(holdings.items).toContainText("Quantity: 5");
+      });
+    });
+  });
+
+  test("SCRUM-31 TC-004: a difference in any matching value makes a separate holding", async ({
+    cards,
+    form,
+    holdings,
+    main,
+  }) => {
+    const card = await cards([{ finish: "Normal" }, { finish: "Reverse" }]);
+    await withRates(rate(), async () => {
+      await form.open(card.cardId);
+      await test.step("1. Add the card", async () => {
+        await form.add({ cost: "10" });
+        await expect(form.status).toContainText("Added 1 to Main.");
+      });
+      await test.step("2. Add it five more times, each changing one value", async () => {
+        const changes: (() => Promise<unknown>)[] = [
+          () => form.variant.selectOption({ label: "Reverse · en" }),
+          async () => {
+            await form.variant.selectOption({ label: "Normal · en" });
+            await form.condition.selectOption("LP");
+          },
+          async () => {
+            await form.condition.selectOption("NM");
+            await form.date.fill(daysAgo(2));
+          },
+          async () => {
+            await form.date.fill(today());
+            await form.cost.fill("11");
+          },
+          async () => {
+            await form.cost.fill("10");
+            await form.currency.selectOption("VND");
+          },
+        ];
+        for (const change of changes) {
+          await change();
+          await form.submit.click();
+          await expect(form.submit).toBeEnabled();
+          await expect(form.status).toHaveText("Added 1 to Main. View portfolio");
+        }
+      });
+      await test.step("3. Open the portfolio", async () => {
+        await holdings.open(main);
+        await expect(holdings.items).toHaveCount(6);
+        await expect(holdings.items.filter({ hasText: "Quantity: 1" })).toHaveCount(6);
+      });
+    });
+  });
+
+  test("SCRUM-31 TC-009: a cost in USD is saved in both currencies", async ({ page, cards, form, holdings, main }) => {
+    const card = await cards([{ finish: "Normal" }]);
+    await withRates(rate(), async () => {
+      await test.step("1. Add the card", async () => {
+        await form.open(card.cardId);
+        await form.add({ cost: "10", currency: "USD" });
+        await expect(form.status).toContainText("Added 1 to Main.");
+      });
+      await test.step("2. Open the portfolio in USD", async () => {
+        await holdings.open(main);
+        await expect(holdings.items).toContainText("Cost per unit: $10.00");
+      });
+      await test.step("3. Select VND", async () => {
+        await show(page, "VND");
+        await expect(holdings.items).toContainText("Cost per unit: 260,000 ₫");
+      });
+    });
+  });
+
+  test("SCRUM-31 TC-010: a cost in VND is saved in both currencies", async ({ page, cards, form, holdings, main }) => {
+    const card = await cards([{ finish: "Normal" }]);
+    await withRates(rate(), async () => {
+      await test.step("1. Add the card", async () => {
+        await form.open(card.cardId);
+        await form.add({ cost: "260000", currency: "VND" });
+        await expect(form.status).toContainText("Added 1 to Main.");
+      });
+      await test.step("2. Open the portfolio in VND", async () => {
+        await holdings.open(main);
+        await show(page, "VND");
+        await expect(holdings.items).toContainText("Cost per unit: 260,000 ₫");
+      });
+      await test.step("3. Select USD", async () => {
+        await show(page, "USD");
+        await expect(holdings.items).toContainText("Cost per unit: $10.00");
+      });
+    });
+  });
+
+  test("SCRUM-31 TC-016: no cost and zero cost stay apart", async ({ cards, form, holdings, main }) => {
+    const card = await cards([{ finish: "Normal" }]);
+    await withRates(rate(), async () => {
+      await form.open(card.cardId);
+      await test.step("1. Add the card twice without a cost", async () => {
+        await form.add();
+        await expect(form.status).toContainText("Added 1 to Main.");
+        await form.add();
+        await expect(form.status).toContainText("Added 1 to an existing holding in Main.");
+      });
+      await test.step("2. Add it with a cost of 0", async () => {
+        await form.add({ cost: "0" });
+        await expect(form.status).toHaveText("Added 1 to Main. View portfolio");
+        await holdings.open(main);
+        await expect(holdings.items).toHaveCount(2);
+        await expect(holdings.items.filter({ hasText: "Cost per unit: —" })).toContainText("Quantity: 2");
+        await expect(holdings.items.filter({ hasText: "Cost per unit: $0.00" })).toContainText("Quantity: 1");
+      });
+    });
+  });
+
+  test("SCRUM-31 TC-019: the rate falls back to the nearest date", async ({ page, cards, form, holdings, main }) => {
+    const card = await cards([{ finish: "Normal" }]);
+    const rates = [
+      { date: daysAgo(20), usdVnd: 26_000 },
+      { date: daysAgo(5), usdVnd: 27_000 },
+    ];
+    await withRates(rates, async () => {
+      await form.open(card.cardId);
+      await test.step("1. A date after the earlier rate, with no rate of its own", async () => {
+        await form.add({ date: daysAgo(10), cost: "10" });
+        await expect(form.status).toContainText("Added 1 to Main.");
+      });
+      await test.step("2. A date before every rate", async () => {
+        // The first stored rate is the nearest later one.
+        await form.add({ date: daysAgo(40), cost: "10" });
+        await expect(form.submit).toBeEnabled();
+        await expect(form.status).toContainText("Added 1 to Main.");
+      });
+      await holdings.open(main);
+      await show(page, "VND");
+      await expect(holdings.items).toHaveCount(2);
+      await expect(holdings.items.filter({ hasText: `Bought: ${daysAgo(10)}` })).toContainText("260,000 ₫");
+      await expect(holdings.items.filter({ hasText: `Bought: ${daysAgo(40)}` })).toContainText("260,000 ₫");
+    });
+  });
+
+  test("SCRUM-31 TC-021: without a stored rate a cost is refused but a holding saves", async ({
+    cards,
+    form,
+    holdings,
+    main,
+  }) => {
+    const card = await cards([{ finish: "Normal" }]);
+    await form.open(card.cardId);
+    await test.step("1. Save with a cost", async () => {
+      await form.add({ cost: "10" });
+      await expect(form.alerts).toHaveText(
+        "No exchange rate is stored, so a cost cannot be saved. Clear the cost to save without it.",
+      );
+      await holdings.open(main);
+      await expect(holdings.heading).toHaveText("Main");
+      await expect(holdings.items).toHaveCount(0);
+    });
+    await test.step("2. Clear the cost and save", async () => {
+      await form.open(card.cardId);
+      await form.add();
+      await expect(form.status).toContainText("Added 1 to Main.");
+    });
+  });
+
+  test("SCRUM-31 TC-022: the VND total uses today's rate, or is not shown", async ({
+    page,
+    cards,
+    form,
+    holdings,
+    main,
+  }) => {
+    const card = await cards([
+      { finish: "Normal", checks: [{ date: daysAgo(1) }], price: { date: daysAgo(10), usd: 12.34 } },
+    ]);
+    await form.open(card.cardId);
+    await form.add({ quantity: "2" });
+    await expect(form.status).toContainText("Added 2 to Main.");
+    await withRates(rate(), async () => {
+      await test.step("1. Select VND and open the portfolio", async () => {
+        await holdings.open(main);
+        await show(page, "VND");
+        await expect(holdings.total).toHaveText("Total value: 642,000 ₫");
+        await expect(holdings.main.getByText("Prices are US market values converted to Vietnamese dong.")).toBeVisible();
+      });
+    });
+    await test.step("2. Remove all rates and reload", async () => {
+      await page.reload();
+      await expect(holdings.total).toHaveText("The total in VND is unavailable right now.");
+    });
+  });
+});
