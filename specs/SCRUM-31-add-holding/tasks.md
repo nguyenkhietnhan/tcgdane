@@ -24,3 +24,7 @@
 ## Dependencies
 
 T001, T002 before T003 to T005; T006 before T007. US4 needs only T001.
+
+## Review fixes (round 1)
+
+- [X] T010 Two-step merge must not lose copies when two adds run at once: apps/web/src/lib/portfolio/add.ts

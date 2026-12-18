@@ -160,6 +160,16 @@ describe("a database without add_holding", () => {
     expect(calls).toContainEqual(["holding", "update", { quantity: 5 }]);
   });
 
+  it("raises the quantity only while it is the one read, else reads again", async () => {
+    answers["holding.select"] = { data: [{ id: "h1", quantity: 3 }], error: null };
+    // No row updated: another save changed the quantity each time.
+    answers["holding.update"] = { data: [], error: null };
+    expect(await addHolding(7, input())).toEqual({ status: "error", message: PORTFOLIO_MESSAGES.failed });
+    expect(calls).toContainEqual(["holding", "eq", "quantity", 3]);
+    expect(calls.filter((c) => c[1] === "update")).toHaveLength(3);
+    expect(calls.some((c) => c[1] === "insert")).toBe(false);
+  });
+
   it("refuses a merge past the limit, and a portfolio that is gone", async () => {
     answers["holding.select"] = { data: [{ id: "h1", quantity: 99_999 }], error: null };
     expect(await addHolding(7, input())).toEqual({ status: "error", errors: { quantity: MESSAGES.tooMany } });
