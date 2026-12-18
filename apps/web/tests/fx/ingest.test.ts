@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createCurrencyApiSource } from "@/lib/fx/currency-api";
 import { FIRST_RATE_DATE, MAX_FAILURES_IN_A_ROW, runFxIngest } from "@/lib/fx/ingest";
 import type { FxSource } from "@/lib/fx/source";
 import type { FxRate } from "@/lib/fx/store";
@@ -46,6 +47,28 @@ describe("runFxIngest", () => {
     const summary = await runFxIngest({ source, store });
     expect(stored.map((r) => r.date)).toEqual(["2024-03-08", "2024-03-06"]);
     expect(summary.failures).toEqual([{ what: "2024-03-07", reason: "bad" }]);
+  });
+
+  it("never stores an implausible rate and leaves stored days alone", async () => {
+    const asked: string[] = [];
+    const source = createCurrencyApiSource({
+      sleep: async () => {},
+      minGapMs: 0,
+      fetchFn: async (url) => {
+        const date = /(latest|\d{4}-\d{2}-\d{2})/.exec(String(url))![1];
+        asked.push(date);
+        const day = date === "latest" ? "2024-03-09" : date;
+        const vnd = day === "2024-03-08" ? 2.6 : 25000;
+        return new Response(JSON.stringify({ date: day, usd: { vnd } }));
+      },
+    });
+    const { store, stored } = setup("2024-03-09", {}, ["2024-03-07"]);
+    const summary = await runFxIngest({ source, store });
+    expect(stored.map((r) => r.date)).toEqual(["2024-03-09", FIRST_RATE_DATE]);
+    expect(asked).not.toContain("2024-03-07");
+    expect(summary.failures).toEqual([
+      { what: "2024-03-08", reason: "2024-03-08: rate 2.6 outside 20000-35000" },
+    ]);
   });
 
   it("stores new days before old ones that keep failing", async () => {
