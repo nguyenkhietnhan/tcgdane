@@ -60,7 +60,7 @@ export function uniqueTag(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-async function call(method: string, path: string, body?: unknown): Promise<unknown[]> {
+export async function call(method: string, path: string, body?: unknown): Promise<unknown[]> {
   const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY as string;
   const response = await fetch(`${process.env.E2E_SUPABASE_URL}/rest/v1/${path}`, {
     method,
