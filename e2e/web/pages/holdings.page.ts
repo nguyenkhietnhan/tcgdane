@@ -7,6 +7,15 @@ export class HoldingsPage {
   readonly items: Locator;
   readonly total: Locator;
   readonly notFound: Locator;
+  readonly alerts: Locator;
+  readonly quantity: Locator;
+  readonly condition: Locator;
+  readonly cost: Locator;
+  readonly costCurrency: Locator;
+  readonly save: Locator;
+  readonly cancel: Locator;
+  readonly confirmation: Locator;
+  readonly confirmRemove: Locator;
 
   constructor(private readonly page: Page) {
     this.main = page.getByRole("main");
@@ -14,9 +23,31 @@ export class HoldingsPage {
     this.items = this.main.getByTestId("holding");
     this.total = this.main.getByTestId("portfolio-total");
     this.notFound = page.getByRole("heading", { name: "Page not found" });
+    this.alerts = this.main.getByRole("alert");
+    this.quantity = this.main.getByLabel("Quantity", { exact: true });
+    this.condition = this.main.getByLabel("Condition", { exact: true });
+    this.cost = this.main.getByLabel("Cost per unit (optional)");
+    this.costCurrency = this.main.getByLabel("Cost currency");
+    this.save = this.main.getByRole("button", { name: "Save" });
+    this.cancel = this.main.getByRole("button", { name: "Cancel" });
+    this.confirmation = this.main.getByRole("alertdialog");
+    this.confirmRemove = this.main.getByRole("button", { name: "Remove holding" });
   }
 
   async open(portfolioId: string) {
     await this.page.goto(`/portfolio/${portfolioId}`);
+  }
+
+  /** The holding whose text contains `text`; the only one when left out. */
+  item(text?: string): Locator {
+    return text === undefined ? this.items : this.items.filter({ hasText: text });
+  }
+
+  async edit(text?: string) {
+    await this.item(text).getByRole("button", { name: "Edit" }).click();
+  }
+
+  async remove(text?: string) {
+    await this.item(text).getByRole("button", { name: "Remove", exact: true }).click();
   }
 }
