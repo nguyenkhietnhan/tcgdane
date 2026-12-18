@@ -19,7 +19,7 @@ Playwright browser tests for the web app in `apps/web`. Paths here are from `e2e
 - Run one suite: `npx playwright test --project=regression` or `--project=tickets` (from `e2e/web`). One ticket: `npx playwright test tickets/SCRUM-18`.
 - `pages/*.page.ts`: one page object per page: locators and actions, no test decisions.
 - `fixtures/`, `helpers/`: shared setup and utilities (empty for now).
-- Saved sign-in state would go in `.auth/` (git-ignored); sign-in is not built yet.
+- Saved sign-in state would go in `.auth/` (git-ignored); none is saved yet, and tests that need an account create one (see `fixtures/portfolio.ts`).
 
 ## Conventions
 
