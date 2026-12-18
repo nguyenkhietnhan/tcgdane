@@ -1,0 +1,111 @@
+/** Holding rules (SCRUM-31): input limits, conversion at a rate (D19) and the portfolio total. */
+
+import type { Currency } from "@/lib/currency";
+import { isCurrency } from "@/lib/currency";
+
+export const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG"] as const;
+export type Condition = (typeof CONDITIONS)[number];
+
+export const QUANTITY_MAX = 100_000;
+export const COST_MAX: Record<Currency, number> = { USD: 1_000_000, VND: 25_000_000_000 };
+export const FIRST_DATE = "1996-01-01";
+
+export const HOLDING_MESSAGES = {
+  quantity: "Enter a whole number from 1 to 100,000.",
+  costUsd: "Enter an amount from 0 to 1,000,000 with at most 2 decimals, without commas.",
+  costVnd: "Enter a whole number of dong from 0 to 25,000,000,000, without commas.",
+  date: "Enter a date from 1 January 1996 to today.",
+  condition: "Choose a condition.",
+  noRate: "No exchange rate is stored, so a cost cannot be saved. Clear the cost to save without it.",
+  unverified: "Verify your email before adding cards.",
+  variant: "That variant is not part of this card.",
+  tooMany: "One holding can have at most 100,000 copies.",
+};
+
+/** What the form sends. Everything is text, and a direct request can send anything. */
+export type HoldingInput = {
+  portfolioId: string;
+  variantId: string;
+  condition: string;
+  quantity: string;
+  purchaseDate: string;
+  /** The sender's own date, so that a collector ahead of UTC can choose their today. */
+  today: string;
+  cost: string;
+  costCurrency: string;
+};
+
+export type HoldingErrors = { quantity?: string; cost?: string; date?: string };
+
+export type HoldingValues = {
+  quantity: number;
+  purchaseDate: string;
+  cost: { amount: number; currency: Currency } | null;
+};
+
+/** A real calendar day written "YYYY-MM-DD". */
+function isDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;
+}
+
+/** The latest purchase date accepted: the sender's today, but never past today in UTC+14. */
+function latestDate(today: string, now: Date): string {
+  const furthest = new Date(now.getTime() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return isDate(today) && today < furthest ? today : furthest;
+}
+
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+export function parseHolding(input: HoldingInput, now: Date): { values: HoldingValues } | { errors: HoldingErrors } {
+  const errors: HoldingErrors = {};
+
+  const quantityText = text(input.quantity);
+  const quantity = /^\d+$/.test(quantityText) ? Number(quantityText) : 0;
+  if (quantity < 1 || quantity > QUANTITY_MAX) errors.quantity = HOLDING_MESSAGES.quantity;
+
+  const purchaseDate = text(input.purchaseDate);
+  if (!isDate(purchaseDate) || purchaseDate < FIRST_DATE || purchaseDate > latestDate(text(input.today), now)) {
+    errors.date = HOLDING_MESSAGES.date;
+  }
+
+  let cost: HoldingValues["cost"] = null;
+  const costText = text(input.cost);
+  if (costText !== "") {
+    const currency = isCurrency(input.costCurrency) ? input.costCurrency : null;
+    const pattern = currency === "VND" ? /^\d+$/ : /^\d+(\.\d{1,2})?$/;
+    const amount = pattern.test(costText) ? Number(costText) : Number.NaN;
+    if (currency && amount <= COST_MAX[currency]) cost = { amount, currency };
+    else errors.cost = currency === "VND" ? HOLDING_MESSAGES.costVnd : HOLDING_MESSAGES.costUsd;
+  }
+
+  return Object.keys(errors).length > 0 ? { errors } : { values: { quantity, purchaseDate, cost } };
+}
+
+const cents = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100;
+
+export type Cost = { usd: number; vnd: number; currency: Currency };
+
+/** Both amounts of a cost, the entered one as typed and the other at `usdVnd` (VND for one USD). */
+export function convertCost(cost: { amount: number; currency: Currency }, usdVnd: number): Cost {
+  const { amount, currency } = cost;
+  return currency === "USD"
+    ? { usd: amount, vnd: cents(amount * usdVnd), currency }
+    : { usd: cents(amount / usdVnd), vnd: amount, currency };
+}
+
+/**
+ * The market value in USD: price times quantity, summed. A holding without a price counts as zero
+ * and is counted in `unpriced`.
+ */
+export function marketTotal(holdings: { quantity: number; priceUsd: number | null }[]) {
+  let cents = 0;
+  let unpriced = 0;
+  for (const { quantity, priceUsd } of holdings) {
+    // Whole cents, so that many small prices add up exactly.
+    if (priceUsd === null) unpriced += 1;
+    else cents += Math.round(priceUsd * 100) * quantity;
+  }
+  return { usd: cents / 100, unpriced };
+}

@@ -97,7 +97,9 @@ test.describe("card page price freshness", () => {
       await test.step("1. Open the card page", async () => {
         await open();
         await expect(page).toHaveURL((url) => /^\/cards\/\d+$/.test(url.pathname));
-        await expect(card.main.getByText(/sign in/i)).toHaveCount(0);
+        // The card and its prices need no sign-in; only adding it does, in a part of its own (SCRUM-31).
+        await expect(card.main.getByRole("article").getByText(/sign in/i)).toHaveCount(0);
+        await expect(card.main.getByRole("article")).toContainText("Prices");
         await expect(card.pricesSection).toBeVisible();
       });
       await test.step("2. Read the Prices section", async () => {
