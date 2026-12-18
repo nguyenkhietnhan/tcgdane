@@ -52,4 +52,15 @@ export async function addHolding(portfolioId: string, variantId: number) {
   await call("POST", "holding", { portfolio_id: portfolioId, variant_id: variantId, condition: "NM", quantity: 1 });
 }
 
+/** Removes one portfolio, as another tab or device would. */
+export async function removePortfolio(portfolioId: string) {
+  await call("DELETE", `portfolio?id=eq.${portfolioId}`);
+}
+
+/** Removes one holding from the portfolio. */
+export async function removeOneHolding(portfolioId: string) {
+  const [holding] = (await call("GET", `holding?portfolio_id=eq.${portfolioId}&select=id&limit=1`)) as { id: string }[];
+  await call("DELETE", `holding?id=eq.${holding.id}`);
+}
+
 export { removeSets };

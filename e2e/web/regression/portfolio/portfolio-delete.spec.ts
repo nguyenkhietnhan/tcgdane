@@ -1,5 +1,5 @@
 import { accountConfigured } from "../../helpers/account";
-import { addHolding, addPortfolios, removeSets, seedHeldCard } from "../../helpers/portfolio-seed";
+import { addHolding, addPortfolios, removeOneHolding, removeSets, seedHeldCard } from "../../helpers/portfolio-seed";
 import { expect, test as base } from "../../fixtures/portfolio";
 
 // Needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY; skipped without them.
@@ -71,6 +71,84 @@ test.describe("portfolio delete", () => {
     await test.step('1. Look at the actions of "Main"', async () => {
       await expect(portfolios.item("Main").getByRole("button", { name: "Rename" })).toBeVisible();
       await expect(portfolios.item("Main").getByRole("button", { name: "Delete" })).toHaveCount(0);
+    });
+  });
+
+  test("SCRUM-87 TC-001: a holding saved after the page loaded stops the delete and asks", async ({ page, card, account, portfolios }) => {
+    const [binder] = await addPortfolios(account.id, ["Binder"]);
+    await portfolios.goto();
+    await expect(portfolios.item("Binder")).toContainText("0 holdings");
+
+    await test.step("1. Save a holding into Binder from elsewhere", async () => {
+      await addHolding(binder, card);
+    });
+    await test.step('2. Choose "Delete" on Binder', async () => {
+      await portfolios.delete("Binder");
+      await expect(portfolios.confirmation).toContainText("Delete “Binder”? Its 1 holding will be deleted too.");
+    });
+    await test.step("3. Reload the page", async () => {
+      await page.reload();
+      await expect(portfolios.item("Binder")).toContainText("1 holding");
+    });
+  });
+
+  test("SCRUM-87 TC-002: a holding added while confirming asks again with the new count", async ({ page, card, account, portfolios }) => {
+    const [binder] = await addPortfolios(account.id, ["Binder"]);
+    await addHolding(binder, card);
+    await portfolios.goto();
+    await portfolios.delete("Binder");
+    await expect(portfolios.confirmation).toContainText("Its 1 holding will be deleted too.");
+
+    await test.step("1. Save a second holding from elsewhere", async () => {
+      await addHolding(binder, card);
+    });
+    await test.step('2. Choose "Delete portfolio"', async () => {
+      await portfolios.confirmDelete.click();
+      await expect(portfolios.confirmation).toContainText("Its 2 holdings will be deleted too.");
+      await expect(portfolios.item("Binder")).toHaveCount(1);
+    });
+    await test.step('3. Choose "Delete portfolio" again', async () => {
+      await portfolios.confirmDelete.click();
+      await expect(portfolios.item("Binder")).toHaveCount(0);
+      await page.reload();
+      await expect(portfolios.item("Main")).toBeVisible();
+      await expect(portfolios.item("Binder")).toHaveCount(0);
+    });
+  });
+
+  test("SCRUM-87 TC-005: a confirmed delete goes through when fewer holdings remain", async ({ page, card, account, portfolios }) => {
+    const [binder] = await addPortfolios(account.id, ["Binder"]);
+    await addHolding(binder, card);
+    await addHolding(binder, card);
+    await portfolios.goto();
+
+    await test.step('1. Choose "Delete"', async () => {
+      await portfolios.delete("Binder");
+      await expect(portfolios.confirmation).toContainText("Its 2 holdings will be deleted too.");
+    });
+    await test.step("2. Remove one holding from elsewhere", async () => {
+      await removeOneHolding(binder);
+    });
+    await test.step('3. Choose "Delete portfolio"', async () => {
+      await portfolios.confirmDelete.click();
+      await expect(portfolios.item("Binder")).toHaveCount(0);
+      await page.reload();
+      await expect(portfolios.item("Main")).toBeVisible();
+      await expect(portfolios.item("Binder")).toHaveCount(0);
+    });
+  });
+
+  test("SCRUM-87 TC-007: an empty portfolio is removed without a confirmation", async ({ page, account, portfolios }) => {
+    await addPortfolios(account.id, ["Binder"]);
+    await portfolios.goto();
+
+    await test.step('1. Choose "Delete"', async () => {
+      await portfolios.delete("Binder");
+      await expect(portfolios.item("Binder")).toHaveCount(0);
+      await expect(portfolios.confirmation).toHaveCount(0);
+      await page.reload();
+      await expect(portfolios.item("Main")).toBeVisible();
+      await expect(portfolios.item("Binder")).toHaveCount(0);
     });
   });
 });
