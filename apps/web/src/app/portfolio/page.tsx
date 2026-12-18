@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignInPrompt } from "@/components/auth/SignInPrompt";
 import { PortfolioManager } from "@/components/portfolio/PortfolioManager";
@@ -10,8 +11,13 @@ import { SITE_TITLE } from "@/lib/site";
 
 export const metadata: Metadata = { title: `Portfolio | ${SITE_TITLE}` };
 
-/** Reads the signed-in user (request data, so behind Suspense). An auth-service failure is an error, not signed out. */
+/**
+ * Reads the signed-in user (request data, so behind Suspense). connection() keeps the session read
+ * out of any prerender; it stays outside the try, which would swallow its interruption.
+ * An auth-service failure is an error, not signed out.
+ */
 async function Content() {
+  await connection();
   let supabase;
   let signedIn = false;
   let authError = null;
