@@ -22,3 +22,8 @@
 ## Phase 4: Polish
 
 - [X] T007 Describe the function and fallback in `apps/web/CLAUDE.md`
+
+## Review fixes (round 1)
+
+- [X] T008 [US2] Unverified caller on their default portfolio gets `default` (migration and pgTAP)
+- [X] T009 [US1] Race check fails on a missed overlap and matches the foreign key error

@@ -15,7 +15,8 @@ insert into public.portfolio (id, user_id, name, is_default) values
   ('10000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000e1', 'Empty', false),
   ('10000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000e1', 'Full', false),
   ('10000000-0000-0000-0000-0000000000e3', '00000000-0000-0000-0000-0000000000e2', 'Theirs', false),
-  ('10000000-0000-0000-0000-0000000000e4', '00000000-0000-0000-0000-0000000000e3', 'Unverified', false);
+  ('10000000-0000-0000-0000-0000000000e4', '00000000-0000-0000-0000-0000000000e3', 'Unverified', false),
+  ('10000000-0000-0000-0000-0000000000e5', '00000000-0000-0000-0000-0000000000e3', 'Main', true);
 
 insert into public.game (slug, name) values ('testgame87', 'Test Game');
 insert into public.card_set (game_id, code, name)
@@ -87,11 +88,15 @@ select is(
   public.delete_portfolio('10000000-0000-0000-0000-0000000000e4', 0) ->> 'status', 'refused',
   'an unverified collector is refused'
 );
+select is(
+  public.delete_portfolio('10000000-0000-0000-0000-0000000000e5', 0) ->> 'status', 'default',
+  'and hears that their default cannot be deleted'
+);
 
 reset role;
 select results_eq(
   $$select name from public.portfolio order by name$$,
-  $$values ('Main'::text), ('Theirs'), ('Unverified')$$,
+  $$values ('Main'::text), ('Main'), ('Theirs'), ('Unverified')$$,
   'only the confirmed deletes happened'
 );
 

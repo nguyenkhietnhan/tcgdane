@@ -51,10 +51,14 @@ commit;
 SQL
   local holder=$!
   # Start the second session only once the first one has done its write and is asleep.
+  local asleep=0
   for _ in $(seq 50); do
-    [ "$(sql -c "select count(*) from pg_stat_activity where wait_event = 'PgSleep' and query like '%pg_sleep(3)%'")" != 0 ] && break
+    asleep="$(sql -c "select count(*) from pg_stat_activity where wait_event = 'PgSleep' and query like '%pg_sleep(3)%'")"
+    [ "$asleep" != 0 ] && break
     sleep 0.1
   done
+  # Without the overlap the checks below would prove nothing.
+  [ "$asleep" != 0 ] || { echo "FAIL the first session was never seen holding its transaction open"; exit 1; }
   RESULT="$(sql 2>&1 <<SQL || true
 $CLAIMS
 $second
@@ -84,7 +88,7 @@ check "the portfolio and the moved holding stay" "$(left)" "1 1"
 
 reset_rows
 race "$DELETE" "$ADD"
-check "an insert during a delete is refused" "$RESULT" "violates"
+check "an insert during a delete is refused" "$RESULT" "holding_portfolio_id_fkey"
 check "the portfolio is gone and holds nothing" "$(left)" "0 0"
 
 echo "All race checks passed"

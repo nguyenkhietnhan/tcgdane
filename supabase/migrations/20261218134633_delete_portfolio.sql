@@ -15,10 +15,11 @@ begin
   select p.is_default into v_is_default from public.portfolio p where p.id = p_id for update;
   if not found then
     -- "for update" also applies the update policy, which an unverified collector does not pass.
-    if exists (select 1 from public.portfolio p where p.id = p_id) then
-      return jsonb_build_object('status', 'refused');
+    select p.is_default into v_is_default from public.portfolio p where p.id = p_id;
+    if not found then
+      return jsonb_build_object('status', 'gone');
     end if;
-    return jsonb_build_object('status', 'gone');
+    return jsonb_build_object('status', case when v_is_default then 'default' else 'refused' end);
   end if;
   if v_is_default then
     return jsonb_build_object('status', 'default');
