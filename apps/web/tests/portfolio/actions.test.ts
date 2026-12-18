@@ -5,6 +5,7 @@ const getUser = vi.fn();
 const insert = vi.fn();
 const update = vi.fn();
 const remove = vi.fn();
+const rpc = vi.fn();
 const listPortfolios = vi.fn();
 const captureException = vi.fn();
 const revalidatePath = vi.fn();
@@ -12,6 +13,7 @@ const revalidatePath = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser },
+    rpc: (...args: unknown[]) => rpc(...args),
     from: () => ({
       insert,
       update: (values: unknown) => ({ eq: (_: string, id: string) => ({ select: () => update(values, id) }) }),
@@ -43,6 +45,8 @@ beforeEach(() => {
   update.mockResolvedValue({ data: [{ id: ID }], error: null });
   remove.mockResolvedValue({ data: [{ id: ID }], error: null });
   listPortfolios.mockResolvedValue([portfolio()]);
+  // By default a database without the delete function, so the two-step tests below run.
+  rpc.mockResolvedValue({ data: null, error: { code: "PGRST202" } });
 });
 
 describe("signed out", () => {
@@ -54,6 +58,7 @@ describe("signed out", () => {
     expect(insert).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
 
@@ -116,7 +121,7 @@ describe("renamePortfolio", () => {
   });
 });
 
-describe("deletePortfolio", () => {
+describe("deletePortfolio on a database without the function", () => {
   it("deletes an empty portfolio without asking", async () => {
     expect(await deletePortfolio(ID)).toEqual({ status: "ok" });
     expect(remove).toHaveBeenCalledWith(ID);
@@ -155,5 +160,55 @@ describe("deletePortfolio", () => {
   it("says when nothing was deleted", async () => {
     remove.mockResolvedValue({ data: [], error: null });
     expect(await deletePortfolio(ID)).toEqual(error(MESSAGES.failed));
+  });
+});
+
+describe("deletePortfolio", () => {
+  const answer = (data: unknown) => rpc.mockResolvedValue({ data, error: null });
+
+  it("lets the database check the count and delete, in one call", async () => {
+    answer({ status: "deleted" });
+    expect(await deletePortfolio(ID, 2)).toEqual({ status: "ok" });
+    expect(rpc).toHaveBeenCalledWith("delete_portfolio", { p_id: ID, p_confirmed: 2 });
+    expect(listPortfolios).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith("/portfolio");
+  });
+
+  it("asks with the current count", async () => {
+    answer({ status: "confirm", holdings: 3 });
+    expect(await deletePortfolio(ID, 1)).toEqual({ status: "confirm", holdings: 3 });
+  });
+
+  it.each([
+    ["gone", MESSAGES.gone],
+    ["default", MESSAGES.isDefault],
+    ["refused", MESSAGES.failed],
+  ])("turns %s into its message", async (status, message) => {
+    answer({ status });
+    expect(await deletePortfolio(ID)).toEqual(error(message));
+  });
+
+  it("does not fall back after any other error", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "57014" } });
+    expect(await deletePortfolio(ID)).toEqual(error(MESSAGES.failed));
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it.each([-1, 1.5, Number.NaN, Infinity, "5", null])("confirms nothing for %s", async (count) => {
+    answer({ status: "confirm", holdings: 1 });
+    await deletePortfolio(ID, count as number);
+    expect(rpc).toHaveBeenCalledWith("delete_portfolio", { p_id: ID, p_confirmed: 0 });
+  });
+
+  it("caps a count too large for the database", async () => {
+    answer({ status: "deleted" });
+    await deletePortfolio(ID, 1e12);
+    expect(rpc).toHaveBeenCalledWith("delete_portfolio", { p_id: ID, p_confirmed: 2147483647 });
+  });
+
+  it("does not send an id that cannot be a portfolio", async () => {
+    expect(await deletePortfolio("-".repeat(36))).toEqual(error(MESSAGES.gone));
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

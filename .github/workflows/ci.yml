@@ -37,6 +37,8 @@ jobs:
         run: npx supabase db start
       - name: Database tests
         run: npx supabase test db
+      - name: Concurrent portfolio delete
+        run: bash scripts/check-delete-portfolio-race.sh
 
   e2e-web:
     name: e2e-web

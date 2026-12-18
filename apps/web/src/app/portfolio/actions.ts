@@ -50,7 +50,8 @@ function notSaved(code?: string): PortfolioResult {
 }
 
 /** Ids are UUIDs; anything else cannot name a portfolio. */
-const isId = (id: unknown): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id);
+const isId = (id: unknown): id is string =>
+  typeof id === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
 
 export async function createPortfolio(value: string): Promise<PortfolioResult> {
   return change(async (supabase) => {
@@ -79,19 +80,64 @@ export async function renamePortfolio(id: string, value: string): Promise<Portfo
   });
 }
 
-/** `confirmed` is the number of holdings the collector has agreed to delete with it. */
+/** What `delete_portfolio` returns (specs/SCRUM-87-delete-portfolio-atomic/contracts). */
+type Deletion = { status: "deleted" | "gone" | "default" | "refused" | "confirm"; holdings?: number };
+
+/** PostgREST's code for a function the database does not have. */
+const NO_FUNCTION = "PGRST202";
+
+/**
+ * `confirmed` is the number of holdings the collector has agreed to delete with it. The database
+ * compares it and deletes in one step, so a holding saved meanwhile is never removed unasked.
+ */
 export async function deletePortfolio(id: string, confirmed = 0): Promise<PortfolioResult> {
   return change(async (supabase) => {
-    const portfolio = (await listPortfolios(supabase)).find((p) => p.id === id);
-    if (!portfolio) return failure(MESSAGES.gone);
-    if (portfolio.isDefault) return failure(MESSAGES.isDefault);
-    if (portfolio.holdings > confirmed) {
-      return { status: "confirm", holdings: portfolio.holdings };
+    if (!isId(id)) return failure(MESSAGES.gone);
+    // A direct request can send anything: only a whole number confirms holdings.
+    const agreed = Number.isInteger(confirmed) ? Math.min(Math.max(confirmed, 0), 2 ** 31 - 1) : 0;
+    const { data, error } = await supabase.rpc("delete_portfolio", {
+      p_id: id,
+      p_confirmed: agreed,
+    });
+    if (error) {
+      return error.code === NO_FUNCTION
+        ? deleteInTwoSteps(supabase, id, agreed)
+        : notSaved(error.code);
     }
-    const { data, error } = await supabase.from("portfolio").delete().eq("id", id).select("id");
-    if (error) return notSaved(error.code);
-    if (data.length) return { status: "ok" };
-    const still = (await listPortfolios(supabase)).some((p) => p.id === id);
-    return still ? notSaved() : failure(MESSAGES.gone);
+    const result = data as Deletion;
+    switch (result.status) {
+      case "deleted":
+        return { status: "ok" };
+      case "confirm":
+        return { status: "confirm", holdings: result.holdings ?? 0 };
+      case "gone":
+        return failure(MESSAGES.gone);
+      case "default":
+        return failure(MESSAGES.isDefault);
+      default:
+        return notSaved();
+    }
   });
+}
+
+/**
+ * For a database without the SCRUM-87 migration: count, then delete. A holding saved between the
+ * two is deleted unasked, so this goes once every database has the function.
+ */
+async function deleteInTwoSteps(
+  supabase: Client,
+  id: string,
+  confirmed: number,
+): Promise<PortfolioResult> {
+  const portfolio = (await listPortfolios(supabase)).find((p) => p.id === id);
+  if (!portfolio) return failure(MESSAGES.gone);
+  if (portfolio.isDefault) return failure(MESSAGES.isDefault);
+  if (portfolio.holdings > confirmed) {
+    return { status: "confirm", holdings: portfolio.holdings };
+  }
+  const { data, error } = await supabase.from("portfolio").delete().eq("id", id).select("id");
+  if (error) return notSaved(error.code);
+  if (data.length) return { status: "ok" };
+  const still = (await listPortfolios(supabase)).some((p) => p.id === id);
+  return still ? notSaved() : failure(MESSAGES.gone);
 }
