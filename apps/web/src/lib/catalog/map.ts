@@ -11,6 +11,8 @@ export type SetRow = {
 export type VariantRow = {
   finish: string;
   tcgplayerProductId: number | null;
+  /** The source's price data named the ID, so it is never cleared as rejected (SCRUM-82). */
+  productIdFromPrice?: boolean;
   /** IDs that belong only to other printings; a stored one is cleared (SCRUM-80). */
   rejectedProductIds?: number[];
 };
@@ -155,9 +157,10 @@ export function mapVariants(card: CardDetail): VariantRow[] {
   const finishes = wanted.length > 0 ? wanted : [FINISHES[0]];
   const others = otherPrintingIds(card);
   return finishes.map((finish) => {
-    const tcgplayerProductId =
-      productIdFromPricing(card, finish.pricingKeys) ?? productIdFromDetails(card, finish);
+    const priceId = productIdFromPricing(card, finish.pricingKeys);
+    const tcgplayerProductId = priceId ?? productIdFromDetails(card, finish);
     const row: VariantRow = { finish: finish.finish, tcgplayerProductId };
+    if (priceId !== null) row.productIdFromPrice = true;
     const rejected = finish.detailType ? others.filter((id) => id !== tcgplayerProductId) : [];
     if (rejected.length > 0) row.rejectedProductIds = rejected;
     return row;
