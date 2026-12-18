@@ -20,7 +20,7 @@ describe("catalog writer", () => {
       tcgdexCardId: "ex1-5",
       variants: [
         { finish: "Normal", tcgplayerProductId: null, rejectedProductIds: [477377] },
-        { finish: "Holofoil", tcgplayerProductId: 222 },
+        { finish: "Holofoil", tcgplayerProductId: 222, productIdFromPrice: true },
       ],
     });
 
@@ -28,8 +28,18 @@ describe("catalog writer", () => {
       {
         p_card: expect.objectContaining({
           variants: [
-            { finish: "Normal", tcgplayer_product_id: null, rejected_tcgplayer_product_ids: [477377] },
-            { finish: "Holofoil", tcgplayer_product_id: 222, rejected_tcgplayer_product_ids: [] },
+            {
+              finish: "Normal",
+              tcgplayer_product_id: null,
+              tcgplayer_id_from_price: false,
+              rejected_tcgplayer_product_ids: [477377],
+            },
+            {
+              finish: "Holofoil",
+              tcgplayer_product_id: 222,
+              tcgplayer_id_from_price: true,
+              rejected_tcgplayer_product_ids: [],
+            },
           ],
         }),
       },

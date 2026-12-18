@@ -1,7 +1,7 @@
 -- Catalog import functions: SCRUM-21 spec.md User Stories 1 to 3.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(45);
 
 -- Sets
 select is(public.import_catalog_set('ic1', 'Import Set', date '2026-01-01'), 'added',
@@ -133,6 +133,72 @@ $j$::jsonb), 'updated', 'a right ID replaces a wrong one');
 select is((select tcgplayer_product_id from public.variant v join public.product p on p.id = v.product_id
            where p.key = 'ic1-5' and v.finish = 'Holofoil'), 903,
   'the right ID is stored');
+
+-- SCRUM-82: an ID the price data named is never cleared as another printing's
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-6","name":"Priced Card","number":"6","rarity":null,
+   "image_url":null,"tcgdex_card_id":"ic1-6",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":222}]}
+$j$::jsonb), 'added', 'a card is stored with an unmarked ID');
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-6","name":"Priced Card","number":"6","rarity":null,
+   "image_url":null,"tcgdex_card_id":"ic1-6",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":222,"tcgplayer_id_from_price":true}]}
+$j$::jsonb), 'updated', 'price data naming the same ID marks it');
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-6","name":"Priced Card","number":"6","rarity":null,
+   "image_url":null,"tcgdex_card_id":"ic1-6",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":null,"rejected_tcgplayer_product_ids":[222]}]}
+$j$::jsonb), 'unchanged', 'a marked ID survives a run without prices');
+select results_eq(
+  $q$select v.tcgplayer_product_id, v.tcgplayer_id_from_price
+       from public.variant v join public.product p on p.id = v.product_id
+      where p.key = 'ic1-6'$q$,
+  $q$values (222, true)$q$, 'the ID and its mark are kept');
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-6","name":"Priced Card","number":"6","rarity":null,
+   "image_url":null,"tcgdex_card_id":"ic1-6",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":222}]}
+$j$::jsonb), 'unchanged', 'the same ID from the details keeps the mark');
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-6","name":"Priced Card","number":"6","rarity":null,
+   "image_url":null,"tcgdex_card_id":"ic1-6",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":444,"tcgplayer_id_from_price":true}]}
+$j$::jsonb), 'updated', 'a new price ID replaces a marked one');
+select results_eq(
+  $q$select v.tcgplayer_product_id, v.tcgplayer_id_from_price
+       from public.variant v join public.product p on p.id = v.product_id
+      where p.key = 'ic1-6'$q$,
+  $q$values (444, true)$q$, 'and is marked');
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-6","name":"Priced Card","number":"6","rarity":null,
+   "image_url":null,"tcgdex_card_id":"ic1-6",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":555}]}
+$j$::jsonb), 'updated', 'a different ID from the details replaces it');
+select results_eq(
+  $q$select v.tcgplayer_product_id, v.tcgplayer_id_from_price
+       from public.variant v join public.product p on p.id = v.product_id
+      where p.key = 'ic1-6'$q$,
+  $q$values (555, false)$q$, 'and is not marked');
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-6","name":"Priced Card","number":"6","rarity":null,
+   "image_url":null,"tcgdex_card_id":"ic1-6",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":null,"rejected_tcgplayer_product_ids":[555]}]}
+$j$::jsonb), 'updated', 'an unmarked rejected ID is removed');
+select results_eq(
+  $q$select v.tcgplayer_product_id, v.tcgplayer_id_from_price
+       from public.variant v join public.product p on p.id = v.product_id
+      where p.key = 'ic1-6'$q$,
+  $q$values (null::integer, false)$q$, 'leaving no ID and no mark');
+select is(public.import_catalog_card($j$
+  {"set_code":"ic1","key":"ic1-6","name":"Priced Card","number":"6","rarity":null,
+   "image_url":null,"tcgdex_card_id":"ic1-6",
+   "variants":[{"finish":"Normal","tcgplayer_product_id":null,"rejected_tcgplayer_product_ids":[555]}]}
+$j$::jsonb), 'unchanged', 'importing again changes nothing');
+select is((select column_default from information_schema.columns
+            where table_schema = 'public' and table_name = 'variant'
+              and column_name = 'tcgplayer_id_from_price'), 'false',
+  'existing rows start unmarked');
 
 -- Access
 select is(

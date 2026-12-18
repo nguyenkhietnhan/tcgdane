@@ -53,6 +53,7 @@ export function createSupabaseWriter(
           variants: row.variants.map((variant) => ({
             finish: variant.finish,
             tcgplayer_product_id: variant.tcgplayerProductId,
+            tcgplayer_id_from_price: variant.productIdFromPrice ?? false,
             rejected_tcgplayer_product_ids: variant.rejectedProductIds ?? [],
           })),
         },
