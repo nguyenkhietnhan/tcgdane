@@ -135,7 +135,10 @@ describe("HoldingList", () => {
   });
 
   it("shows no value or gain/loss in VND without a rate", () => {
-    const html = render([holding], "VND");
+    const html = render([holding, { ...holding, id: "h2", priceUsd: null }], "VND");
+    expect(html).not.toContain("converted to Vietnamese dong");
+    expect(html).not.toContain("count as zero");
+    expect(html).not.toContain("counts as zero");
     expect(html).not.toContain("Value:");
     expect(html).not.toContain("Gain/loss");
   });

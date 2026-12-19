@@ -57,13 +57,13 @@ export function HoldingList({ portfolioId, name, holdings, currency, vndRate }: 
           {worth?.gain && worth.included < holdings.length && (
             <p>{`Gain/loss covers ${worth.included} of ${holdings.length} holdings. The others have no cost or no price.`}</p>
           )}
-          {unpriced > 0 && (
+          {worth && unpriced > 0 && (
             <p>
               {unpriced === 1 ? "1 holding has no price and counts" : `${unpriced} holdings have no price and count`} as
               zero.
             </p>
           )}
-          {currency === "VND" && <p>{CONVERTED_NOTE}</p>}
+          {worth && currency === "VND" && <p>{CONVERTED_NOTE}</p>}
         </>
       )}
       {/* Always mounted, so that a message stays when the last holding is gone. */}
