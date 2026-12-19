@@ -22,6 +22,10 @@ test("SCRUM-36 TC-006: the form shows the saved price and other edits keep it", 
   await test.step("2. Change the quantity and save", async () => {
     await holdings.quantity.fill("3");
     await holdings.save.click();
+    // The form closes on any answer, so wait for it and for no "nothing was saved" notice.
+    await expect(holdings.save).toHaveCount(0);
+    await expect(holdings.alerts).toHaveCount(0);
+    await expect(holdings.items).toContainText("Quantity: 3");
     await expect(holdings.items).toContainText("Manual price: $16.00");
     await expect(holdings.items).toContainText("Value: $48.00");
   });

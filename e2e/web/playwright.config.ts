@@ -6,7 +6,8 @@ const isCI = Boolean(process.env.CI);
 // Tests that must run while nothing else does. See "alone" below.
 const aloneSpecs = "**/*.alone.spec.ts";
 // Set by the Regression workflow: the "alone" project then leaves the tickets' specs out (SCRUM-36).
-const aloneIgnore = process.env.E2E_REGRESSION_ONLY ? "**/tickets/**" : [];
+// Anchored on this folder, so that a checkout below a folder named "tickets" loses nothing.
+const aloneIgnore = process.env.E2E_REGRESSION_ONLY ? /[\\/]e2e[\\/]web[\\/]tickets[\\/]/ : [];
 
 export default defineConfig({
   testMatch: "**/*.spec.ts",

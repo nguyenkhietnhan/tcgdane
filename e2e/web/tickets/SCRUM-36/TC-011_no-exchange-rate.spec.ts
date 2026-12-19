@@ -1,5 +1,6 @@
 import { expect, test } from "../../fixtures/holding";
 import { accountConfigured } from "../../helpers/account";
+import { call } from "../../helpers/browse-seed";
 import { holdCard } from "../../helpers/holding-seed";
 import { priced } from "../../helpers/holding-values";
 
@@ -13,6 +14,7 @@ test("SCRUM-36 TC-011: with no exchange rate a new price is refused", async ({
 }) => {
   const card = await cards([priced(12.34)]);
   await holdCard(main, card.cardId);
+  expect(await call("GET", "fx_rate?select=rate_date&limit=1"), "needs a database with no rate").toEqual([]);
   await holdings.open(main);
   await test.step("1. Set a price and save", async () => {
     await holdings.setPrice("15");

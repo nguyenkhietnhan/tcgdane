@@ -12,6 +12,11 @@ async function call(method: string, path: string, body?: unknown) {
   if (!response.ok) throw new Error(`${method} ${path} failed: ${response.status} ${await response.text()}`);
 }
 
+/** Changes the stored test rates, as a later day's rate would. Only inside `withRates`. */
+export async function changeRates(usdVnd: number) {
+  await call("PATCH", "fx_rate?source=eq.e2e", { usd_vnd: usdVnd });
+}
+
 /** Runs `check` with the given rates stored, then removes them. */
 export async function withRates(rates: { date: string; usdVnd: number }[], check: () => Promise<void>) {
   await call("POST", "fx_rate", rates.map((r) => ({ rate_date: r.date, usd_vnd: r.usdVnd, source: "e2e" })));

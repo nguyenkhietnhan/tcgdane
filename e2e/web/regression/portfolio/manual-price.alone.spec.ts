@@ -4,7 +4,7 @@ import { accountConfigured } from "../../helpers/account";
 import { daysAgo } from "../../helpers/dates";
 import { holdCard } from "../../helpers/holding-seed";
 import { costOf, priced } from "../../helpers/holding-values";
-import { withRates } from "../../helpers/rate-seed";
+import { changeRates, withRates } from "../../helpers/rate-seed";
 import { TopBarPage } from "../../pages/top-bar.page";
 
 const rate = [{ date: daysAgo(0), usdVnd: 25_000 }];
@@ -109,6 +109,11 @@ test.describe("Manual price", () => {
         await holdings.setPrice("500000", "VND");
         await expect(holdings.items).toContainText("Manual price: 500,000 ₫");
         await expect(holdings.items).toContainText("Value: 1,000,000 ₫");
+        await expect(holdings.total).toHaveText("Total value: 1,000,000 ₫");
+        // A new rate must not move the entered dong.
+        await changeRates(26_000);
+        await holdings.open(main);
+        await expect(holdings.items).toContainText("Manual price: 500,000 ₫");
         await expect(holdings.total).toHaveText("Total value: 1,000,000 ₫");
       });
       await test.step("2. Switch the currency to USD", async () => {

@@ -118,7 +118,7 @@
 - **Label reason:** automation: visible form values; regression: covered by TC-001 and TC-003 for the main behaviour
 - **Source:** US2 scenarios 1 and 3, FR-001
 - **Objective:** The form is prefilled, and editing quantity keeps the price.
-- **Preconditions:** Holding of 2 units, manual price entered as 400000 VND, rate stored; viewing in USD.
+- **Preconditions:** Holding of 2 units, manual price entered as 400000 VND and already saved; viewing in USD. No rate is needed, since nothing is converted again.
 
 | Step | Action | Data | Expected Result |
 |---|---|---|---|
@@ -218,7 +218,7 @@
 - **Label reason:** automation: visible list; regression: existing add rule with its own tests
 - **Source:** Edge case: adding the same card again
 - **Objective:** Adding the same card creates a separate holding.
-- **Preconditions:** A holding with a manual price; rate stored.
+- **Preconditions:** A holding with a manual price, bought today. No rate is needed, since nothing is converted.
 
 | Step | Action | Data | Expected Result |
 |---|---|---|---|
