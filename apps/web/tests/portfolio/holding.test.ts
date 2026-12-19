@@ -97,17 +97,32 @@ describe("marketTotal", () => {
     });
     expect(marketTotal([{ quantity: 3, priceUsd: 0.1 }, { quantity: 1, priceUsd: 0.2 }]).usd).toBe(0.5);
     expect(marketTotal([])).toEqual({ usd: 0, unpriced: 0 });
+    const override = { usd: 1, vnd: 25_000, currency: "USD" as const };
+    expect(marketTotal([{ quantity: 2, priceUsd: 5, override }, { quantity: 1, priceUsd: null, override }])).toEqual({
+      usd: 0,
+      unpriced: 0,
+    });
   });
 });
 
 describe("parseEdit", () => {
-  const input = { quantity: " 3 ", condition: "NM", cost: "", costCurrency: "USD" };
+  const input = { quantity: " 3 ", condition: "NM", cost: "", costCurrency: "USD", price: "", priceCurrency: "USD" };
 
   it("reads a quantity and an optional cost", () => {
-    expect(parseEdit(input)).toEqual({ values: { quantity: 3, cost: null } });
+    expect(parseEdit(input)).toEqual({ values: { quantity: 3, cost: null, price: null } });
     expect(parseEdit({ ...input, cost: "12.5" })).toEqual({
-      values: { quantity: 3, cost: { amount: 12.5, currency: "USD" } },
+      values: { quantity: 3, cost: { amount: 12.5, currency: "USD" }, price: null },
     });
+  });
+
+  it("reads an optional manual price, with the limits of a cost (SCRUM-36)", () => {
+    expect(parseEdit({ ...input, price: "0" })).toEqual({
+      values: { quantity: 3, cost: null, price: { amount: 0, currency: "USD" } },
+    });
+    expect(parseEdit({ ...input, price: "25000000001", priceCurrency: "VND" })).toEqual({
+      errors: { price: MESSAGES.costVnd },
+    });
+    expect(parseEdit({ ...input, price: "1000001" })).toEqual({ errors: { price: MESSAGES.costUsd } });
   });
 
   it("has the limits of adding", () => {

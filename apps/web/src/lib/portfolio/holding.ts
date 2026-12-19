@@ -17,6 +17,7 @@ export const HOLDING_MESSAGES = {
   date: "Enter a date from 1 January 1996 to today.",
   condition: "Choose a condition.",
   noRate: "No exchange rate is stored, so a cost cannot be saved. Clear the cost to save without it.",
+  noPriceRate: "No exchange rate is stored, so a manual price cannot be saved. Clear the price to save without it.",
   unverified: "Verify your email before adding cards.",
   unverifiedChange: "Verify your email before changing your holdings.",
   variant: "That variant is not part of this card.",
@@ -39,7 +40,7 @@ export type HoldingInput = {
   costCurrency: string;
 };
 
-export type HoldingErrors = { quantity?: string; cost?: string; date?: string };
+export type HoldingErrors = { quantity?: string; cost?: string; price?: string; date?: string };
 
 export type HoldingValues = {
   quantity: number;
@@ -69,15 +70,20 @@ function parseQuantity(value: unknown, errors: HoldingErrors): number {
   return quantity;
 }
 
-/** An empty cost is no cost. */
-function parseCost(value: unknown, costCurrency: string, errors: HoldingErrors): HoldingValues["cost"] {
-  const costText = text(value);
-  if (costText === "") return null;
-  const currency = isCurrency(costCurrency) ? costCurrency : null;
+/** A cost or manual price per unit. Empty text is no amount. */
+function parseAmount(
+  value: unknown,
+  entered: string,
+  field: "cost" | "price",
+  errors: HoldingErrors,
+): HoldingValues["cost"] {
+  const amountText = text(value);
+  if (amountText === "") return null;
+  const currency = isCurrency(entered) ? entered : null;
   const pattern = currency === "VND" ? /^\d+$/ : /^\d+(\.\d{1,2})?$/;
-  const amount = pattern.test(costText) ? Number(costText) : Number.NaN;
+  const amount = pattern.test(amountText) ? Number(amountText) : Number.NaN;
   if (currency && amount <= COST_MAX[currency]) return { amount, currency };
-  errors.cost = currency === "VND" ? HOLDING_MESSAGES.costVnd : HOLDING_MESSAGES.costUsd;
+  errors[field] = currency === "VND" ? HOLDING_MESSAGES.costVnd : HOLDING_MESSAGES.costUsd;
   return null;
 }
 
@@ -91,21 +97,29 @@ export function parseHolding(input: HoldingInput, now: Date): { values: HoldingV
     errors.date = HOLDING_MESSAGES.date;
   }
 
-  const cost = parseCost(input.cost, input.costCurrency, errors);
+  const cost = parseAmount(input.cost, input.costCurrency, "cost", errors);
 
   return Object.keys(errors).length > 0 ? { errors } : { values: { quantity, purchaseDate, cost } };
 }
 
-/** What the edit form sends (SCRUM-32). */
-export type EditInput = { quantity: string; condition: string; cost: string; costCurrency: string };
+/** What the edit form sends (SCRUM-32, SCRUM-36). An empty price is no manual price. */
+export type EditInput = {
+  quantity: string;
+  condition: string;
+  cost: string;
+  costCurrency: string;
+  price: string;
+  priceCurrency: string;
+};
 
 export function parseEdit(
   input: EditInput,
-): { values: Pick<HoldingValues, "quantity" | "cost"> } | { errors: HoldingErrors } {
+): { values: Pick<HoldingValues, "quantity" | "cost"> & { price: HoldingValues["cost"] } } | { errors: HoldingErrors } {
   const errors: HoldingErrors = {};
   const quantity = parseQuantity(input.quantity, errors);
-  const cost = parseCost(input.cost, input.costCurrency, errors);
-  return Object.keys(errors).length > 0 ? { errors } : { values: { quantity, cost } };
+  const cost = parseAmount(input.cost, input.costCurrency, "cost", errors);
+  const price = parseAmount(input.price, input.priceCurrency, "price", errors);
+  return Object.keys(errors).length > 0 ? { errors } : { values: { quantity, cost, price } };
 }
 
 const cents = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100;
@@ -122,12 +136,13 @@ export function convertCost(cost: { amount: number; currency: Currency }, usdVnd
 
 /**
  * The market value in USD: price times quantity, summed. A holding without a price counts as zero
- * and is counted in `unpriced`.
+ * and is counted in `unpriced`. A holding with a manual price is left out of both (SCRUM-36).
  */
-export function marketTotal(holdings: { quantity: number; priceUsd: number | null }[]) {
+export function marketTotal(holdings: { quantity: number; priceUsd: number | null; override?: Cost | null }[]) {
   let cents = 0;
   let unpriced = 0;
-  for (const { quantity, priceUsd } of holdings) {
+  for (const { quantity, priceUsd, override } of holdings) {
+    if (override) continue;
     // Whole cents, so that many small prices add up exactly.
     if (priceUsd === null) unpriced += 1;
     else cents += Math.round(priceUsd * 100) * quantity;

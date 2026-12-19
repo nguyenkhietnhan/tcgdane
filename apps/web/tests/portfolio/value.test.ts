@@ -5,7 +5,9 @@ const held = (priceUsd: number | null, quantity = 1, usd: number | null = null, 
   quantity,
   priceUsd,
   cost: usd === null ? null : { usd, vnd, currency: "USD" as const },
+  override: null,
 });
+const own = (usd: number, vnd: number) => ({ usd, vnd, currency: "VND" as const });
 
 describe("portfolioValue", () => {
   it("values each line and sums the portfolio", () => {
@@ -47,6 +49,25 @@ describe("portfolioValue", () => {
     expect(worth?.total).toBeCloseTo(641_680, 6);
     expect(worth?.gain?.amount).toBe(141_680);
     expect(worth?.gain?.percent).toBeCloseTo(28.336, 3);
+  });
+
+  it("uses a manual price instead of the market price, for that holding only (SCRUM-36)", () => {
+    const worth = portfolioValue(
+      [{ ...held(12.34, 2, 10), override: own(15, 390_000) }, held(12.34, 1, 10), { ...held(null, 2), override: own(5, 130_000) }],
+      "USD",
+      null,
+    );
+    expect(worth?.lines.map((l) => l.value)).toEqual([30, 12.34, 10]);
+    expect(worth?.lines[0].gain).toEqual({ amount: 10, percent: 50 });
+    expect(worth?.total).toBe(52.34);
+    expect(worth?.gain?.amount).toBe(12.34);
+    expect(worth?.included).toBe(2);
+  });
+
+  it("uses the saved dong of a manual price in VND, not today's rate", () => {
+    const worth = portfolioValue([{ ...held(12.34, 2), override: own(20, 500_000) }, held(1)], "VND", 26_000);
+    expect(worth?.lines.map((l) => l.value)).toEqual([1_000_000, 26_000]);
+    expect(worth?.total).toBe(1_026_000);
   });
 
   it("has nothing to show in VND without a rate", () => {
