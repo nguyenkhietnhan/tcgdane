@@ -16,7 +16,16 @@ import styles from "./portfolio.module.css";
 
 const noSubscription = () => () => {};
 
-type Props = { portfolioId: string; holdings: Holding[]; currency: Currency };
+/** A holding's value and gain/loss as text (SCRUM-34). */
+export type Figures = { value: string; gain: string | null };
+
+type Props = {
+  portfolioId: string;
+  holdings: Holding[];
+  currency: Currency;
+  /** By holding id; left out when amounts cannot be converted. */
+  figures?: Record<string, Figures>;
+};
 
 /** The one open edit form or removal confirmation, with the holding as it was when opened. */
 type Open = { id: string; kind: "edit" | "remove"; shown: Shown };
@@ -117,7 +126,7 @@ function EditForm({ shown, currency, failed, busy, onSave, onCancel }: EditProps
 }
 
 /** A portfolio's holdings, each with Edit and Remove (SCRUM-32). */
-export function HoldingItems({ portfolioId, holdings, currency }: Props) {
+export function HoldingItems({ portfolioId, holdings, currency, figures }: Props) {
   // Controls stay off until the page is interactive, so no click is lost.
   const ready = useSyncExternalStore(noSubscription, () => true, () => false);
   const [pending, startTransition] = useTransition();
@@ -177,6 +186,8 @@ export function HoldingItems({ portfolioId, holdings, currency }: Props) {
                 Cost per unit:{" "}
                 {h.cost === null ? "—" : currency === "USD" ? formatUsd(h.cost.usd) : formatVnd(h.cost.vnd)}
               </span>
+              {figures?.[h.id] && <span>Value: {figures[h.id].value}</span>}
+              {figures?.[h.id]?.gain && <span>Gain/loss: {figures[h.id].gain}</span>}
             </div>
             {open?.id !== h.id && (
               <div className={styles.row}>

@@ -118,6 +118,28 @@ describe("HoldingList", () => {
     expect(render([holding], "VND")).toContain(NO_TOTAL_MESSAGE);
   });
 
+  it("shows each holding's value and gain/loss, and the portfolio's", () => {
+    const html = render([{ ...holding, cost: { usd: 10, vnd: 250_000, currency: "USD" } }]);
+    expect(html).toContain("$24.68");
+    expect(html).toContain("+$4.68 (+23.40%)");
+    expect(html).toContain('data-testid="portfolio-gain"');
+    expect(html).not.toContain("covers");
+  });
+
+  it("says which holdings the gain/loss covers, and shows none without a cost or a price", () => {
+    const some = render([holding, { ...holding, id: "h2", cost: null }, { ...holding, id: "h3", priceUsd: null }]);
+    expect(some).toContain("Gain/loss covers 1 of 3 holdings.");
+    const none = render([{ ...holding, cost: null }]);
+    expect(none).not.toContain("Gain/loss");
+    expect(none).not.toContain("gain/loss");
+  });
+
+  it("shows no value or gain/loss in VND without a rate", () => {
+    const html = render([holding], "VND");
+    expect(html).not.toContain("Value:");
+    expect(html).not.toContain("Gain/loss");
+  });
+
   it("says how many holdings have no price, and when there is nothing", () => {
     expect(render([holding, { ...holding, id: "h2", priceUsd: null, cost: null }])).toContain(
       "1 holding has no price and counts as zero.",
