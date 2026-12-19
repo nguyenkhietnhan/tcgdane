@@ -148,13 +148,15 @@ export async function listDashboardHoldings(supabase: SupabaseClient): Promise<D
 
   return rows.map(({ row, variantId, override, check }) => {
     const history = check && histories.get(check.source);
-    const points = history?.points.get(variantId);
+    // Points are read after the check date: a price the job saved in between is left out, so that the
+    // total and the chart end on the same day.
+    const points = check && history?.points.get(variantId)?.filter((p) => p.date <= check.last_checked_on);
     return {
       variantId,
       quantity: row.quantity,
       cost: amount(row.cost_usd, row.cost_vnd, row.cost_currency),
       override,
-      price: check && points ? { end: check.last_checked_on, points, checked: history?.checked } : null,
+      price: check && points?.length ? { end: check.last_checked_on, points, checked: history?.checked } : null,
     };
   });
 }

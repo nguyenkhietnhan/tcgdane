@@ -64,6 +64,18 @@ describe("listDashboardHoldings", () => {
     expect(holdings[0].price!.checked).toEqual({ since: "2026-01-01", dates: ["2026-12-19"] });
   });
 
+  it("leaves out a price saved after the check date that was read", async () => {
+    const [holding] = await listDashboardHoldings(
+      client((table) => {
+        if (table === "holding") return ok([row(1, [["tcgcsv", "2026-12-18"]])]);
+        if (table === "variant") return ok([{ id: 1, price_point: [{ effective_date: "2026-01-01", market_price_usd: "1" }] }]);
+        if (table === "price_point") return ok([{ variant_id: 1, effective_date: "2026-12-19", market_price_usd: "9" }]);
+        return ok([]);
+      }),
+    );
+    expect(holding.price!.points).toEqual([{ date: "2026-01-01", usd: 1 }]);
+  });
+
   it("reads no price for a manual price or a variant never checked, and tolerates no run table", async () => {
     const asked: string[] = [];
     const holdings = await listDashboardHoldings(

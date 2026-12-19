@@ -19,7 +19,7 @@ type Props = {
 /** Total, gain/loss and value chart over every portfolio, or how to start (SCRUM-37). */
 export function Dashboard({ holdings, currency, vndRate, today }: Props) {
   return (
-    <section className={styles.page} aria-labelledby="dashboard-title">
+    <section className={`${styles.page} ${styles.dashboard}`} aria-labelledby="dashboard-title">
       <h2 id="dashboard-title">Your collection</h2>
       <Content holdings={holdings} currency={currency} vndRate={vndRate} today={today} />
     </section>
