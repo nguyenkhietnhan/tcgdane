@@ -6,6 +6,8 @@ export class HoldingsPage {
   readonly heading: Locator;
   readonly items: Locator;
   readonly total: Locator;
+  /** The portfolio's total gain or loss (SCRUM-34). */
+  readonly gain: Locator;
   readonly notFound: Locator;
   readonly alerts: Locator;
   readonly quantity: Locator;
@@ -22,6 +24,7 @@ export class HoldingsPage {
     this.heading = this.main.getByRole("heading", { level: 1 });
     this.items = this.main.getByTestId("holding");
     this.total = this.main.getByTestId("portfolio-total");
+    this.gain = this.main.getByTestId("portfolio-gain");
     this.notFound = page.getByRole("heading", { name: "Page not found" });
     this.alerts = this.main.getByRole("alert");
     this.quantity = this.main.getByLabel("Quantity", { exact: true });
