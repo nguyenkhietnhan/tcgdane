@@ -8,6 +8,11 @@
   padding: 2rem 1rem;
 }
 
+/* The portfolio list below brings its own top space. */
+.page.dashboard {
+  padding-bottom: 0;
+}
+
 .list {
   list-style: none;
 }
