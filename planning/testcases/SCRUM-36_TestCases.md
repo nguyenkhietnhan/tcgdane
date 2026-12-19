@@ -89,7 +89,7 @@
 
 | Step | Action | Data | Expected Result |
 |---|---|---|---|
-| 1 | Set a price and Save | 500000 VND | "Manual price" 500,000 ₫, value 1,000,000 ₫, total 1,000,000 ₫ |
+| 1 | Set a price and Save | 500000 VND | "Manual price" 500,000 ₫, value 1,000,000 ₫, total 1,000,000 ₫; unchanged after the rate changes and the page reloads |
 | 2 | Switch the currency to USD | N/A | "Manual price" $20.00, value $40.00, total $40.00 |
 
 **Expected Result (overall):** Each view uses its saved amount.
