@@ -12,15 +12,15 @@ export type ChartVariant = { id: number; label: string; price: VariantPrice };
 /** `vndRate` is used only with VND: VND for one USD, the same for every value. */
 type Props = { variants: ChartVariant[]; currency: Currency; vndRate?: number };
 
-const WIDTH = 600;
-const HEIGHT = 200;
+export const WIDTH = 600;
+export const HEIGHT = 200;
 const PAD = 8;
 
 /**
  * The line as runs of checked days, each a list of [x, y]; unchecked days are left out (SCRUM-86).
  * A range with one level price runs through the middle.
  */
-function lineRuns(series: PricePoint[], checked: boolean[]): [string, string][][] {
+export function lineRuns(series: Pick<PricePoint, "usd">[], checked: boolean[]): [string, string][][] {
   const values = series.filter((_, i) => checked[i]).map((p) => p.usd);
   const min = Math.min(...values);
   const span = Math.max(...values) - min;
