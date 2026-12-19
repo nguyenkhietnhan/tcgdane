@@ -5,6 +5,8 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const isCI = Boolean(process.env.CI);
 // Tests that must run while nothing else does. See "alone" below.
 const aloneSpecs = "**/*.alone.spec.ts";
+// Set by the Regression workflow: the "alone" project then leaves the tickets' specs out (SCRUM-36).
+const aloneIgnore = process.env.E2E_REGRESSION_ONLY ? "**/tickets/**" : [];
 
 export default defineConfig({
   testMatch: "**/*.spec.ts",
@@ -21,7 +23,13 @@ export default defineConfig({
     // also when a test failed or only some files were selected.
     { name: "run-last-gate", testMatch: [], teardown: "alone" },
     // Tests written while building a ticket: tickets/<KEY>/*.spec.ts
-    { name: "tickets", testDir: "./tickets", dependencies: ["run-last-gate"], use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "tickets",
+      testDir: "./tickets",
+      testIgnore: aloneSpecs,
+      dependencies: ["run-last-gate"],
+      use: { ...devices["Desktop Chrome"] },
+    },
     // The regression suite, grouped by feature: regression/<feature>/*.spec.ts
     {
       name: "regression",
@@ -30,8 +38,15 @@ export default defineConfig({
       dependencies: ["run-last-gate"],
       use: { ...devices["Desktop Chrome"] },
     },
-    // Regression tests that would be disturbed by other tests' data: one at a time, after everything else.
-    { name: "alone", testDir: "./regression", testMatch: aloneSpecs, workers: 1, use: { ...devices["Desktop Chrome"] } },
+    // Tests that would be disturbed by other tests' data: one at a time, after everything else.
+    {
+      name: "alone",
+      testDir: ".",
+      testMatch: ["**/regression/**/*.alone.spec.ts", "**/tickets/**/*.alone.spec.ts"],
+      testIgnore: aloneIgnore,
+      workers: 1,
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
   webServer: {
     // Run from the repository root so the workspace scripts resolve.

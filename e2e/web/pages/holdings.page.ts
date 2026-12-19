@@ -14,6 +14,9 @@ export class HoldingsPage {
   readonly condition: Locator;
   readonly cost: Locator;
   readonly costCurrency: Locator;
+  /** The collector's own price per unit (SCRUM-36). */
+  readonly price: Locator;
+  readonly priceCurrency: Locator;
   readonly save: Locator;
   readonly cancel: Locator;
   readonly confirmation: Locator;
@@ -31,6 +34,8 @@ export class HoldingsPage {
     this.condition = this.main.getByLabel("Condition", { exact: true });
     this.cost = this.main.getByLabel("Cost per unit (optional)");
     this.costCurrency = this.main.getByLabel("Cost currency");
+    this.price = this.main.getByLabel("Your price per unit (optional)");
+    this.priceCurrency = this.main.getByLabel("Price currency");
     this.save = this.main.getByRole("button", { name: "Save" });
     this.cancel = this.main.getByRole("button", { name: "Cancel" });
     this.confirmation = this.main.getByRole("alertdialog");
@@ -48,6 +53,14 @@ export class HoldingsPage {
 
   async edit(text?: string) {
     await this.item(text).getByRole("button", { name: "Edit" }).click();
+  }
+
+  /** Opens Edit, types the manual price and saves. An empty amount clears it. */
+  async setPrice(amount: string, currency: "USD" | "VND" = "USD", text?: string) {
+    await this.edit(text);
+    await this.price.fill(amount);
+    await this.priceCurrency.selectOption(currency);
+    await this.save.click();
   }
 
   async remove(text?: string) {
