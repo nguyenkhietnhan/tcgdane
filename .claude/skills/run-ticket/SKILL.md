@@ -1,7 +1,7 @@
 ---
 name: run-ticket
 description: Run one Jira ticket automatically from analysis to merged-into-dev - analyze, gate, specify, clarify, plan, tasks, implement, commit locally, code review, fix, move the ticket to In Testing, implement and review the Playwright tests, push once and open the PR, wait for CI, merge the PR into dev, move the ticket to Done and create tickets for the open items.
-argument-hint: "<ticket key, e.g. SCRUM-18> [no test for QA | only regression test for QA]"
+argument-hint: "<ticket key, e.g. SCRUM-18> [no test for QA | no run test for QA | only regression test for QA]"
 disable-model-invocation: true
 ---
 
@@ -18,6 +18,7 @@ analyze → gate → [In Progress] → specify → clarify → test cases → pl
              → wait for CI → merge PR into dev → [Done] → final report → create-jira-ticket for each ticket-worthy open item (step 11; skipped if this ticket was itself made by step 11) → checkout latest dev (step 12) → end
 No automation test cases, or qa_mode "none" → skip the Playwright steps (8, 9.1-9.3), still push once, wait for CI and merge into dev → [Done]
 qa_mode "regression" → steps 8-9 only for cases labelled automation + regression
+qa_mode "no-run" → steps 8-9 as usual, but the Playwright specs are only written, type-checked and code-reviewed, never run
 ```
 
 Ticket:
@@ -36,9 +37,10 @@ Read the rest of the argument, after the key, as the QA option (case-insensitive
 | --- | --- | --- |
 | none | `full` | Steps 8 and 9 as written: every case labelled `automation` or `regression`. |
 | `no test for QA` | `none` | Do **not** run steps 8 and 9.1-9.3. No Playwright is implemented, reviewed or run. Still do 9.4-9.6 (sync with `dev`, push once, open the PR, green CI, merge into `dev`), then step 10 and on. |
+| `no run test for QA` | `no-run` | Run steps 8 and 9 for every case labelled `automation` or `regression`, but **never run a Playwright spec** (not in step 8, not in the review, not after a merge from `dev`). The specs are still written, type-checked (`npm run typecheck -w @tcgdane/e2e-web`) and code-reviewed, to save time. |
 | `only regression test for QA` | `regression` | Run steps 8 and 9 only for cases labelled **both** `automation` and `regression`. Cases that are only `automation` (ticket-only specs under `e2e/web/tickets/<KEY>/`) are not implemented, reviewed or run. |
 
-If the option is anything else, ask which of the three is meant. Save `qa_mode` in the state file, and keep it when resuming (a new option given on resume replaces it). Name the mode in the PR comment, the Jira comment in step 10 and the final report.
+If the option is anything else, ask which of the four is meant. Save `qa_mode` in the state file, and keep it when resuming (a new option given on resume replaces it). Name the mode in the PR comment, the Jira comment in step 10 and the final report.
 
 ## Rules for the whole run
 
@@ -166,39 +168,39 @@ Decide:
 - Otherwise read `planning/testcases/<KEY>_TestCases.md`. If `qa_mode` is `full` and no case is labelled `automation` and none is labelled `regression`, or `qa_mode` is `regression` and no case is labelled both `automation` and `regression`, there is nothing to automate: skip exactly as above, with the note "No automation or regression test cases, Playwright skipped" (for `regression`: "No regression test cases, Playwright skipped").
 - Otherwise continue below.
 
-1. Invoke `implement-playwright-tests` with `planning/testcases/<KEY>_TestCases.md`. If `qa_mode` is `regression`, tell it to implement only the cases labelled `automation` and `regression` (to `e2e/web/regression/<folder>/`) and to leave the ticket-only `automation` cases alone. Its run of the new specs must pass; if a test fails because of an app bug rather than a test mistake, do not weaken the test (see step 10 for how failures are handled).
+1. Invoke `implement-playwright-tests` with `planning/testcases/<KEY>_TestCases.md`. If `qa_mode` is `regression`, tell it to implement only the cases labelled `automation` and `regression` (to `e2e/web/regression/<folder>/`) and to leave the ticket-only `automation` cases alone. Its run of the new specs must pass; if a test fails because of an app bug rather than a test mistake, do not weaken the test (see step 10 for how failures are handled). If `qa_mode` is `no-run`, tell it to write the specs and type-check them only: it must not run any spec (skip its run and per-case result steps) and must report the cases as "written, not run".
 2. Commit the specs and anything else the skill produced on `tickets/<KEY>` (`<KEY>: add Playwright tests`). Do not push.
 3. Save the state file with `step` set to `e2e-review`.
 
 ## 9. Review the Playwright tests, push once, merge into dev
 
-If step 8 was skipped, do only points 4-6 here. If `qa_mode` is `regression`, point 1 reviews only the regression cases (the agent must not report the skipped ticket-only cases as missing) and the Playwright run covers only the regression specs written for this ticket.
+If step 8 was skipped, do only points 4-6 here. If `qa_mode` is `regression`, point 1 reviews only the regression cases (the agent must not report the skipped ticket-only cases as missing) and the Playwright run covers only the regression specs written for this ticket. If `qa_mode` is `no-run`, no Playwright spec is run anywhere in this step: the review is a code review of the specs, and "Playwright run green" and "run the specs again" below do not apply (type-check the specs instead).
 
-1. Note the head commit (`git rev-parse HEAD`). Start a fresh `general-purpose` agent to run `review-playwright-tests` for the ticket, so the tests are not judged by whoever wrote them. Ask it to return the verdict, the test run result, and for each problem the file path, line number, problem and suggested fix. The skill's "read-only" and "ask the user" rules apply to that agent only; you do the fixing. Skip its Jira report step 10 (you post the report yourself).
+1. Note the head commit (`git rev-parse HEAD`). Start a fresh `general-purpose` agent to run `review-playwright-tests` for the ticket, so the tests are not judged by whoever wrote them. Ask it to return the verdict, the test run result (for `no-run`, tell it not to run any spec and to report "not run (qa_mode: no run test for QA)"), and for each problem the file path, line number, problem and suggested fix. The skill's "read-only" and "ask the user" rules apply to that agent only; you do the fixing. Skip its Jira report step 10 (you post the report yourself).
 2. **If there are failures or lines to fix**:
    - If `e2e_fix_retries` is already 3, comment on the ticket with the full report (see "If still failing" below) and stop.
-   - Add 1 to `e2e_fix_retries`, fix every finding and failing test (never skip, loosen or delete a test to make it pass), run the specs again, commit (`<KEY>: fix Playwright tests (round <n>)`), do not push, and review again from point 1.
+   - Add 1 to `e2e_fix_retries`, fix every finding and failing test (never skip, loosen or delete a test to make it pass), run the specs again (`no-run`: type-check them instead), commit (`<KEY>: fix Playwright tests (round <n>)`), do not push, and review again from point 1.
    - **If still failing after 3 fix rounds**: comment on the ticket with the full report, leave the ticket In Testing and stop, showing the user the report. The commits are only local on `tickets/<KEY>`.
-3. **If the review passes** (all cases covered, no findings, Playwright run green): keep the report for the pull request comment in point 4, headed by a pass block, for example:
+3. **If the review passes** (all cases covered, no findings, Playwright run green; for `no-run`: all cases covered, no findings, specs type-check): keep the report for the pull request comment in point 4, headed by a pass block, for example:
 
    ```
    ✅ PASS - Playwright review
-   Cases automated: <n>/<n>   Run: <passed> passed, 0 failed   Commit: <sha>
+   Cases automated: <n>/<n>   Run: <passed> passed, 0 failed (no-run: "not run, code review only")   Commit: <sha>
    ```
 
    then the per-case verdicts and any non-blocking notes.
 4. **Sync with `dev`, push once, open the pull request.**
-   1. `git fetch origin`. If the branch is behind `origin/dev`, `git merge origin/dev`, then rerun `npm run lint`, `npm run typecheck`, `npm test` (and the database commands in `CLAUDE.md` if `supabase/` changed and Docker is available) and, unless Playwright was skipped, the Playwright specs of this ticket. Resolve only trivial conflicts; otherwise abort the merge and stop.
+   1. `git fetch origin`. If the branch is behind `origin/dev`, `git merge origin/dev`, then rerun `npm run lint`, `npm run typecheck`, `npm test` (and the database commands in `CLAUDE.md` if `supabase/` changed and Docker is available) and, unless Playwright was skipped or `qa_mode` is `no-run`, the Playwright specs of this ticket. Resolve only trivial conflicts; otherwise abort the merge and stop.
    2. Check `git status` shows nothing unrelated or secret, then `git push -u origin tickets/<KEY>`. In a normal run this is the only push.
    3. Invoke `write-pr-description`. Add a "Manual steps" section if there are manual tasks.
    4. If the branch has no open PR, create one: `gh pr create --base dev --head tickets/<KEY> --title "<KEY>: <title>" --body-file <file>`. Put the body file in a temporary folder, not the repository. If a PR is already open, update its body with `gh pr edit`, and if its base is not `dev`, change it with `gh pr edit <number> --base dev`. Save the number in the state file (`pr`).
    5. Post one comment on the PR: the code review report from step 7 (every round, with the findings and how each was fixed), then the Playwright report from point 3 or the skip note, and the `qa_mode`.
-5. Wait for CI: `gh pr checks <number> --watch`. If no checks have appeared yet, wait and try again; no checks is not the same as passing. If one fails, fix it like in step 7 (counts against `review_retries`), commit, push and wait again; a CI fix or a conflict (below) is the only reason for a second push. When all required checks are green, merge into `dev`: `gh pr merge <number> --merge` (never `--delete-branch`). If it cannot be merged because of conflicts, merge `origin/dev` into the branch, resolve only trivial conflicts, rerun the checks and the Playwright specs, push and try again; otherwise stop.
+5. Wait for CI: `gh pr checks <number> --watch`. If no checks have appeared yet, wait and try again; no checks is not the same as passing. If one fails, fix it like in step 7 (counts against `review_retries`), commit, push and wait again; a CI fix or a conflict (below) is the only reason for a second push. When all required checks are green, merge into `dev`: `gh pr merge <number> --merge` (never `--delete-branch`). If it cannot be merged because of conflicts, merge `origin/dev` into the branch, resolve only trivial conflicts, rerun the checks and the Playwright specs (not for `no-run`), push and try again; otherwise stop.
 6. Save the state file with `step` set to `merged-dev`.
 
 ## 10. Move the ticket to Done
 
-Move the ticket to **Done** and comment: `Pull request merged into dev: <PR URL>. Playwright tests reviewed and passing.` (If Playwright was skipped, say `No automation test cases, Playwright skipped.` or, when `qa_mode` is `none`, `Playwright skipped (no test for QA).` instead of the second sentence. If `qa_mode` is `regression`, say `Regression Playwright tests reviewed and passing (ticket-only tests not run).`) Save the state file with `step` set to `open-items`.
+Move the ticket to **Done** and comment: `Pull request merged into dev: <PR URL>. Playwright tests reviewed and passing.` (If Playwright was skipped, say `No automation test cases, Playwright skipped.` or, when `qa_mode` is `none`, `Playwright skipped (no test for QA).` instead of the second sentence. If `qa_mode` is `regression`, say `Regression Playwright tests reviewed and passing (ticket-only tests not run).` If `qa_mode` is `no-run`, say `Playwright tests written and code-reviewed, not run (no run test for QA).`) Save the state file with `step` set to `open-items`.
 
 ## 11. Tickets for the open items
 
