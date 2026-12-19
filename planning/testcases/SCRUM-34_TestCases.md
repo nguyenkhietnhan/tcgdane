@@ -3,7 +3,7 @@
 - **Source:** specs/SCRUM-34-portfolio-value-gain-loss/spec.md
 - **Generated:** 2026-12-19
 - **Total:** 16 test cases (P1: 7, P2: 5, P3: 4)
-- **Labels:** automation: 16, regression: 10
+- **Labels:** automation: 16, regression: 12
 
 ## Summary
 
@@ -21,8 +21,8 @@
 | TC-010 | Edit and remove update values and gain/loss | P2 | US2-5 | automation, regression |
 | TC-011 | Values in VND use today's rate and the saved cost | P2 | US3-1 | automation, regression |
 | TC-012 | VND without a rate shows no values | P2 | US3-2 | automation, regression |
-| TC-013 | A dong loss that rounds to zero | P3 | Edge case 1, 2 | automation |
-| TC-014 | Gain in USD and loss in VND | P3 | Edge case 3 | automation |
+| TC-013 | A dong loss that rounds to zero | P3 | Edge case 1, 2 | automation, regression |
+| TC-014 | Gain in USD and loss in VND | P3 | Edge case 3 | automation, regression |
 | TC-015 | Small prices and large quantities add up exactly | P3 | Edge case 4, 5 | automation |
 | TC-016 | Empty portfolio and the unchanged list | P3 | Edge case 6, FR-012 | automation |
 
@@ -222,8 +222,9 @@
 ### TC-013: A dong loss that rounds to zero
 
 - **Priority:** P3
-- **Labels:** automation
-- **Label reason:** automation: visible text; regression: rounding is covered by unit tests
+- **Labels:** automation, regression
+- **Label reason:** automation: visible text with seeded rates; regression: rounding rule, and stored rates are only safe in the suite's run-alone files
+- **Regression folder:** regression/portfolio
 - **Source:** Edge cases 1 and 2
 - **Objective:** A rounded-away loss has no sign on the amount.
 - **Preconditions:** Today's rate 26,000; price $10.00; 1 copy with saved cost 260,400 VND; VND selected.
@@ -237,8 +238,9 @@
 ### TC-014: Gain in USD and loss in VND
 
 - **Priority:** P3
-- **Labels:** automation
-- **Label reason:** automation: visible text; regression: follows from TC-011
+- **Labels:** automation, regression
+- **Label reason:** automation: visible text with seeded rates; regression: currency rule, and stored rates are only safe in the suite's run-alone files
+- **Regression folder:** regression/portfolio
 - **Source:** Edge case 3
 - **Objective:** Each currency uses its own cost basis.
 - **Preconditions:** Today's rate 24,000; price $10.50; 1 copy with saved cost $10.00 / 260,000 VND.
