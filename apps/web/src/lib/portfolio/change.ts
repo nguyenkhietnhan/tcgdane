@@ -1,23 +1,26 @@
 /**
  * Edits and removes one holding (SCRUM-32). Each write applies only while the holding still has the
- * quantity, condition and cost the collector was shown, in one statement, so that a change made
+ * quantity, condition, cost and manual price the collector was shown, in one statement, so that a change made
  * meanwhile is never overwritten or removed.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Condition, Cost } from "./holding";
 
-export type Shown = { quantity: number; condition: Condition | null; cost: Cost | null };
+export type Shown = { quantity: number; condition: Condition | null; cost: Cost | null; override: Cost | null };
 
 export type Target = { portfolioId: string; holdingId: string; shown: Shown };
 
-/** The columns an edit writes. Condition and cost are left out when they did not change. */
+/** The columns an edit writes. Condition, cost and manual price are left out when unchanged. */
 export type Edit = {
   quantity: number;
   condition?: Condition;
   cost_usd?: number | null;
   cost_vnd?: number | null;
   cost_currency?: Cost["currency"] | null;
+  override_usd?: number | null;
+  override_vnd?: number | null;
+  override_currency?: Cost["currency"] | null;
 };
 
 /** "changed": the holding is there but no longer as shown, or the write was refused. */
@@ -30,22 +33,26 @@ function failed(code: string | undefined): never {
 
 type Filter = [column: string, operator: "eq" | "is", value: unknown];
 
+/** Matches a saved amount, or its absence (also for a page that never sent one). */
+function amountFilters(prefix: "cost" | "override", amount: Cost | null | undefined): Filter[] {
+  return amount
+    ? [
+        [`${prefix}_currency`, "eq", amount.currency],
+        [`${prefix}_usd`, "eq", amount.usd],
+        [`${prefix}_vnd`, "eq", amount.vnd],
+      ]
+    : [[`${prefix}_currency`, "is", null]];
+}
+
 function filters({ portfolioId, holdingId, shown }: Target): Filter[] {
-  const { quantity, condition, cost } = shown;
-  const costFilters: Filter[] =
-    cost === null
-      ? [["cost_currency", "is", null]]
-      : [
-          ["cost_currency", "eq", cost.currency],
-          ["cost_usd", "eq", cost.usd],
-          ["cost_vnd", "eq", cost.vnd],
-        ];
+  const { quantity, condition, cost, override } = shown;
   return [
     ["id", "eq", holdingId],
     ["portfolio_id", "eq", portfolioId],
     ["quantity", "eq", quantity],
     ["condition", condition === null ? "is" : "eq", condition],
-    ...costFilters,
+    ...amountFilters("cost", cost),
+    ...amountFilters("override", override),
   ];
 }
 

@@ -12,6 +12,9 @@ const row = (id: number, sources: [string, string][]): HoldingRow => ({
   cost_usd: "10.00",
   cost_vnd: "260000.00",
   cost_currency: "USD",
+  override_usd: null,
+  override_vnd: null,
+  override_currency: null,
   variant: {
     id,
     finish: "Normal",
@@ -75,6 +78,7 @@ describe("listHoldings", () => {
       setName: "Base",
       variant: "Normal · en",
       cost: { usd: 10, vnd: 260_000, currency: "USD" },
+      override: null,
       priceUsd: 12.34,
     });
     expect(holdings.at(-1)?.priceUsd).toBeNull();
@@ -94,6 +98,7 @@ describe("HoldingList", () => {
     quantity: 2,
     purchaseDate: "2026-01-10",
     cost: { usd: 10, vnd: 260_000, currency: "USD" },
+    override: null,
     priceUsd: 12.34,
   };
   const render = (holdings: Holding[], currency: "USD" | "VND" = "USD", vndRate: number | null = null) =>
@@ -112,6 +117,15 @@ describe("HoldingList", () => {
     expect(html).toContain("Total value: 642,000 ₫");
     expect(html).toContain("260,000 ₫");
     expect(html).toContain("converted to Vietnamese dong");
+  });
+
+  it("marks a manual price and uses it in the total (SCRUM-36)", () => {
+    const own = { usd: 15, vnd: 390_000, currency: "USD" as const };
+    const html = render([{ ...holding, priceUsd: null, override: own }]);
+    expect(html).toContain("Manual price: $15.00");
+    expect(html).toContain("Total value: $30.00");
+    expect(html).not.toContain("no price");
+    expect(render([holding])).not.toContain("Manual price");
   });
 
   it("shows no total without a rate", () => {

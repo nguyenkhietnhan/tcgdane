@@ -8,6 +8,7 @@ import { isAuthServiceFailure } from "@/lib/portfolio/auth";
 import { deleteHolding, type Edit, type Shown, type Target, updateHolding, type Written } from "@/lib/portfolio/change";
 import {
   CONDITIONS,
+  type Cost,
   convertCost,
   type EditInput,
   HOLDING_MESSAGES,
@@ -64,9 +65,19 @@ async function change(
   return result;
 }
 
+type Entered = { amount: number; currency: Cost["currency"] } | null;
+
+/** Whether what was typed is what the collector was shown, so that nothing is converted again. */
+function isUnchanged(entered: Entered, before: Cost | null | undefined): boolean {
+  if (!entered) return !before;
+  if (!before || entered.currency !== before.currency) return false;
+  return entered.amount === (entered.currency === "USD" ? before.usd : before.vnd);
+}
+
 /**
- * Changes a holding's quantity, condition and cost (SCRUM-32). `shown` is the holding as the
- * collector saw it. A changed cost is converted at the purchase date's rate (D19).
+ * Changes a holding's quantity, condition, cost (SCRUM-32) and manual price (SCRUM-36). `shown` is
+ * the holding as the collector saw it. A changed cost is converted at the purchase date's rate, a
+ * changed price at today's (D19).
  */
 export async function editHolding(
   portfolioId: string,
@@ -87,7 +98,7 @@ export async function editHolding(
 
     const parsed = parseEdit(input);
     if ("errors" in parsed) return { status: "error", errors: parsed.errors };
-    const { quantity, cost } = parsed.values;
+    const { quantity, cost, price } = parsed.values;
 
     const edit: Edit = { quantity };
     // A stored null is a graded card or sealed product, which has no condition. An unchanged one is
@@ -98,14 +109,7 @@ export async function editHolding(
       if (!chosen) return failure(HOLDING_MESSAGES.condition);
       if (chosen !== row.condition) edit.condition = chosen;
     }
-    const before = shown.cost;
-    const unchanged =
-      cost === null
-        ? before === null
-        : before !== null &&
-          cost.currency === before.currency &&
-          cost.amount === (cost.currency === "USD" ? before.usd : before.vnd);
-    if (!unchanged) {
+    if (!isUnchanged(cost, shown.cost)) {
       let converted = null;
       if (cost) {
         const rate = await getUsdVndRate(supabase, row.purchase_date);
@@ -115,6 +119,17 @@ export async function editHolding(
       edit.cost_usd = converted?.usd ?? null;
       edit.cost_vnd = converted?.vnd ?? null;
       edit.cost_currency = converted?.currency ?? null;
+    }
+    if (!isUnchanged(price, shown.override)) {
+      let converted = null;
+      if (price) {
+        const rate = await getUsdVndRate(supabase, new Date().toISOString().slice(0, 10));
+        if (rate === null) return { status: "error", errors: { price: HOLDING_MESSAGES.noPriceRate } };
+        converted = convertCost(price, rate);
+      }
+      edit.override_usd = converted?.usd ?? null;
+      edit.override_vnd = converted?.vnd ?? null;
+      edit.override_currency = converted?.currency ?? null;
     }
     return { status: await updateHolding(supabase, { portfolioId, holdingId, shown }, edit) };
   });

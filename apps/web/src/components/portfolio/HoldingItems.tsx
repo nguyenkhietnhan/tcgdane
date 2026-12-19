@@ -8,13 +8,17 @@ import { editHolding, type HoldingResult, removeHolding } from "@/app/portfolio/
 import { CURRENCIES, type Currency } from "@/lib/currency";
 import { formatUsd, formatVnd } from "@/lib/money";
 import type { Shown } from "@/lib/portfolio/change";
-import { type Condition, CONDITIONS, type EditInput, HOLDING_MESSAGES } from "@/lib/portfolio/holding";
+import { type Condition, CONDITIONS, type Cost, type EditInput, HOLDING_MESSAGES } from "@/lib/portfolio/holding";
 import type { Holding } from "@/lib/portfolio/holdings";
 import { PORTFOLIO_MESSAGES } from "@/lib/portfolio/name";
 import { Field } from "./AddHoldingForm";
 import styles from "./portfolio.module.css";
 
 const noSubscription = () => () => {};
+
+/** A saved amount in the shown currency. */
+const money = (amount: Cost, currency: Currency) =>
+  currency === "USD" ? formatUsd(amount.usd) : formatVnd(amount.vnd);
 
 /** A holding's value and gain/loss as text (SCRUM-34). */
 export type Figures = { value: string; gain: string | null };
@@ -36,7 +40,12 @@ const shownOf = (h: Holding): Shown => ({
   quantity: h.quantity,
   condition: h.condition as Condition | null,
   cost: h.cost,
+  override: h.override,
 });
+
+/** The amount as it was entered, in its own currency. */
+const entered = (amount: Cost | null) =>
+  amount ? String(amount.currency === "USD" ? amount.usd : amount.vnd) : "";
 
 type EditProps = {
   shown: Shown;
@@ -50,11 +59,10 @@ type EditProps = {
 function EditForm({ shown, currency, failed, busy, onSave, onCancel }: EditProps) {
   const [quantity, setQuantity] = useState(String(shown.quantity));
   const [condition, setCondition] = useState<string>(shown.condition ?? "");
-  // The amount as it was entered, in its own currency.
   const [costCurrency, setCostCurrency] = useState<Currency>(shown.cost?.currency ?? currency);
-  const [cost, setCost] = useState(
-    shown.cost ? String(shown.cost.currency === "USD" ? shown.cost.usd : shown.cost.vnd) : "",
-  );
+  const [cost, setCost] = useState(entered(shown.cost));
+  const [priceCurrency, setPriceCurrency] = useState<Currency>(shown.override?.currency ?? currency);
+  const [price, setPrice] = useState(entered(shown.override));
   const errors = failed?.errors;
 
   const describe = (id: string, error?: string) => ({
@@ -66,7 +74,7 @@ function EditForm({ shown, currency, failed, busy, onSave, onCancel }: EditProps
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    onSave({ quantity, condition, cost, costCurrency });
+    onSave({ quantity, condition, cost, costCurrency, price, priceCurrency });
   }
 
   return (
@@ -102,6 +110,25 @@ function EditForm({ shown, currency, failed, busy, onSave, onCancel }: EditProps
           {...describe("edit-currency")}
           value={costCurrency}
           onChange={(e) => setCostCurrency(e.target.value as Currency)}
+        >
+          {CURRENCIES.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+      </Field>
+      <Field id="edit-price" label="Your price per unit (optional)" error={errors?.price}>
+        <input
+          {...describe("edit-price", errors?.price)}
+          inputMode="decimal"
+          value={price}
+          onChange={(e) => setPrice(e.target.value)}
+        />
+      </Field>
+      <Field id="edit-price-currency" label="Price currency">
+        <select
+          {...describe("edit-price-currency")}
+          value={priceCurrency}
+          onChange={(e) => setPriceCurrency(e.target.value as Currency)}
         >
           {CURRENCIES.map((c) => (
             <option key={c}>{c}</option>
@@ -184,8 +211,9 @@ export function HoldingItems({ portfolioId, holdings, currency, figures }: Props
               <span>Bought: {h.purchaseDate}</span>
               <span>
                 Cost per unit:{" "}
-                {h.cost === null ? "—" : currency === "USD" ? formatUsd(h.cost.usd) : formatVnd(h.cost.vnd)}
+                {h.cost === null ? "—" : money(h.cost, currency)}
               </span>
+              {h.override && <span>Manual price: {money(h.override, currency)}</span>}
               {figures?.[h.id] && <span>Value: {figures[h.id].value}</span>}
               {figures?.[h.id]?.gain && <span>Gain/loss: {figures[h.id].gain}</span>}
             </div>

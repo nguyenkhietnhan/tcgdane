@@ -17,6 +17,8 @@ export type Holding = {
   purchaseDate: string;
   /** Cost per unit as saved, or null. */
   cost: Cost | null;
+  /** The collector's own price per unit, replacing the market price (SCRUM-36), or null. */
+  override: Cost | null;
   /** The latest market price in USD, or null when the variant has none. */
   priceUsd: number | null;
 };
@@ -32,6 +34,9 @@ export type HoldingRow = {
   cost_usd: number | string | null;
   cost_vnd: number | string | null;
   cost_currency: Currency | null;
+  override_usd: number | string | null;
+  override_vnd: number | string | null;
+  override_currency: Currency | null;
   variant: One<{
     id: number;
     finish: string;
@@ -42,6 +47,11 @@ export type HoldingRow = {
     product: One<{ id: number; name: string; number: string | null; card_set: One<{ name: string }> }>;
   }>;
 };
+
+/** A saved amount: both currencies and the one entered, or nothing. */
+function amount(usd: number | string | null, vnd: number | string | null, currency: Currency | null): Cost | null {
+  return usd === null || vnd === null || currency === null ? null : { usd: Number(usd), vnd: Number(vnd), currency };
+}
 
 export function toHolding(row: HoldingRow, prices: Map<number, number>): Holding {
   const variant = one(row.variant);
@@ -61,10 +71,8 @@ export function toHolding(row: HoldingRow, prices: Map<number, number>): Holding
     condition: row.condition,
     quantity: row.quantity,
     purchaseDate: row.purchase_date,
-    cost:
-      row.cost_usd === null || row.cost_vnd === null || row.cost_currency === null
-        ? null
-        : { usd: Number(row.cost_usd), vnd: Number(row.cost_vnd), currency: row.cost_currency },
+    cost: amount(row.cost_usd, row.cost_vnd, row.cost_currency),
+    override: amount(row.override_usd, row.override_vnd, row.override_currency),
     priceUsd: prices.get(variant.id) ?? null,
   };
 }
@@ -117,7 +125,7 @@ export async function listHoldings(supabase: SupabaseClient, portfolioId: string
     const { data, error } = await supabase
       .from("holding")
       .select(
-        "id, condition, quantity, purchase_date, cost_usd, cost_vnd, cost_currency, variant(id, finish, language, grade_company, grade_value, price_check(source, last_checked_on), product(id, name, number, card_set(name)))",
+        "id, condition, quantity, purchase_date, cost_usd, cost_vnd, cost_currency, override_usd, override_vnd, override_currency, variant(id, finish, language, grade_company, grade_value, price_check(source, last_checked_on), product(id, name, number, card_set(name)))",
       )
       .eq("portfolio_id", portfolioId)
       .order("purchase_date", { ascending: false })
