@@ -17,6 +17,7 @@ test("SCRUM-37 TC-012: an unpriced holding does not blank the chart", async ({ p
   await test.step("1. Open the Portfolio page", async () => {
     await dashboard.open();
     await expect(dashboard.total).toHaveText("Total value: $10.00");
+    await expect(dashboard.range("1M")).toBeChecked();
     await expect(dashboard.chartDrawing).toBeVisible();
     await expect(dashboard.chartText).toContainText("$10.00. Lowest $10.00, highest $10.00.");
   });

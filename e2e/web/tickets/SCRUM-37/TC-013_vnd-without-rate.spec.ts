@@ -2,6 +2,7 @@ import { expect, test } from "../../fixtures/holding";
 import { accountConfigured } from "../../helpers/account";
 import { historyVariant } from "../../helpers/dashboard-card";
 import { holdCard } from "../../helpers/holding-seed";
+import { costOf } from "../../helpers/holding-values";
 import { DashboardPage } from "../../pages/dashboard.page";
 import { TopBarPage } from "../../pages/top-bar.page";
 
@@ -11,7 +12,8 @@ test("SCRUM-37 TC-013: without an exchange rate no amount is shown", async ({ pa
   void form; // Signs the collector in.
   const dashboard = new DashboardPage(page);
   const card = await cards([historyVariant()]);
-  await holdCard(main, card.cardId);
+  // With a cost, so that there would be a gain/loss if there were a rate.
+  await holdCard(main, card.cardId, costOf(8));
 
   await test.step("1. Choose VND and open the Portfolio page", async () => {
     await dashboard.open();

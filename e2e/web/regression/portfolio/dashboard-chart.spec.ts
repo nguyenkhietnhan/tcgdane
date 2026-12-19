@@ -44,6 +44,7 @@ test.describe("Dashboard chart", () => {
     await test.step("1. Open the Portfolio page", async () => {
       await dashboard.open();
       await expect(dashboard.range("1M")).toBeChecked();
+      await expect(dashboard.chartDrawing).toBeVisible();
       await dashboard.chartReady();
     });
     // A marker on the window is lost if the page reloads.
