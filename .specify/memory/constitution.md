@@ -2,10 +2,15 @@
 
 ## Core Principles
 
-### I. Decisions Table Is Authoritative
+### I. Decisions Tables Are Authoritative
 
-- The Decisions table (D1-D19) in `planning/tcgdane-prd.md` MUST override anything else in the
-  PRD, including older answers in section 14.
+- The Decisions tables override anything else in their PRD: D1-D19 in `planning/tcgdane-prd.md`
+  (including older answers in section 14) and N1-N10 in `planning/tcgdane-prd-v2.md`.
+- Where the two tables differ, the v2 table MUST win for the Rails rebuild (for example N5 replaces
+  D16, N7 replaces D12). `planning/tcgdane-prd.md` keeps governing the current Next.js app until
+  it is retired. A decision v2 does not replace is kept (see "Kept from v1" in the v2 PRD).
+- A decision in state **Proposed** (N6, N7 today) is not binding. Nothing MUST be bought or built
+  on it until the owner confirms it and the table says Confirmed.
 - Where the sprint plan's MoSCoW differs from the PRD, the sprint plan MUST be followed.
 - Specs and plans MUST NOT contradict a decision. A change of decision MUST be recorded in the
   table first.
@@ -13,13 +18,18 @@
 
 Rationale: the PRD was reverse-engineered, so assumptions must stay separable from decisions.
 
-### II. MVP Scope Discipline
+### II. Launch Scope Discipline
 
-- The MVP MUST be a web app for Pokémon TCG, for users in the United States and Vietnam (D1-D3).
-- The UI MUST be English only (D13). Sign-in MUST be email only (D16).
-- The MVP MUST NOT include a scanner, social features, native apps, Google or Apple sign-in,
-  billing or paywalls (D3, D5, D6, D16).
-- When the scanner ships after the MVP, it MUST be free to all users at first (D7).
+- The launch MUST be a web app for Pokémon TCG (English catalog only), for users in the United
+  States and Vietnam (D1-D3, N8).
+- The UI MUST be English only (D13).
+- Sign-in MUST be Google or email and password with email verification (N5, N9). Apple sign-in
+  MUST NOT be in the first launch; it is added later, after the owner decides on Apple's
+  membership. One account per verified email.
+- The launch MUST NOT include a scanner, social features, native apps, billing or paywalls
+  (D3, D5, D6).
+- When the scanner ships after launch, it MUST be free to all users at first (D7).
+- Existing user data from the old app MUST NOT be migrated (N10).
 
 Rationale: one person delivers every role (D8), so unplanned scope directly delays launch.
 
@@ -28,7 +38,7 @@ Rationale: one person delivers every role (D8), so unplanned scope directly dela
 - The schema MUST follow game → set → product → variant, with no Pokémon-only structure (D2).
 - Prices, holdings and watches MUST attach to the variant (finish, language, grade), not the
   product.
-- The user profile MUST have a `plan` field from the start, although the MVP gates nothing.
+- The user profile MUST have a `plan` field from the start, although the launch gates nothing.
 
 Rationale: more games and a paid tier must be addable without a rewrite or a migration.
 
@@ -36,10 +46,13 @@ Rationale: more games and a paid tier must be addable without a rewrite or a mig
 
 - Prices MUST be fetched automatically through APIs behind a pluggable adapter (D4).
 - Every price point MUST store its `source`.
-- Daily price snapshots MUST start on day one, because chart history is built from them.
-- The MVP MUST work on free sources, with no paid API key required (D14).
+- Daily price snapshots MUST start on day one, because chart history is built from them. History
+  before that MAY be backfilled once from TCGCSV's daily archive, downloaded slowly.
+- The launch MUST work on free data sources, with no paid API key required (D14).
 - TCGCSV is the price source and TCGdex the catalog source and price fallback (D18).
   Code outside the adapter MUST NOT depend on a specific provider.
+- Pages MUST read only our own database; they MUST NOT call price, catalog or image sources.
+  Card and set images MUST be copied once to our own storage.
 
 ### V. Correct Money and Currency
 
@@ -51,7 +64,8 @@ Rationale: more games and a paid tier must be addable without a rewrite or a mig
   date. Later rate changes MUST NOT alter the stored amounts (D19).
 - VND MUST be displayed rounded to the nearest 1,000.
 - Vietnam local prices MUST be represented only by the holding-level manual price override
-  (D15). The MVP MUST NOT add a local marketplace source.
+  (D15). The launch MUST NOT add a local marketplace source.
+- A missing price MUST show as a dash and be left out of profit/loss, with a note.
 - Every money calculation (value, gain/loss, conversion, rounding, override, quantity merge)
   MUST have unit tests.
 
@@ -59,31 +73,54 @@ Rationale: wrong price math destroys trust in a portfolio tracker.
 
 ### VI. User Data Isolation and Control
 
-- Row-level security MUST isolate each user's data.
-- Secrets MUST live in environment variables and MUST NOT be committed.
-- The MVP MUST let users delete their account, removing their personal data and portfolios.
+- Only the owner of a collection MUST be able to read or change it. Ownership checks MUST be
+  enforced on the server (and by row-level security wherever the database offers it) and MUST
+  have automated tests.
+- Passwords MUST be hashed. Secrets MUST live in the server's environment or secret settings and
+  MUST NOT be committed or sent to the browser.
+- Errors MUST be reported to Sentry without personal data.
+- The launch MUST let users delete their account, removing their personal data and collections.
 
-### VII. Free Tiers and Solo-Operable Simplicity
+### VII. Budget and Solo-Operable Simplicity
 
-- Hosting, database and price APIs MUST run on free tiers until a budget is set (D12).
+- Price and catalog sources MUST be free (D14). Hosting MAY carry a monthly fee within the
+  budget the owner has confirmed (N7, replaces D12). Until N7 is Confirmed, no paid service
+  MUST be bought.
 - A new service or dependency that needs payment MUST be approved by amending the Decisions
   table first.
-- Designs SHOULD prefer one codebase and few moving parts, so one person can operate it (D8).
+- Designs SHOULD prefer one codebase, one server and few moving parts, so one person can operate
+  it (D8).
 
 ## Technology and Product Constraints
 
-- Planned stack: Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price
-  job, and Sentry. A plan that departs from this stack MUST state why.
+- Planned stack for the rebuild (N3, N6): Ruby on Rails with Turbo, Stimulus, Vite and Tailwind;
+  PostgreSQL and the app on one MatBao Cloud Server (Linux VPS); Cloudflare in front for DNS, TLS
+  and caching; Cloudflare R2 for images; scheduled daily jobs on the server; Sentry. A plan that
+  departs from this stack MUST state why.
+- Until the Rails app is live, the Next.js on Vercel and Supabase app stays deployed as the
+  fallback (the domain can be switched back). Its rules in `apps/web/CLAUDE.md` apply to it only.
+- Running the server is our job: OS updates, firewall and TLS MUST be kept up. A nightly
+  `pg_dump` MUST be stored off the server, and one restore MUST be tested before launch.
+- Verification and reset emails MUST go through a separate sending service, not the server's own
+  mail.
 - Product and domain name: TCG Dane (D17).
-- Free-tier limits (project pausing, database size, job limits) MUST be considered in any plan
-  that adds data volume or scheduled work.
+- Page response SHOULD be under 1 second for catalog pages from Vietnam, and screens MUST work
+  from a 360px phone up. Prices older than 48 hours MUST be marked stale.
+- Limits of the chosen server and services (memory, disk, outbound traffic, job runtime) MUST be
+  considered in any plan that adds data volume or scheduled work.
+- Images and card text belong to their owners: source terms MUST be checked before launch, and
+  content MUST be removed on a valid request.
 
 ## Development Workflow and Quality Gates
 
-- A story is Done only when its acceptance criteria are met, CI is green, it is deployed to
-  preview, there are no new Sentry errors, and any analytics event listed in the PRD is added.
+- A story is Done only when its acceptance criteria are met, CI is green, it is deployed to the
+  preview or the server, there are no new Sentry errors, and any analytics event listed in the
+  PRD is added.
 - Code Review means a self-review of the diff with CI lint and type check green. In Testing means
-  automated tests pass and a manual smoke test on the preview deploy is done.
+  automated tests pass and a manual smoke test on the deployed app is done.
+- For the Rails rebuild, one short task list MAY replace the per-ticket spec, test case and
+  browser test process. Automated tests MUST cover at least sign-in, data ownership and money
+  calculations. The full per-ticket process stays for the Next.js app.
 - A change to a story's sprint, points, dependencies or status MUST be made in both
   `planning/tcgdane-sprint-plan.md` and `planning/tcgdane-backlog.csv`.
 - `README.md` MUST be updated when the product summary, stack or sprint dates change.
@@ -92,7 +129,7 @@ Rationale: wrong price math destroys trust in a portfolio tracker.
 ## Governance
 
 - This constitution governs how specs, plans, tasks and code are produced. The PRD Decisions
-  table governs product decisions; if the two conflict, this document MUST be amended to match.
+  tables govern product decisions; if they conflict, this document MUST be amended to match.
 - Amendments MUST be made by the owner through a reviewed change that states the reason and
   updates the version and amendment date.
 - Versioning is semantic: MAJOR for removing or redefining a principle, MINOR for adding a
@@ -101,4 +138,9 @@ Rationale: wrong price math destroys trust in a portfolio tracker.
   deviation MUST be written down in the plan with its justification.
 - `CLAUDE.md` holds runtime development guidance and MUST stay consistent with this document.
 
-**Version**: 1.1.1 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-11
+**Version**: 2.0.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-20
+
+Amendment 2.0.0 (2026-12-20): adds the v2 Decisions table (N1-N10) and the Rails rebuild; redefines
+principles I (two tables), II (Google and email sign-in, Apple later; no data migration) and VII
+(paid hosting within a confirmed budget, replaces D12); replaces the Next.js stack with Rails on
+MatBao; adds server operation, backup and email rules; allows a shorter process for the rebuild.

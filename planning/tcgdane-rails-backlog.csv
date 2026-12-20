@@ -1,0 +1,6 @@
+Sprint,Epic,ID,Story,Points,MoSCoW,Status,Dependencies
+Rails Launch,EP-R,R-01,"Day 1: Rails app, MatBao server, HTTPS, schema, app shell",8,Must,In Progress,
+Rails Launch,EP-R,R-02,"Day 2: Catalog and prices import, Explore, sets, card page, search",8,Must,To Do,R-01
+Rails Launch,EP-R,R-03,"Day 3: Accounts, collections and holdings (checkpoint)",13,Must,To Do,R-02
+Rails Launch,EP-R,R-04,"Day 4: Gain/loss, dashboard, home, mobile layout, legal pages, price history",8,Must,To Do,R-03
+Rails Launch,EP-R,R-05,"Day 5: Tests, backups, speed check, bug fixes, domain switch",8,Must,To Do,R-04

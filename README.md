@@ -4,7 +4,9 @@ A portfolio tracker for Pokémon TCG collectors, modelled on the feature set of 
 
 ## Status
 
-Sprint 0. The repo holds the product requirements, sprint plan and backlog, plus a Next.js app with CI (F-01, SCRUM-13), a navigation shell with placeholder pages and Sentry error monitoring (F-04, SCRUM-16), the database schema (F-02, SCRUM-14) and email sign-up with verification (A-01, SCRUM-18) and a script that imports the Pokémon catalog from TCGdex (C-01, SCRUM-21; `npm run import:catalog`). Sign-in, sign-out and password reset (A-02) are built too.
+**Rebuild on Rails (decided 2026-12-19, in progress).** The owner decided to start again with a new Ruby on Rails app and go live by 2026-12-24, working from 2026-12-20. Requirements are in [PRD v2](planning/tcgdane-prd-v2.md) (a draft until the owner approves it) and the delivery plan is in [planning/rails-rebuild-plan.md](planning/rails-rebuild-plan.md). The Rails app is not in this repository yet. Until it is live, the Next.js and Supabase app described below stays deployed as the fallback, and the Development, Database, Delivery and Error monitoring sections describe that app only.
+
+**Current Next.js app.** Work done so far: Sprint 0. The repo holds the product requirements, sprint plan and backlog, plus a Next.js app with CI (F-01, SCRUM-13), a navigation shell with placeholder pages and Sentry error monitoring (F-04, SCRUM-16), the database schema (F-02, SCRUM-14) and email sign-up with verification (A-01, SCRUM-18) and a script that imports the Pokémon catalog from TCGdex (C-01, SCRUM-21; `npm run import:catalog`). Sign-in, sign-out and password reset (A-02) are built too.
 
 ## Development
 
@@ -59,17 +61,26 @@ Setup:
 
 - **Users:** collectors in the United States and Vietnam, with prices in USD or VND.
 - **Platform:** responsive web app, English only. iOS and Android come later.
-- **MVP:** email sign-up, Pokémon catalog search and set browsing, daily-updated prices with history charts, portfolios with cost basis and gain/loss, manual price override, a dashboard, and account deletion.
-- **Not in the MVP:** card scanner, trade analyzer, social features, paid plan, other games, Google and Apple sign-in.
+- **MVP (current app):** email sign-up, Pokémon catalog search and set browsing, daily-updated prices with history charts, portfolios with cost basis and gain/loss, manual price override, a dashboard, and account deletion.
+- **Not in the MVP (current app):** card scanner, trade analyzer, social features, paid plan, other games, Google and Apple sign-in.
+- **Rebuild launch (PRD v2):** the same scope plus a home page, Explore with filters, sets with logos, and sign-in with Google or email and password (verified). Apple sign-in comes after launch. English Pokémon only, free for collectors, no data moved from the old app. After launch: watchlist, quick add, trending, sealed products, price alerts, Japanese catalog, email reports, public showcase, AI assistant connector.
 - **Vietnam prices:** US market prices converted to VND. Local prices are entered with the manual override.
 
-## Planned stack
+## Stack
 
-Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price job and Sentry, all on free tiers. The card catalog comes from [TCGdex](https://tcgdex.dev) and prices from [TCGCSV](https://tcgcsv.com), a daily mirror of TCGplayer prices.
+**Rebuild (planned, N3 and N6 in PRD v2):** Ruby on Rails with Turbo, Stimulus, Vite and Tailwind; PostgreSQL and the app on one MatBao Cloud Server (Linux VPS); Cloudflare in front for DNS, TLS and caching; Cloudflare R2 for images; daily jobs on the server; Sentry. The server plan and monthly budget (N6, N7) are still proposed until the owner confirms them.
+
+**Current app:** Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price job and Sentry, all on free tiers.
+
+Both use the card catalog from [TCGdex](https://tcgdex.dev) and prices from [TCGCSV](https://tcgcsv.com), a daily mirror of TCGplayer prices.
 
 ## Timeline
 
 One person, full time.
+
+**Rebuild:** Dec 20 to 24, 2026, five days. Dec 20 server and shell; Dec 21 catalog, prices and search; Dec 22 accounts, collections and holdings (checkpoint: if it fails, the current app launches instead); Dec 23 gain/loss, dashboard, home and legal pages; Dec 24 tests, backup, speed check and domain switch. Details in the [rebuild plan](planning/rails-rebuild-plan.md).
+
+**Current app sprints:**
 
 | Sprint | Version | Dates | Goal |
 |---|---|---|---|
@@ -83,7 +94,10 @@ Each sprint ends in one Jira version (release). It ships only when its sprint go
 
 ## Documents
 
-- [Product requirements document](planning/tcgdane-prd.md)
+- [Product requirements document](planning/tcgdane-prd.md) (current app)
+- [Product requirements document v2](planning/tcgdane-prd-v2.md) (Rails rebuild, draft)
+- [Rails rebuild plan](planning/rails-rebuild-plan.md)
+- [Gap analysis against hobbyai.com](planning/hobbyai-gap-analysis.md)
 - [Sprint plan](planning/tcgdane-sprint-plan.md)
 - [Backlog (CSV)](planning/tcgdane-backlog.csv)
 - [Definition of Done](planning/definition-of-done.md)

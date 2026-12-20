@@ -2,6 +2,18 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Rebuild on Rails (in progress)
+
+The owner decided to rebuild the product as a new Rails app and go live by 2026-12-24 (`planning/tcgdane-prd-v2.md`, decisions N1-N10; delivery in `planning/rails-rebuild-plan.md`; reference survey in `planning/hobbyai-gap-analysis.md`). The Rails app is **not in this repository yet**. Until it is live, everything below describes the current Next.js and Supabase app, which stays deployed as the fallback; its rules apply only to `apps/web/`, `supabase/` and `e2e/web/`.
+
+Rules for the rebuild (they follow the constitution, version 2.0.0):
+- Stack: Rails, Turbo, Stimulus, Vite, Tailwind, PostgreSQL on one MatBao Cloud Server, Cloudflare in front, R2 for images. N6 and N7 (server plan and budget) are still **Proposed**: buy nothing and do not depend on them until the owner confirms.
+- Sign-in at launch is Google or email and password with verification (N5, N9). Apple comes later. This replaces D16 (email only). Existing user data is not moved (N10).
+- One short task list replaces the per-ticket Spec Kit, test case and Playwright process. Automated tests cover at least sign-in, data ownership and money calculations.
+- Keep the TypeScript catalog, price and FX jobs for launch, and the money rules in "Design constraints" below.
+- Never put keys in chat or in the repository; the owner enters them in the server's secret settings.
+- Where `planning/tcgdane-prd-v2.md` and `planning/tcgdane-prd.md` differ, v2 wins for the rebuild (it stays a draft until the owner approves it).
+
 ## Repository state
 
 **TCG Dane** is a Pokémon TCG portfolio tracker modelled on Collectr. The repo holds the planning documents, the Next.js app (`apps/web/`), the database (`supabase/`) and the browser tests (`e2e/web/`). What is built, feature by feature, is described in `apps/web/CLAUDE.md`.
@@ -25,7 +37,9 @@ GitHub Actions (`ci.yml`) runs lint, type check and tests (not the build), plus 
 
 ## Source of truth
 
-- `planning/tcgdane-prd.md`: requirements. The **Decisions table (D1-D19)** at the top overrides anything else in the document, including older answers in section 14. Claims are tagged `[Observed]` or `[Inferred]`; keep that distinction when editing.
+- `planning/tcgdane-prd.md`: requirements of the current app. The **Decisions table (D1-D19)** at the top overrides anything else in the document, including older answers in section 14. Claims are tagged `[Observed]` or `[Inferred]`; keep that distinction when editing.
+- `planning/tcgdane-prd-v2.md`: requirements of the Rails rebuild, with its own Decisions table (N1-N10). It wins over the v1 table where they differ (N5 replaces D16, N7 replaces D12). `Proposed` decisions are not binding. Same `[Observed]` / `[Inferred]` rule.
+- `planning/rails-rebuild-plan.md` and `planning/hobbyai-gap-analysis.md`: the five-day delivery plan and the survey of the reference product. The survey's Waves 0-3 are superseded by the plan.
 - `planning/tcgdane-sprint-plan.md`: epics, stories with acceptance criteria, sprints, Definition of Done, cut order and risks. Where its MoSCoW differs from the PRD (H-07 price override is Must), the plan is newer.
 - `planning/tcgdane-backlog.csv`: the backlog table in machine-readable form, used for Jira import. A change to a story's sprint, points, dependencies or status must be made in both this file and the sprint plan. `apps/web/tests/backlog-sync.test.ts` checks that they agree.
 - `planning/definition-of-done.md`: what Done means, the six board columns, and how each item is checked. The constitution wins if they differ.
@@ -61,7 +75,7 @@ npm workspace; run every command from the root, the root scripts forward to `app
 
 ## Design constraints
 
-The stack is the PRD's suggestion, adopted by the sprint plan: Next.js on Vercel, Supabase (Postgres and email auth), a daily price job on a GitHub Actions schedule, Sentry. Free tiers only.
+The current app's stack is the PRD's suggestion, adopted by the sprint plan: Next.js on Vercel, Supabase (Postgres and email auth), a daily price job on a GitHub Actions schedule, Sentry. Free tiers only. The rebuild's stack and budget rules are in "Rebuild on Rails" above; the data, price and money rules in this section apply to both.
 
 - Pokémon only at launch, but the schema stays game-agnostic: game → set → product → variant. Prices, holdings and watches attach to the **variant** (finish, language, grade), not the product.
 - The catalog comes from TCGdex and prices from TCGCSV (daily TCGplayer prices), matched by TCGplayer product ID, behind a pluggable adapter (D18, `planning/decisions/D18-price-source.md`). TCGdex prices are the fallback. Call TCGCSV from a server job only, once a day, with a custom User-Agent. Every price point stores its `source`. Daily snapshots start on day one, because chart history is built from them.
@@ -69,7 +83,8 @@ The stack is the PRD's suggestion, adopted by the sprint plan: Next.js on Vercel
 - User-entered amounts (cost per unit, price override) are stored in both USD and VND with the entered currency, converted at the purchase date's rate (override: the day it is set), or if that day has none, the nearest earlier date's rate (failing that, the nearest later one), and not re-converted when rates change. Holdings merge only when variant, condition, purchase date and cost all match (D19).
 - A holding-level manual price override is the only way to represent Vietnam local prices.
 - Row-level security isolates user data. The user profile has a `plan` field from the start, but the MVP has no billing or paywalls.
-- Out of the MVP: scanner, social features, native apps, Google/Apple sign-in.
+- Out of the MVP of the current app: scanner, social features, native apps, Google/Apple sign-in. In the rebuild, Google sign-in is in the launch, Apple comes after it; the scanner, social features, native apps and billing stay out.
+- Rebuild only: a missing price shows a dash and is left out of profit/loss; prices older than 48 hours are marked stale; pages read only our own database, and images are copied to our own storage.
 
 ## Jira workflow
 
