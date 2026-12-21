@@ -1,6 +1,6 @@
 # TCG Dane vs hobbyai.com: what is missing, what differs, what to do first
 
-> **Status (2026-12-20):** Sections 1-5 are a survey of hobbyai and of the **old Next.js app**, and stay valid as reference. Sections 6-7 (Waves 0-3) are **superseded** by the Rails rebuild: see `planning/tcgdane-prd-v2.md` (requirements) and `planning/rails-rebuild-plan.md` (delivery). Priorities below were set for the old app; where they differ from PRD v2, PRD v2 wins (for example, sets with logos and the printing picker are launch scope, sealed products come after launch). PRD v2 N5 also replaces the email-only rule (D16).
+> **Status (2026-12-21):** Sections 1-5 are a survey of hobbyai and of the **old Next.js app**, and stay valid as reference. Sections 6-7 (Waves 0-3) are **superseded** by the move to Vibe Host: see `planning/tcgdane-prd-v3.md` (requirements) and `planning/vibehost-migration-plan.md` (delivery). Priorities below were set for the old app; where they differ from PRD v3, PRD v3 wins (for example, sets with logos and the printing picker are launch scope, sealed products come after launch). PRD v3 N5 also replaces the email-only rule (D16).
 
 Survey date: 2026-12-19. Sources:
 
@@ -138,7 +138,7 @@ Price alerts, condition prices and graded data need new data sources or infrastr
 
 ## 5. Bugs seen on production
 
-These apply to the old app only. They are not carried into the rebuild, but the old app stays available as a fallback.
+These apply to the old app only. They are not carried into the move to Vibe Host, but the old app stays available as a fallback.
 
 | # | Bug | Where |
 |---|---|---|
@@ -153,7 +153,7 @@ These apply to the old app only. They are not carried into the rebuild, but the 
 
 ## 6. Proposed plan (superseded)
 
-> Superseded by `planning/rails-rebuild-plan.md`. Kept as the old-app plan, in case the Day 3 checkpoint fails and the current app is launched instead. In the rebuild, the price history backfill (P-07) is part of launch (Day 4); quick add, watchlist and trending follow after launch, in the order set by PRD v2 section 3.
+> Superseded by `planning/vibehost-migration-plan.md` and `planning/tcgdane-prd-v3.md`. Kept as a list of gaps. The price history backfill (P-07) is part of launch; quick add, watchlist and trending follow after launch, in the order set by PRD v3 section 3.
 
 ### Wave 0: ship what already exists (do this first)
 

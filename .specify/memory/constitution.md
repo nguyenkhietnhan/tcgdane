@@ -5,11 +5,13 @@
 ### I. Decisions Tables Are Authoritative
 
 - The Decisions tables override anything else in their PRD: D1-D19 in `planning/tcgdane-prd.md`
-  (including older answers in section 14) and N1-N10 in `planning/tcgdane-prd-v2.md`.
-- Where the two tables differ, the v2 table MUST win for the Rails rebuild (for example N5 replaces
-  D16, N7 replaces D12). `planning/tcgdane-prd.md` keeps governing the current Next.js app until
-  it is retired. A decision v2 does not replace is kept (see "Kept from v1" in the v2 PRD).
-- A decision in state **Proposed** (N6, N7 today) is not binding. Nothing MUST be bought or built
+  (including older answers in section 14) and N1-N11 in `planning/tcgdane-prd-v3.md`.
+- Where the two tables differ, the v3 table MUST win for the move to Vibe Host (for example N5
+  replaces D16, N7 replaces D12). `planning/tcgdane-prd.md` keeps governing the current Next.js app
+  until it is retired. A decision v3 does not replace is kept (see "Kept from v1" in the v3 PRD).
+  The earlier Rails and MatBao Cloud Server decisions are replaced in v3 (N3, N6); the stack is
+  the one in "Technology and Product Constraints".
+- A decision in state **Proposed** (N6, N7, N11 today) is not binding. Nothing MUST be bought or built
   on it until the owner confirms it and the table says Confirmed.
 - Where the sprint plan's MoSCoW differs from the PRD, the sprint plan MUST be followed.
 - Specs and plans MUST NOT contradict a decision. A change of decision MUST be recorded in the
@@ -93,16 +95,20 @@ Rationale: wrong price math destroys trust in a portfolio tracker.
 
 ## Technology and Product Constraints
 
-- Planned stack for the rebuild (N3, N6): Ruby on Rails with Turbo, Stimulus, Vite and Tailwind;
-  PostgreSQL and the app on one MatBao Cloud Server (Linux VPS); Cloudflare in front for DNS, TLS
-  and caching; Cloudflare R2 for images; scheduled daily jobs on the server; Sentry. A plan that
-  departs from this stack MUST state why.
-- Until the Rails app is live, the Next.js on Vercel and Supabase app stays deployed as the
-  fallback (the domain can be switched back). Its rules in `apps/web/CLAUDE.md` apply to it only.
-- Running the server is our job: OS updates, firewall and TLS MUST be kept up. A nightly
-  `pg_dump` MUST be stored off the server, and one restore MUST be tested before launch.
-- Verification and reset emails MUST go through a separate sending service, not the server's own
-  mail.
+- Planned stack (`planning/vibehost-migration-plan.md`, a draft until the owner approves it):
+  Next.js with Tailwind; PostgreSQL and the app on the MatBao Vibe Host Basic plan, with sign-in
+  handled in the app (Google, and email and password with verification); Cloudflare in front for
+  DNS, TLS and caching; Cloudflare R2 for images; daily jobs on GitHub Actions unless the host
+  offers scheduled jobs; Sentry; web analytics. A plan that departs from this stack MUST state why.
+- The move depends on the host allowing database roles and row-level security and outside access
+  for the jobs (questions Q1 and Q2 of the plan). If it does not, the fallback is to keep Supabase
+  and move only the web app.
+- Until the move is done and checked, the Next.js on Vercel and Supabase app stays deployed as the
+  fallback (the domain can be switched back). Its rules in `apps/web/CLAUDE.md` apply to it.
+- The host runs the server; we MUST still keep a database backup we can download, store a copy
+  off the host, and test one restore before the domain is switched. Files the app writes at
+  runtime are not backed up by the host, so images MUST live on our own object storage.
+- Verification and reset emails MUST go through a separate sending service.
 - Product and domain name: TCG Dane (D17).
 - Page response SHOULD be under 1 second for catalog pages from Vietnam, and screens MUST work
   from a 360px phone up. Prices older than 48 hours MUST be marked stale.
@@ -118,9 +124,8 @@ Rationale: wrong price math destroys trust in a portfolio tracker.
   PRD is added.
 - Code Review means a self-review of the diff with CI lint and type check green. In Testing means
   automated tests pass and a manual smoke test on the deployed app is done.
-- For the Rails rebuild, one short task list MAY replace the per-ticket spec, test case and
-  browser test process. Automated tests MUST cover at least sign-in, data ownership and money
-  calculations. The full per-ticket process stays for the Next.js app.
+- The per-ticket process (spec, plan, tasks, review) applies to the move. Automated tests MUST
+  cover at least sign-in, data ownership and money calculations.
 - A change to a story's sprint, points, dependencies or status MUST be made in both
   `planning/tcgdane-sprint-plan.md` and `planning/tcgdane-backlog.csv`.
 - `README.md` MUST be updated when the product summary, stack or sprint dates change.
@@ -138,7 +143,12 @@ Rationale: wrong price math destroys trust in a portfolio tracker.
   deviation MUST be written down in the plan with its justification.
 - `CLAUDE.md` holds runtime development guidance and MUST stay consistent with this document.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-20
+**Version**: 2.1.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-21
+
+Amendment 2.1.0 (2026-12-21): drops the Rails rebuild and the MatBao Cloud Server (N3, N6). The
+stack is Next.js on MatBao Vibe Host with the database and sign-in moved off Supabase (draft plan
+in `planning/vibehost-migration-plan.md`); the shorter task-list process is removed; the backup
+and email rules are reworded for a managed host. Principles II to VI are unchanged.
 
 Amendment 2.0.0 (2026-12-20): adds the v2 Decisions table (N1-N10) and the Rails rebuild; redefines
 principles I (two tables), II (Google and email sign-in, Apple later; no data migration) and VII
