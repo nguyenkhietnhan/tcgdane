@@ -13,8 +13,8 @@
     "import:catalog": "node --env-file-if-exists=.env.local scripts/import-catalog.ts",
     "ingest:prices": "node --env-file-if-exists=.env.local scripts/ingest-prices.ts",
     "ingest:fx": "node --env-file-if-exists=.env.local scripts/ingest-fx.ts",
-    "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.ts --local",
-    "db:test": "node scripts/db-test.ts",
+    "db:migrate": "node --env-file-if-exists=.env.local --env-file-if-exists=../../.env scripts/db-migrate.ts",
+    "db:test": "node --env-file-if-exists=../../.env scripts/db-test.ts",
     "time:search": "node --env-file-if-exists=.env.local scripts/time-search.ts"
   },
   "dependencies": {

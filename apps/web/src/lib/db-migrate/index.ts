@@ -24,7 +24,8 @@ async function inTransaction(client: Client, run: () => Promise<void>): Promise<
     await run();
     await client.query("commit");
   } catch (error) {
-    await client.query("rollback");
+    // On a lost connection the rollback fails too; the first error is the one to report.
+    await client.query("rollback").catch(() => {});
     throw error;
   }
 }
@@ -59,7 +60,8 @@ export async function migrate(client: Client, files: SqlFile[]): Promise<string[
     }
     return pending.map((file) => file.name);
   } finally {
-    await client.query("select pg_advisory_unlock($1)", [LOCK_ID]);
+    // Closing the connection releases it anyway, so a failure here must not hide an earlier one.
+    await client.query("select pg_advisory_unlock($1)", [LOCK_ID]).catch(() => {});
   }
 }
 
@@ -67,4 +69,14 @@ export async function migrate(client: Client, files: SqlFile[]): Promise<string[
 export function localAdminUrl(env: Record<string, string | undefined>, database = "tcgdane"): string {
   const port = env.TCGDANE_DB_PORT || "5432";
   return `postgresql://postgres:tcgdane@127.0.0.1:${port}/${database}`;
+}
+
+/**
+ * Which server db:migrate works on. The local one, which also gets the local app login, when
+ * --local is given or DATABASE_ADMIN_URL is empty. The local address is always built here, so
+ * the login and its public password can never reach another server.
+ */
+export function migrationTarget(env: Record<string, string | undefined>, args: string[]) {
+  const local = args.includes("--local") || !env.DATABASE_ADMIN_URL;
+  return { local, url: local ? localAdminUrl(env) : (env.DATABASE_ADMIN_URL as string) };
 }

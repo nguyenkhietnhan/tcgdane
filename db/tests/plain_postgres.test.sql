@@ -89,6 +89,7 @@ select is_empty(
 -- Search text.
 select is(public.search_text('POKÉMON'), 'pokemon', 'accents and case are ignored');
 select is(public.search_text('Farfetch’d'), 'farfetch''d', 'a curly apostrophe is a straight one');
+select is(public.search_text('‘a’'), '''a''', 'so is a left one');
 
 select * from finish();
 rollback;

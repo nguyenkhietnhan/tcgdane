@@ -37,3 +37,10 @@
 ## Dependencies
 
 T001-T004 first; T005 before T006 before T009; T011 needs T004 and T009.
+
+## Review fixes (round 1)
+
+- [X] T015 One source for `TCGDANE_DB_PORT` in `apps/web/package.json` scripts; name it in `apps/web/.env.example`
+- [X] T016 `--local` always uses the built local address; `DATABASE_ADMIN_URL` migrates another server without the local login (`apps/web/scripts/db-migrate.ts`, `package.json`)
+- [X] T017 Keep the first error when rollback or unlock fails (`apps/web/src/lib/db-migrate/index.ts`)
+- [X] T018 Fold the left curly quote in `db/migrations/20261214042214_search_cards.sql`

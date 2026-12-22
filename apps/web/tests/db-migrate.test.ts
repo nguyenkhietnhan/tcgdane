@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { localAdminUrl, migrate, pendingMigrations, type Client } from "@/lib/db-migrate";
+import { localAdminUrl, migrate, migrationTarget, pendingMigrations, type Client } from "@/lib/db-migrate";
 
 const root = path.join(__dirname, "..", "..", "..");
 const sqlIn = (dir: string) =>
@@ -59,6 +59,24 @@ describe("migration runner (SCRUM-123)", () => {
     expect(log.filter((line) => line.endsWith(" 2.sql"))).toEqual([]);
     expect(log).not.toContain("three");
     expect(log.at(-1)).toContain("pg_advisory_unlock");
+  });
+
+  it("keeps the first error when the connection is gone", async () => {
+    const client: Client = {
+      async query(sql) {
+        if (sql === "one") throw new Error("lost");
+        if (sql === "rollback" || sql.includes("unlock")) throw new Error("closed");
+        return { rows: [] };
+      },
+    };
+    await expect(migrate(client, files)).rejects.toThrow("1.sql: lost");
+  });
+
+  it("gives the local login only to the local server", () => {
+    const remote = { DATABASE_ADMIN_URL: "postgresql://admin@db.example.com/app" };
+    expect(migrationTarget(remote, [])).toEqual({ local: false, url: remote.DATABASE_ADMIN_URL });
+    expect(migrationTarget(remote, ["--local"])).toEqual({ local: true, url: localAdminUrl({}) });
+    expect(migrationTarget({}, [])).toEqual({ local: true, url: localAdminUrl({}) });
   });
 
   it("uses the local port from the environment", () => {

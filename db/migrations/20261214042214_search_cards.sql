@@ -2,14 +2,14 @@
 -- Anyone may call it; it reads only tables anyone may read (security invoker, so row-level security applies).
 
 -- Lower case without accents, for matching, in standard PostgreSQL: split letters from their
--- accents (NFD), drop the combining marks, and treat the curly apostrophe as a straight one.
+-- accents (NFD), drop the combining marks, and treat curly apostrophes as straight ones.
 create function public.search_text(t text) returns text
 language sql immutable parallel safe
 set search_path = ''
 as $$
-  select lower(replace(
+  select lower(translate(
     regexp_replace(normalize(t, NFD), '[\u0300-\u036f]', '', 'g'),
-    chr(8217), ''''))
+    chr(8216) || chr(8217), ''''''))
 $$;
 
 -- Cards whose name, set name, set code or number contains every word of q.

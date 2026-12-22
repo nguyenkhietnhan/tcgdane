@@ -16,7 +16,7 @@ role names and the folder names below are constraints of the ticket, not design 
 ### Session 2026-12-23
 
 - Q: Does `db:up` also apply the migrations? → A: No. `db:up` only starts the services (it keeps data); `db:migrate` or `db:reset` builds the schema.
-- Q: Which address does the runner use? → A: The local superuser address by default (`DATABASE_ADMIN_URL` overrides it); `DATABASE_URL` stays the app's non-superuser address.
+- Q: Which address does the runner use? → A: The local superuser address by default (`DATABASE_ADMIN_URL` overrides it for `db:migrate`, without the local login; `db:reset` and `db:test` stay local); `DATABASE_URL` stays the app's non-superuser address.
 
 ## User Scenarios & Testing *(mandatory)*
 

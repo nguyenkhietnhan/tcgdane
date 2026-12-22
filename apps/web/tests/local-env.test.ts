@@ -22,7 +22,7 @@ describe("local environment (SCRUM-122)", () => {
     expect(scripts["db:up"]).toBe("docker compose up -d --wait");
     expect(scripts["db:down"]).toBe("docker compose down");
     expect(scripts["db:reset"]).toBe(
-      "docker compose down --volumes && docker compose up -d --wait && npm run db:migrate",
+      "docker compose down --volumes && docker compose up -d --wait && npm run db:migrate -w @tcgdane/web -- --local",
     );
     expect(scripts["db:migrate"]).toBe("npm run db:migrate -w @tcgdane/web");
     expect(scripts["db:test"]).toBe("npm run db:test -w @tcgdane/web");
