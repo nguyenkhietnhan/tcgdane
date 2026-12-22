@@ -1,0 +1,38 @@
+# Temporary (SCRUM-108): can a GitHub-hosted runner reach the trial database (question Q2)?
+# Runs on pushes to the ticket branch, because a manual-only workflow would have to be on the
+# default branch first. Remove before the pull request is merged.
+name: Vibe Host probe
+
+on:
+  push:
+    branches: [tickets/SCRUM-108]
+    paths:
+      - spikes/vibehost-trial/**
+      - .github/workflows/vibehost-probe.yml
+
+permissions:
+  contents: read
+
+jobs:
+  connect:
+    name: connect
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TRIAL_DATABASE_URL: ${{ secrets.TRIAL_DATABASE_URL }}
+    defaults:
+      run:
+        working-directory: spikes/vibehost-trial
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Connect to the trial database
+        run: |
+          if [ -z "$TRIAL_DATABASE_URL" ]; then
+            echo "TRIAL_DATABASE_URL is not set yet; nothing to test"
+          else
+            node probe/connect.js
+          fi
