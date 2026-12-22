@@ -1,6 +1,7 @@
 # Kế hoạch chuyển TCG Dane sang Vibe Host (Cách B)
 
 Trạng thái: **Bản nháp, chờ chủ dự án duyệt.** Ngày 2026-12-21.
+> **Cập nhật 2026-12-23:** thứ tự làm việc đã đổi sang `planning/tcgdane-local-first-plan.md` (làm hết ở local, lên host sau cùng). Giai đoạn 0 (Q1-Q6) dời xuống cuối; các giai đoạn 1-6 giữ nguyên nội dung.
 Căn cứ: trang https://www.matbao.net/hosting/vibe-hosting (đọc ngày 2026-12-21), so sánh hobbyai và Collectr, mã nguồn hiện tại.
 Quy ước: `[Observed]` là thấy trên trang hoặc trong code; `[Inferred]` là suy đoán; `[Unknown]` là chưa có thông tin.
 

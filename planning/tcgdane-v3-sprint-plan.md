@@ -1,5 +1,7 @@
 # TCG Dane v3: sprint plan (move to Vibe Host)
 
+> **SUPERSEDED (2026-12-23)** by `planning/tcgdane-local-first-plan.md` and `planning/tcgdane-v4-backlog.csv`. The Jira issues named here (SCRUM-102 to 115) were deleted and replaced by SCRUM-116 to 147. Kept for history only; do not plan from it.
+
 Source: `planning/tcgdane-prd-v3.md` and `planning/vibehost-migration-plan.md`. Status: draft until the owner approves. Written 2026-12-21.
 
 ## 1. Assumptions

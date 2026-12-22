@@ -1,6 +1,7 @@
 # PRD v3: TCG Dane
 
 **Date:** 2026-12-21
+**Superseded for sequencing (2026-12-23):** `planning/tcgdane-prd-v4.md` keeps this document's product scope and money rules but builds locally first and deploys to the host last. Where the two differ, v4 wins once the owner approves it.
 **Status:** Draft for the owner's review. Until approved, `planning/tcgdane-prd.md` stays the source of truth for the current app.
 **Replaces:** PRD v2 (Rails rebuild, dropped on 2026-12-21). Its product decisions are kept; its stack, hosting and dates are replaced.
 **Reference products:** hobbyai.com and app.getcollectr.com (seen 2026-12-19 and 2026-12-20; see `planning/hobbyai-gap-analysis.md` and `planning/design/hobbyai-reference.md`)

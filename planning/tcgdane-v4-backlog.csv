@@ -1,0 +1,27 @@
+Sprint,Epic,ID,Jira,Story,Points,MoSCoW,Status,Dependencies
+Sprint 1,EP-D Local database and data access,LF-01,SCRUM-122,"LF-01 Local environment: Docker Postgres, dev inbox, environment variables",3,Must,Backlog,
+Sprint 1,EP-D Local database and data access,D-01,SCRUM-123,"D-01 Schema on plain Postgres: migrations, roles, own users table, RLS, pgTAP green",8,Must,Backlog,LF-01
+Sprint 1,EP-D Local database and data access,D-02a,SCRUM-124,"D-02a Data access layer: catalog, search and FX reads on a Postgres client",8,Must,Backlog,D-01
+Sprint 1,EP-D Local database and data access,D-02b,SCRUM-125,"D-02b Data access layer: collections, holdings, dashboard and profile on a Postgres client",5,Must,Backlog,D-02a
+Sprint 2,EP-A Sign-in,A-01,SCRUM-126,"A-01 Sign-in with Better Auth: Google and email, verification, password reset",8,Must,Backlog,D-01
+Sprint 2,EP-A Sign-in,A-02,SCRUM-127,A-02 Account deletion on the new sign-in,2,Must,Backlog,A-01
+Sprint 2,EP-J Data jobs and images,J-01,SCRUM-128,"J-01 Catalog, price and FX jobs on the local database",4,Must,Backlog,D-01
+Sprint 2,EP-J Data jobs and images,J-02,SCRUM-129,J-02 Price history backfill from the TCGCSV daily archive,3,Must,Backlog,J-01
+Sprint 2,EP-J Data jobs and images,J-03,SCRUM-130,J-03 Storage adapter and local images,3,Should,Backlog,J-01
+Sprint 2,"EP-T Tests, CI and docs",T-01,SCRUM-131,"T-01 Rewrite Supabase-mocking tests; tests for sign-in, ownership and money",5,Must,Backlog,D-02b;A-01
+Sprint 3,"EP-T Tests, CI and docs",T-02,SCRUM-132,T-02 CI database job and Playwright on plain Postgres,3,Must,Backlog,T-01
+Sprint 3,"EP-T Tests, CI and docs",T-03,SCRUM-133,"T-03 Update CLAUDE.md, README and .env.example for the new stack",2,Must,Backlog,
+Sprint 3,EP-UI Interface redesign,UI-01,SCRUM-134,"UI-01 Tailwind, design tokens and base components",5,Must,Backlog,
+Sprint 3,EP-UI Interface redesign,UI-02,SCRUM-135,"UI-02 App shell: sidebar, breadcrumb, header search, currency and account menus",5,Must,Backlog,UI-01
+Sprint 3,EP-UI Interface redesign,UI-03,SCRUM-136,"UI-03 Card tile and list row with price, change and add button",5,Must,Backlog,UI-01
+Sprint 3,EP-UI Interface redesign,UI-04,SCRUM-137,"UI-04 Explore: all cards with filters, sort, pages and grid or list",8,Must,Backlog,UI-03
+Sprint 4,EP-UI Interface redesign,UI-05,SCRUM-138,"UI-05 Card page: printing tiles, price box and price chart",8,Must,Backlog,J-02;UI-03
+Sprint 4,EP-UI Interface redesign,UI-06,SCRUM-139,UI-06 Sets list and set page with logos and eras,5,Should,Backlog,UI-03
+Sprint 4,EP-UI Interface redesign,UI-07,SCRUM-140,"UI-07 Home: greeting, large search, popular picks, totals and recommended cards",5,Must,Backlog,UI-03
+Sprint 4,EP-UI Interface redesign,UI-08,SCRUM-141,"UI-08 Collections table, holdings table and dashboard value chart",5,Must,Backlog,D-02b;UI-03
+Sprint 4,EP-UI Interface redesign,UI-09,SCRUM-142,"UI-09 Style the sign-in, sign-up and reset pages",2,Should,Backlog,A-01;UI-01
+Sprint 4,EP-UI Interface redesign,UI-10,SCRUM-143,UI-10 Analytics events through one wrapper,2,Could,Backlog,
+Sprint 5,EP-C Acceptance and deploy to host,Q-01,SCRUM-144,Q-01 Local acceptance run on a clean checkout,5,Must,Backlog,T-02;UI-05;UI-08
+Sprint 5,EP-C Acceptance and deploy to host,H-01,SCRUM-145,"H-01 Trial host: answer Q1-Q6 and run a dry run",3,Must,Backlog,Q-01
+Sprint 5,EP-C Acceptance and deploy to host,C-01,SCRUM-146,C-01 Deploy code and database to the host and set environment variables,5,Must,Backlog,H-01
+Sprint 5,EP-C Acceptance and deploy to host,C-02,SCRUM-147,"C-02 Images on R2, Cloudflare, Sentry and domain switch",3,Must,Backlog,C-01
