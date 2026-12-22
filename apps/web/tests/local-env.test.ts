@@ -8,7 +8,8 @@ const root = (file: string) =>
 describe("local environment (SCRUM-122)", () => {
   it("runs PostgreSQL 16 and a mail inbox on loopback ports only", () => {
     const compose = root("docker-compose.yml");
-    expect(compose).toMatch(/image: postgres:16\n/);
+    expect(compose).toMatch(/build: \.\/db\/docker\n/);
+    expect(root("db/docker/Dockerfile")).toMatch(/^FROM postgres:16$/m);
     expect(compose).toMatch(/image: axllent\/mailpit:/);
     expect(compose.match(/healthcheck:/g)).toHaveLength(2);
     const ports = compose.split("\n").filter((line) => /^\s*- "[^"]*:\d+"$/.test(line));
@@ -20,7 +21,11 @@ describe("local environment (SCRUM-122)", () => {
     const { scripts } = JSON.parse(root("package.json"));
     expect(scripts["db:up"]).toBe("docker compose up -d --wait");
     expect(scripts["db:down"]).toBe("docker compose down");
-    expect(scripts["db:reset"]).toBe("docker compose down --volumes && docker compose up -d --wait");
+    expect(scripts["db:reset"]).toBe(
+      "docker compose down --volumes && docker compose up -d --wait && npm run db:migrate",
+    );
+    expect(scripts["db:migrate"]).toBe("npm run db:migrate -w @tcgdane/web");
+    expect(scripts["db:test"]).toBe("npm run db:test -w @tcgdane/web");
     expect(scripts["db:psql"]).toBe("docker compose exec db psql -U postgres -d tcgdane");
   });
 

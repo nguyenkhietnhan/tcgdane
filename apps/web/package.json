@@ -13,6 +13,8 @@
     "import:catalog": "node --env-file-if-exists=.env.local scripts/import-catalog.ts",
     "ingest:prices": "node --env-file-if-exists=.env.local scripts/ingest-prices.ts",
     "ingest:fx": "node --env-file-if-exists=.env.local scripts/ingest-fx.ts",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.ts --local",
+    "db:test": "node scripts/db-test.ts",
     "time:search": "node --env-file-if-exists=.env.local scripts/time-search.ts"
   },
   "dependencies": {
@@ -20,11 +22,13 @@
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "next": "16.5.1",
+    "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
