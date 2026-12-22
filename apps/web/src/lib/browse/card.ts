@@ -8,7 +8,7 @@ import {
   type VariantPrice,
   variantPrice,
 } from "@/lib/browse/history";
-import { createClient } from "@/lib/supabase/server";
+import { type Query, readAsVisitor } from "@/lib/db";
 
 export type CardVariant = {
   id: number;
@@ -86,43 +86,48 @@ export function mapCard(row: CardRow, runs: PriceRunRow[] = []): CardDetailData 
   };
 }
 
-/**
- * The recorded price runs of the given sources (SCRUM-86), newest first so a row limit on the
- * server only drops dates older than any range. None while the database has no such table.
- */
-async function getPriceRuns(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  sources: string[],
-): Promise<PriceRunRow[]> {
+// The card with its set, variants, checks and price history as one row. Points are newest first.
+const CARD_SQL = `
+  select p.id, p.name, p.number, p.rarity, p.image_url,
+    json_build_object('code', s.code, 'name', s.name, 'game', json_build_object('slug', g.slug)) as card_set,
+    coalesce((
+      select json_agg(json_build_object(
+        'id', v.id, 'finish', v.finish, 'language', v.language,
+        'grade_company', v.grade_company, 'grade_value', v.grade_value,
+        'price_check', coalesce((
+          select json_agg(json_build_object('source', c.source, 'last_checked_on', c.last_checked_on))
+            from public.price_check c where c.variant_id = v.id), '[]'),
+        'price_point', coalesce((
+          select json_agg(json_build_object(
+              'source', pp.source, 'effective_date', pp.effective_date, 'market_price_usd', pp.market_price_usd)
+              order by pp.effective_date desc)
+            from public.price_point pp where pp.variant_id = v.id), '[]')
+      ) order by v.id)
+        from public.variant v where v.product_id = p.id), '[]') as variant
+  from public.product p
+  join public.card_set s on s.id = p.set_id
+  join public.game g on g.id = s.game_id
+  where p.id = $1 and p.type = 'card'`;
+
+/** The recorded price runs of the given sources (SCRUM-86), newest first. */
+async function getPriceRuns(query: Query, sources: string[]): Promise<PriceRunRow[]> {
   if (sources.length === 0) return [];
-  const { data, error } = await supabase
-    .from("price_run")
-    .select("source, data_date")
-    .in("source", sources)
-    .order("data_date", { ascending: false });
-  // PGRST205: the table is not there yet. Any other failure is a real one.
-  if (error?.code === "PGRST205") return [];
-  if (error) throw error;
-  return data as PriceRunRow[];
+  return query<PriceRunRow>(
+    "select source, data_date from public.price_run where source = any($1) order by data_date desc",
+    [sources],
+  );
 }
 
 /**
  * One card with its set and variants, or null for an unknown id or a sealed product. Throws when the database cannot be read.
  * Wrapped in React `cache`, so the page title and the page content share one query per request (SCRUM-54).
  */
-export const getCard = cache(async (id: number): Promise<CardDetailData | null> => {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("product")
-    .select("id, name, number, rarity, image_url, card_set(code, name, game(slug)), variant(id, finish, language, grade_company, grade_value, price_check(source, last_checked_on), price_point(source, effective_date, market_price_usd))")
-    .eq("id", id)
-    .eq("type", "card")
-    // Newest first, so a row limit on the server only ever drops history older than any range.
-    .order("effective_date", { referencedTable: "variant.price_point", ascending: false })
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) return null;
-  const row = data as unknown as CardRow;
-  const sources = (row.variant ?? []).flatMap((v) => newestCheck(v.price_check ?? [])?.source ?? []);
-  return mapCard(row, await getPriceRuns(supabase, [...new Set(sources)]));
-});
+export const getCard = cache(
+  async (id: number): Promise<CardDetailData | null> =>
+    readAsVisitor(async (query) => {
+      const [row] = await query<CardRow>(CARD_SQL, [id]);
+      if (!row) return null;
+      const sources = (row.variant ?? []).flatMap((v) => newestCheck(v.price_check ?? [])?.source ?? []);
+      return mapCard(row, await getPriceRuns(query, [...new Set(sources)]));
+    }),
+);

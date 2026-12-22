@@ -1,7 +1,6 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
-import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { type FormEvent, useState, useSyncExternalStore, useTransition } from "react";
 import { editHolding, type HoldingResult, removeHolding } from "@/app/portfolio/[id]/actions";
@@ -200,9 +199,8 @@ export function HoldingItems({ portfolioId, holdings, currency, figures }: Props
       <ul className={styles.list}>
         {holdings.map((h) => (
           <li key={h.id} className={styles.item} data-testid="holding">
-            <Link href={`/cards/${h.cardId}`} className={styles.name}>
-              {h.cardName}
-            </Link>
+            {/* No link until SCRUM-125: this is a Supabase card id, and the card page reads other ids. */}
+            <span className={styles.name}>{h.cardName}</span>
             <div className={styles.holdings}>
               <span>{[h.setName, h.cardNumber].filter(Boolean).join(" · ")}</span>
               <span>{h.variant}</span>

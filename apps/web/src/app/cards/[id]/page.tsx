@@ -10,7 +10,6 @@ import { getCard, parseCardId } from "@/lib/browse/card";
 import { getCurrency } from "@/lib/currency-server";
 import { getUsdVndRate } from "@/lib/fx/rate";
 import { SITE_TITLE } from "@/lib/site";
-import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -23,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** Today's VND rate (D19), or null when none is stored or it cannot be read: the card still shows, without amounts. */
 async function todaysRate(now: Date): Promise<number | null> {
   try {
-    return await getUsdVndRate(await createClient(), now.toISOString().slice(0, 10));
+    return await getUsdVndRate(now.toISOString().slice(0, 10));
   } catch (error) {
     Sentry.captureException(error);
     return null;

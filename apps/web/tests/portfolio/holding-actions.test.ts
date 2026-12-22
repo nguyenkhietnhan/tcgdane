@@ -30,7 +30,7 @@ function query() {
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser }, from: query }),
 }));
-vi.mock("@/lib/fx/rate", () => ({ getUsdVndRate: (...args: unknown[]) => getRate(...args) }));
+vi.mock("@/lib/fx/rate-supabase", () => ({ getUsdVndRate: (...args: unknown[]) => getRate(...args) }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: (...args: unknown[]) => revalidatePath(...args) }));
 vi.mock("next/navigation", () => ({

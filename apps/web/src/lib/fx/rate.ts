@@ -1,17 +1,20 @@
 // The rate that applies on a date (D19): that day's, else the nearest earlier one, else the
 // nearest later one.
 
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { readAsVisitor } from "@/lib/db";
 
 /** VND for one USD on `date` (YYYY-MM-DD), or null when no rate is stored at all. */
-export async function getUsdVndRate(client: SupabaseClient, date: string): Promise<number | null> {
-  const rates = () => client.from("fx_rate").select("usd_vnd").limit(1);
-
-  const earlier = await rates().lte("rate_date", date).order("rate_date", { ascending: false });
-  if (earlier.error) throw new Error(earlier.error.message);
-  if (earlier.data.length > 0) return Number(earlier.data[0].usd_vnd);
-
-  const later = await rates().gt("rate_date", date).order("rate_date", { ascending: true });
-  if (later.error) throw new Error(later.error.message);
-  return later.data.length > 0 ? Number(later.data[0].usd_vnd) : null;
+export async function getUsdVndRate(date: string): Promise<number | null> {
+  return readAsVisitor(async (query) => {
+    const [earlier] = await query<{ usd_vnd: number }>(
+      "select usd_vnd from public.fx_rate where rate_date <= $1 order by rate_date desc limit 1",
+      [date],
+    );
+    if (earlier) return Number(earlier.usd_vnd);
+    const [later] = await query<{ usd_vnd: number }>(
+      "select usd_vnd from public.fx_rate where rate_date > $1 order by rate_date limit 1",
+      [date],
+    );
+    return later ? Number(later.usd_vnd) : null;
+  });
 }

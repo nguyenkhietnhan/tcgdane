@@ -25,9 +25,9 @@ Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`,
 - Type check of the browser tests: `npm run typecheck -w @tcgdane/e2e-web` (neither `npm run typecheck` nor CI's type check covers them).
 - Data jobs: `npm run import:catalog -- [--set <id>]...`, `npm run ingest:prices`, `npm run ingest:fx`. Check which database `apps/web/.env.local` points at first.
 
-Local-first services (SCRUM-122, need Docker): `npm run db:up` (`docker-compose.yml`: PostgreSQL 16 on 127.0.0.1:5432 and a Mailpit inbox, SMTP 1025, page http://localhost:8025), `npm run db:psql` (add `-- -c "..."` for one statement), `npm run db:down` (stop, keep data). `TCGDANE_DB_PORT`, `TCGDANE_SMTP_PORT` and `TCGDANE_INBOX_PORT` change the ports. The app does not use these services yet, and they are separate from the Supabase commands below.
+Local-first services (SCRUM-122, need Docker): `npm run db:up` (`docker-compose.yml`: PostgreSQL 16 on 127.0.0.1:5432 and a Mailpit inbox, SMTP 1025, page http://localhost:8025), `npm run db:psql` (add `-- -c "..."` for one statement), `npm run db:down` (stop, keep data). `TCGDANE_DB_PORT`, `TCGDANE_SMTP_PORT` and `TCGDANE_INBOX_PORT` change the ports. The app reads the catalog, search and USD/VND rate from this database (SCRUM-124, `DATABASE_URL`); sign-in, profile and collections are still on Supabase, so these services are separate from the Supabase commands below.
 
-Local-first database (SCRUM-123): `npm run db:reset` (empty the database, then apply `db/migrations` and the local login), `npm run db:migrate` (apply new files only), `npm run db:test` (pgTAP tests in `db/tests` on a throwaway database; not in CI yet, so run it after changing `db/`).
+Local-first database (SCRUM-123): `npm run db:reset` (empty the database, then apply `db/migrations` and the local login), `npm run db:migrate` (apply new files only), `npm run db:test` (pgTAP tests in `db/tests` on a throwaway database; not in CI yet, so run it after changing `db/`). `npm run db:seed` adds test data (20,000 cards, prices, rates) to the local database; `npm run time:search` checks search speed (p95 under 500 ms) against `DATABASE_URL`, else the local database.
 
 Database commands (need Docker): `npx supabase db start` (empty local database with all migrations), `npx supabase test db` (pgTAP tests; add a file path such as `supabase/tests/database/holdings.test.sql` to run one), `npx supabase db reset` (rebuild after changing a migration). Without Docker, rely on the `database` CI job.
 
@@ -84,7 +84,7 @@ For `supabase/`:
 ## Architecture
 
 - Catalog, price and FX data are written by scripts in `apps/web/scripts/` with the service role: TCGdex → `src/lib/catalog` (run by hand); TCGCSV → `src/lib/prices` and currency-api → `src/lib/fx` (the daily `Prices` workflow). Catalog and price rows go through database functions.
-- The web app reaches Supabase as the visitor, so row-level security decides what it sees and changes. Set ordering and card search live in database functions (`list_sets`, `list_set_cards`, `search_cards`).
+- Catalog, search and USD/VND rate reads go to the app's own PostgreSQL through `readAsVisitor` (`apps/web/src/lib/db/`, schema in `db/`); sign-in, profile and collections still go to Supabase. Both are reached as the visitor, so row-level security decides what is seen and changed. Set ordering and card search live in database functions (`list_sets`, `list_set_cards`, `search_cards`).
 - `apps/web/src/proxy.ts` refreshes the session but does not protect pages: each private page or action checks the user itself.
 - Scripts run directly in Node, so they and the `src/lib` files they load use relative imports with a `.ts` suffix, not `@/`.
 
