@@ -25,7 +25,9 @@ Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`,
 - Type check of the browser tests: `npm run typecheck -w @tcgdane/e2e-web` (neither `npm run typecheck` nor CI's type check covers them).
 - Data jobs: `npm run import:catalog -- [--set <id>]...`, `npm run ingest:prices`, `npm run ingest:fx`. Check which database `apps/web/.env.local` points at first.
 
-Local-first services (SCRUM-122, need Docker): `npm run db:up` (`docker-compose.yml`: an empty PostgreSQL 16 on 127.0.0.1:5432 and a Mailpit inbox, SMTP 1025, page http://localhost:8025), `npm run db:psql` (add `-- -c "..."` for one statement), `npm run db:down` (stop, keep data), `npm run db:reset` (empty the database). `TCGDANE_DB_PORT`, `TCGDANE_SMTP_PORT` and `TCGDANE_INBOX_PORT` change the ports. The app does not use these services yet, and they are separate from the Supabase commands below.
+Local-first services (SCRUM-122, need Docker): `npm run db:up` (`docker-compose.yml`: PostgreSQL 16 on 127.0.0.1:5432 and a Mailpit inbox, SMTP 1025, page http://localhost:8025), `npm run db:psql` (add `-- -c "..."` for one statement), `npm run db:down` (stop, keep data). `TCGDANE_DB_PORT`, `TCGDANE_SMTP_PORT` and `TCGDANE_INBOX_PORT` change the ports. The app does not use these services yet, and they are separate from the Supabase commands below.
+
+Local-first database (SCRUM-123): `npm run db:reset` (empty the database, then apply `db/migrations` and the local login), `npm run db:migrate` (apply new files only), `npm run db:test` (pgTAP tests in `db/tests` on a throwaway database; not in CI yet, so run it after changing `db/`).
 
 Database commands (need Docker): `npx supabase db start` (empty local database with all migrations), `npx supabase test db` (pgTAP tests; add a file path such as `supabase/tests/database/holdings.test.sql` to run one), `npx supabase db reset` (rebuild after changing a migration). Without Docker, rely on the `database` CI job.
 
@@ -57,13 +59,22 @@ GitHub Actions (`ci.yml`) runs lint, type check and tests (not the build), plus 
 npm workspace; run every command from the root, the root scripts forward to `apps/web`.
 
 - `apps/web/`: the Next.js app (`src/`, `tests/`, config, `.env.example`). App-specific rules are in `apps/web/CLAUDE.md`; read it before changing app code. Local env values go in `apps/web/.env.local`.
-- `supabase/`: migrations and pgTAP tests. The `supabase` CLI is a root dev dependency.
+- `supabase/`: migrations and pgTAP tests of the current app. The `supabase` CLI is a root dev dependency.
+- `db/`: the same schema on plain PostgreSQL for the local-first build (`migrations/`, `tests/`, `local/`, `docker/`).
 - `planning/`, `specs/`, `scripts/`, `.github/`, `.claude/`, `.specify/`: shared, at the root.
 - `e2e/web/`: Playwright browser tests (SCRUM-48). Conventions are in `e2e/web/CLAUDE.md`; read it before adding a spec.
 - Later: `apps/mobile`. The workspace patterns already cover `apps/*` and `e2e/*`.
 - Paths in the rest of this file are from the repository root. Paths in `apps/web/CLAUDE.md` are from `apps/web/`.
 
 ## Database
+
+Two schemas exist until the fallback app is retired. `supabase/` belongs to the current app and is frozen for the local-first work; new local-first schema changes go in `db/`. In `db/`:
+
+- Add a file to `db/migrations/` named `<yyyymmddhhmmss>_<name>.sql`; never edit one that is in `dev`. It runs in one transaction. Extensions are limited to `pg_trgm` and `pgcrypto`.
+- Users are `public.app_user`; the signed-in user is `app.current_user_id()`, which reads `app.user_id` (`set_config('app.user_id', id, true)` in a transaction). The app logs in as `tcgdane_app` and switches to `anon` or `authenticated`.
+- The access rule below (revoke, grants, row-level security, policy, `public_read`) applies to `db/` too.
+
+For `supabase/`:
 
 - `supabase/migrations/`: SQL migrations (catalog and prices, then collector data). Never edit one that has been applied to the hosted database; add a new one with `npx supabase migration new <name>`.
 - A trigger on `auth.users` gives each new account a profile and a portfolio "Main". Policies on profile, portfolio, holding and watch let a collector read their own rows, but saving needs a verified email (`public.is_verified()`). Pgtap tests that insert users must set `email_confirmed_at` and clear the rows the trigger made.

@@ -20,7 +20,9 @@
     "time:search": "npm run time:search -w @tcgdane/web",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
-    "db:reset": "docker compose down --volumes && docker compose up -d --wait",
+    "db:reset": "docker compose down --volumes && docker compose up -d --wait && npm run db:migrate -w @tcgdane/web -- --local",
+    "db:migrate": "npm run db:migrate -w @tcgdane/web",
+    "db:test": "npm run db:test -w @tcgdane/web",
     "db:psql": "docker compose exec db psql -U postgres -d tcgdane"
   },
   "devDependencies": {
