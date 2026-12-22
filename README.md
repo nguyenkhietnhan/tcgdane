@@ -22,6 +22,8 @@ Requires Node.js 24 and npm. The repository is an npm workspace: the web app is 
 | `npm test` | Vitest, single run. Fails if no tests are found. |
 | `npm run e2e` | Playwright browser tests in `e2e/web` (starts the app itself). Run `npx playwright install chromium` once first. |
 
+For the local-first build (with Docker running): `npm run db:up` starts an empty PostgreSQL 16 and a mail inbox (http://localhost:8025); with `npm run dev` that is the empty database and the home page. `npm run db:psql` opens a SQL prompt, `npm run db:down` stops both and keeps the data, `npm run db:reset` empties the database. The app does not use these services yet.
+
 Copy `apps/web/.env.example` to `apps/web/.env.local` for local values. Real secrets are never committed.
 
 ## Database

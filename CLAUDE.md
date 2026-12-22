@@ -25,6 +25,8 @@ Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`,
 - Type check of the browser tests: `npm run typecheck -w @tcgdane/e2e-web` (neither `npm run typecheck` nor CI's type check covers them).
 - Data jobs: `npm run import:catalog -- [--set <id>]...`, `npm run ingest:prices`, `npm run ingest:fx`. Check which database `apps/web/.env.local` points at first.
 
+Local-first services (SCRUM-122, need Docker): `npm run db:up` (`docker-compose.yml`: an empty PostgreSQL 16 on 127.0.0.1:5432 and a Mailpit inbox, SMTP 1025, page http://localhost:8025), `npm run db:psql` (add `-- -c "..."` for one statement), `npm run db:down` (stop, keep data), `npm run db:reset` (empty the database). `TCGDANE_DB_PORT`, `TCGDANE_SMTP_PORT` and `TCGDANE_INBOX_PORT` change the ports. The app does not use these services yet, and they are separate from the Supabase commands below.
+
 Database commands (need Docker): `npx supabase db start` (empty local database with all migrations), `npx supabase test db` (pgTAP tests; add a file path such as `supabase/tests/database/holdings.test.sql` to run one), `npx supabase db reset` (rebuild after changing a migration). Without Docker, rely on the `database` CI job.
 
 The `Regression` workflow (`.github/workflows/regression.yml`) runs the whole `e2e/web/regression` suite on every push to a `regression-*` branch (3 attempts per failing test, HTML report kept as an artifact); the `run-regression-test` skill drives it.
