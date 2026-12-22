@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCard, mapCard, parseCardId } from "@/lib/browse/card";
-import { createClient } from "@/lib/supabase/server";
 
-vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+const read = vi.fn();
+vi.mock("@/lib/db", () => ({
+  readAsVisitor: (run: (query: typeof read) => unknown) => Promise.resolve(run(read)),
+}));
 
 describe("parseCardId", () => {
   it("accepts plain positive whole numbers", () => {
@@ -77,29 +79,19 @@ describe("getCard and recorded price runs (SCRUM-86)", () => {
       },
     ],
   };
-  let runs: { data: unknown; error: unknown };
+  let runs: () => Promise<unknown[]>;
 
   beforeEach(() => {
-    const product: Record<string, unknown> = { maybeSingle: async () => ({ data: row, error: null }) };
-    for (const step of ["select", "eq", "order"]) product[step] = () => product;
-    const priceRun = { select: () => priceRun, in: () => priceRun, order: async () => runs };
-    vi.mocked(createClient).mockResolvedValue({
-      from: (table: string) => (table === "price_run" ? priceRun : product),
-    } as unknown as Awaited<ReturnType<typeof createClient>>);
+    read.mockReset().mockImplementation((text: string) => (text.includes("price_run") ? runs() : Promise.resolve([row])));
   });
 
   it("attaches the recorded dates to the price", async () => {
-    runs = { data: [{ source: "tcgcsv", data_date: "2026-12-15" }], error: null };
+    runs = async () => [{ source: "tcgcsv", data_date: "2026-12-15" }];
     expect((await getCard(5))?.variants[0].price?.checked).toEqual({ since: "2026-12-15", dates: ["2026-12-15"] });
   });
 
-  it("shows the price as before while the table does not exist", async () => {
-    runs = { data: null, error: { code: "PGRST205" } };
-    expect((await getCard(5))?.variants[0].price).not.toHaveProperty("checked");
-  });
-
-  it("throws on any other read failure", async () => {
-    runs = { data: null, error: { code: "42501" } };
-    await expect(getCard(5)).rejects.toEqual({ code: "42501" });
+  it("throws when the runs cannot be read", async () => {
+    runs = () => Promise.reject(new Error("denied"));
+    await expect(getCard(5)).rejects.toThrow("denied");
   });
 });

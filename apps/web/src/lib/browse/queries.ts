@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { readAsVisitor } from "@/lib/db";
 import { PAGE_SIZE, pageOffset } from "./pagination";
 
 export type SetSummary = {
@@ -39,13 +39,12 @@ type CardRow = {
 
 /** One page of sets, newest release first. Throws when the database cannot be read. */
 export async function listSets(page: number): Promise<Page<SetSummary>> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("list_sets", {
-    page_size: PAGE_SIZE,
-    page_offset: pageOffset(page),
-  });
-  if (error) throw error;
-  const rows = (data ?? []) as SetRow[];
+  const rows = await readAsVisitor((query) =>
+    query<SetRow>("select * from public.list_sets(page_size => $1, page_offset => $2)", [
+      PAGE_SIZE,
+      pageOffset(page),
+    ]),
+  );
   return {
     items: rows.map((row) => ({
       gameSlug: row.game_slug,
@@ -63,31 +62,26 @@ export async function getSet(
   gameSlug: string,
   code: string,
 ): Promise<{ gameSlug: string; code: string; name: string; releaseDate: string | null } | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("card_set")
-    .select("code, name, release_date, game!inner(slug)")
-    .eq("game.slug", gameSlug)
-    .eq("code", code)
-    .limit(1)
-    .maybeSingle();
-  if (error) throw error;
-  return data
-    ? { gameSlug, code: data.code, name: data.name, releaseDate: data.release_date }
-    : null;
+  const [set] = await readAsVisitor((query) =>
+    query<{ code: string; name: string; release_date: string | null }>(
+      `select s.code, s.name, s.release_date
+         from public.card_set s join public.game g on g.id = s.game_id
+        where g.slug = $1 and s.code = $2
+        limit 1`,
+      [gameSlug, code],
+    ),
+  );
+  return set ? { gameSlug, code: set.code, name: set.name, releaseDate: set.release_date } : null;
 }
 
 /** One page of a set's cards in number order. Throws when the database cannot be read. */
 export async function listSetCards(gameSlug: string, code: string, page: number): Promise<Page<SetCard>> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("list_set_cards", {
-    game_slug: gameSlug,
-    set_code: code,
-    page_size: PAGE_SIZE,
-    page_offset: pageOffset(page),
-  });
-  if (error) throw error;
-  const rows = (data ?? []) as CardRow[];
+  const rows = await readAsVisitor((query) =>
+    query<CardRow>(
+      "select * from public.list_set_cards(game_slug => $1, set_code => $2, page_size => $3, page_offset => $4)",
+      [gameSlug, code, PAGE_SIZE, pageOffset(page)],
+    ),
+  );
   return {
     items: rows.map((row) => ({
       id: row.id,

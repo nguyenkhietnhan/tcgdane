@@ -1,6 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DASH, describeRowPrice, type PricedVariant, rowPrice } from "@/lib/search/price";
 import { loadRowPrices } from "@/lib/search/row-prices";
+
+const query = vi.fn();
+vi.mock("@/lib/db", () => ({
+  readAsVisitor: (run: (q: typeof query) => unknown) => Promise.resolve(run(query)),
+}));
 
 const variant = (over: Partial<PricedVariant> & { usd?: number[] } = {}): PricedVariant => {
   const { usd = [10, 12.5], ...rest } = over;
@@ -77,17 +82,6 @@ describe("describeRowPrice", () => {
 });
 
 describe("loadRowPrices", () => {
-  const client = (first: unknown, second: unknown) => {
-    const limit = vi.fn().mockResolvedValue(second);
-    const builder = {
-      select: () => builder,
-      in: vi.fn((column: string) => (column === "product_id" ? Promise.resolve(first) : builder)),
-      eq: vi.fn(() => builder),
-      order: () => builder,
-      limit,
-    };
-    return { builder, limit, client: { from: () => builder } as never };
-  };
   const rows = [
     {
       id: 11,
@@ -99,23 +93,24 @@ describe("loadRowPrices", () => {
     },
   ];
 
-  it("reads the two newest points of the chosen source only", async () => {
+  beforeEach(() => query.mockReset());
+
+  it("asks for the points of each variant's chosen source and builds the row price", async () => {
     const points = [
-      { source: "tcgcsv", effective_date: "2026-12-16", market_price_usd: 12.5 },
-      { source: "tcgcsv", effective_date: "2026-12-10", market_price_usd: 10 },
+      { id: 11, source: "tcgcsv", effective_date: "2026-12-16", market_price_usd: 12.5 },
+      { id: 11, source: "tcgcsv", effective_date: "2026-12-10", market_price_usd: 10 },
     ];
-    const fake = client({ data: rows, error: null }, { data: [{ id: 11, price_point: points }], error: null });
-    const prices = await loadRowPrices(fake.client, [1, 2]);
+    query.mockResolvedValueOnce(rows).mockResolvedValueOnce(points);
+    const prices = await loadRowPrices([1, 2]);
     expect([...prices]).toEqual([[1, { finish: "Normal", usd: 12.5, previousUsd: 10 }]]);
-    expect(fake.builder.eq).toHaveBeenCalledWith("price_point.source", "tcgcsv");
-    expect(fake.limit).toHaveBeenCalledWith(2, { referencedTable: "price_point" });
+    expect(query).toHaveBeenNthCalledWith(2, expect.stringContaining("limit 2"), [[11], ["tcgcsv"]]);
   });
 
   it("throws when a read fails", async () => {
-    const error = { message: "boom" };
-    await expect(loadRowPrices(client({ data: null, error }, null).client, [1])).rejects.toBe(error);
-    await expect(loadRowPrices(client({ data: rows, error: null }, { data: null, error }).client, [1])).rejects.toBe(
-      error,
-    );
+    const error = new Error("boom");
+    query.mockRejectedValueOnce(error);
+    await expect(loadRowPrices([1])).rejects.toBe(error);
+    query.mockResolvedValueOnce(rows).mockRejectedValueOnce(error);
+    await expect(loadRowPrices([1])).rejects.toBe(error);
   });
 });

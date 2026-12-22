@@ -7,7 +7,7 @@ import { SignInPrompt } from "@/components/auth/SignInPrompt";
 import { HoldingList } from "@/components/portfolio/HoldingList";
 import { Loading } from "@/components/states/Loading";
 import { getCurrency } from "@/lib/currency-server";
-import { getUsdVndRate } from "@/lib/fx/rate";
+import { getUsdVndRate } from "@/lib/fx/rate-supabase";
 import { isAuthServiceFailure } from "@/lib/portfolio/auth";
 import { listHoldings } from "@/lib/portfolio/holdings";
 import { createClient } from "@/lib/supabase/server";

@@ -4,7 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { parseCardId } from "@/lib/browse/card";
-import { getUsdVndRate } from "@/lib/fx/rate";
+import { getUsdVndRate } from "@/lib/fx/rate-supabase";
 import { addHolding as save } from "@/lib/portfolio/add";
 import { isAuthServiceFailure } from "@/lib/portfolio/auth";
 import {

@@ -1,7 +1,7 @@
 // Reads the prices of the cards in one search answer (P-05).
 
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { newestCheck, type PriceCheckRow, type PricePointRow } from "@/lib/browse/history";
+import { readAsVisitor } from "@/lib/db";
 import { rowPrice } from "@/lib/search/price";
 import type { RowPrice } from "@/lib/search/query";
 
@@ -14,41 +14,44 @@ type VariantRow = {
   price_check: PriceCheckRow[] | null;
 };
 
-type PointsRow = { id: number; price_point: PricePointRow[] | null };
+type PointRow = PricePointRow & { id: number };
+
+const VARIANT_SQL = `
+  select v.id, v.product_id, v.finish, v.language, v.grade_company,
+    coalesce((
+      select json_agg(json_build_object('source', c.source, 'last_checked_on', c.last_checked_on))
+        from public.price_check c where c.variant_id = v.id), '[]') as price_check
+  from public.variant v
+  where v.product_id = any($1)`;
+
+// The two newest points of each variant from the source chosen for it.
+const POINT_SQL = `
+  select w.id, p.source, p.effective_date, p.market_price_usd
+  from unnest($1::bigint[], $2::text[]) as w(id, source)
+  cross join lateral (
+    select source, effective_date, market_price_usd from public.price_point
+     where variant_id = w.id and source = w.source
+     order by effective_date desc limit 2
+  ) p`;
 
 /**
  * The row price of each card that has one, by card id. Only the two newest points of each
- * variant's chosen source are read: they hold the current price and the one a day earlier, so a
- * row limit on the server can never cut history that is needed. Throws when a read fails.
+ * variant's chosen source are read: they hold the current price and the one a day earlier.
+ * Throws when a read fails.
  */
-export async function loadRowPrices(client: SupabaseClient, cardIds: number[]): Promise<Map<number, RowPrice>> {
-  const variants = await client
-    .from("variant")
-    .select("id, product_id, finish, language, grade_company, price_check(source, last_checked_on)")
-    .in("product_id", cardIds);
-  if (variants.error) throw variants.error;
-  const rows = (variants.data ?? []) as VariantRow[];
-
-  const idsBySource = new Map<string, number[]>();
-  for (const row of rows) {
-    const source = newestCheck(row.price_check ?? [])?.source;
-    if (source) idsBySource.set(source, [...(idsBySource.get(source) ?? []), row.id]);
-  }
+export async function loadRowPrices(cardIds: number[]): Promise<Map<number, RowPrice>> {
+  const { rows, pointRows } = await readAsVisitor(async (query) => {
+    const rows = await query<VariantRow>(VARIANT_SQL, [cardIds]);
+    const wanted = rows.flatMap((row) => {
+      const source = newestCheck(row.price_check ?? [])?.source;
+      return source ? [{ id: row.id, source }] : [];
+    });
+    const pointRows = await query<PointRow>(POINT_SQL, [wanted.map((w) => w.id), wanted.map((w) => w.source)]);
+    return { rows, pointRows };
+  });
 
   const points = new Map<number, PricePointRow[]>();
-  await Promise.all(
-    [...idsBySource].map(async ([source, ids]) => {
-      const read = await client
-        .from("variant")
-        .select("id, price_point(source, effective_date, market_price_usd)")
-        .in("id", ids)
-        .eq("price_point.source", source)
-        .order("effective_date", { referencedTable: "price_point", ascending: false })
-        .limit(2, { referencedTable: "price_point" });
-      if (read.error) throw read.error;
-      for (const row of (read.data ?? []) as PointsRow[]) points.set(row.id, row.price_point ?? []);
-    }),
-  );
+  for (const { id, ...point } of pointRows) points.set(id, [...(points.get(id) ?? []), point]);
 
   const prices = new Map<number, RowPrice>();
   for (const id of cardIds) {

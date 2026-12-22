@@ -3,7 +3,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getUsdVndRate } from "@/lib/fx/rate";
+import { getUsdVndRate } from "@/lib/fx/rate-supabase";
 import { isAuthServiceFailure } from "@/lib/portfolio/auth";
 import { deleteHolding, type Edit, type Shown, type Target, updateHolding, type Written } from "@/lib/portfolio/change";
 import {

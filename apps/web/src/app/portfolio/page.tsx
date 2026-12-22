@@ -7,7 +7,7 @@ import { Dashboard } from "@/components/portfolio/Dashboard";
 import { PortfolioManager } from "@/components/portfolio/PortfolioManager";
 import { Loading } from "@/components/states/Loading";
 import { getCurrency } from "@/lib/currency-server";
-import { getUsdVndRate } from "@/lib/fx/rate";
+import { getUsdVndRate } from "@/lib/fx/rate-supabase";
 import { isAuthServiceFailure } from "@/lib/portfolio/auth";
 import { listDashboardHoldings } from "@/lib/portfolio/dashboard-data";
 import { listPortfolios } from "@/lib/portfolio/list";
