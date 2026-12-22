@@ -40,9 +40,16 @@ export async function readAsVisitor<T>(read: (query: Query) => Promise<T>): Prom
   await connection();
   const client = await pool().connect();
   let broken = false;
+  // A connection dropped during a read also emits "error"; unheard, that ends the process.
+  const dropped = () => {
+    broken = true;
+  };
+  client.on("error", dropped);
   try {
     await client.query("begin read only");
     await client.query("set local role anon");
+    // A slow query must not hold a pool connection for long.
+    await client.query("set local statement_timeout = '3s'");
     const result = await read(async <R extends object>(text: string, values?: unknown[]) => {
       return (await client.query(text, values)).rows as R[];
     });
@@ -55,6 +62,7 @@ export async function readAsVisitor<T>(read: (query: Query) => Promise<T>): Prom
     });
     throw error;
   } finally {
+    client.off("error", dropped);
     client.release(broken);
   }
 }

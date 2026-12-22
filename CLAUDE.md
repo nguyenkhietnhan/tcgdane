@@ -84,7 +84,7 @@ For `supabase/`:
 ## Architecture
 
 - Catalog, price and FX data are written by scripts in `apps/web/scripts/` with the service role: TCGdex → `src/lib/catalog` (run by hand); TCGCSV → `src/lib/prices` and currency-api → `src/lib/fx` (the daily `Prices` workflow). Catalog and price rows go through database functions.
-- The web app reaches Supabase as the visitor, so row-level security decides what it sees and changes. Set ordering and card search live in database functions (`list_sets`, `list_set_cards`, `search_cards`).
+- Catalog, search and USD/VND rate reads go to the app's own PostgreSQL through `readAsVisitor` (`apps/web/src/lib/db/`, schema in `db/`); sign-in, profile and collections still go to Supabase. Both are reached as the visitor, so row-level security decides what is seen and changed. Set ordering and card search live in database functions (`list_sets`, `list_set_cards`, `search_cards`).
 - `apps/web/src/proxy.ts` refreshes the session but does not protect pages: each private page or action checks the user itself.
 - Scripts run directly in Node, so they and the `src/lib` files they load use relative imports with a `.ts` suffix, not `@/`.
 

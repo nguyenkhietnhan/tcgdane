@@ -24,3 +24,10 @@
 - [X] T008 Rewrite the affected tests
 - [X] T009 Docs: `CLAUDE.md`, `apps/web/CLAUDE.md`, `.env.example`, `README.md`
 - [X] T010 Lint, type check, tests, build without `DATABASE_URL`, try the pages
+
+## Review fixes (round 1)
+
+- [X] T011 `components/portfolio/HoldingItems.tsx`: no card link until SCRUM-125
+- [X] T012 `lib/db/index.ts`: statement timeout and client error listener
+- [X] T013 Docs: `CLAUDE.md` Architecture, `apps/web/CLAUDE.md` card page
+- [X] T014 `scripts/db-seed.ts`: refuse a database that already has a catalog

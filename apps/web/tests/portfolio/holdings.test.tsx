@@ -108,7 +108,8 @@ describe("HoldingList", () => {
     const html = render([holding]);
     expect(html).toContain("Total value: $24.68");
     expect(html).toContain("$10.00");
-    expect(html).toContain('href="/cards/101"');
+    // No card link while collections and the catalog are in different databases (SCRUM-124).
+    expect(html).not.toContain('href="/cards/');
     expect(html).not.toContain("no price");
   });
 

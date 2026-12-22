@@ -1,6 +1,6 @@
 // Test data for the local database (SCRUM-124): about the size of the real catalog, with prices
 // and USD/VND rates. Run: npm run db:seed. It only ever connects to the database on this computer,
-// and does nothing when the test data is already there.
+// does nothing when the test data is already there, and refuses a database with another catalog.
 
 import { localAdminUrl } from "../src/lib/db-migrate/index.ts";
 import { withClient } from "./db-shared.ts";
@@ -62,6 +62,11 @@ await withClient(localAdminUrl(process.env), async (client) => {
   if (existing.rows.length > 0) {
     console.log("The test data is already there; nothing added.");
     return;
+  }
+  // Made-up price runs and rates must never mix with real ones.
+  const real = await client.query("select 1 from public.card_set limit 1");
+  if (real.rows.length > 0) {
+    throw new Error("This database already has a catalog. Empty it first (npm run db:reset).");
   }
   // One query string is one transaction: the data is added whole or not at all.
   await client.query(SEED_SQL);
