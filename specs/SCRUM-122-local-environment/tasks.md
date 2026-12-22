@@ -18,7 +18,7 @@
 
 ## Phase 4: US3 - Fresh clone (P2)
 
-- [ ] T006 [US3] Run quickstart step 6 from a fresh clone without `.env.local`
+- [X] T006 [US3] Run quickstart step 6 from a fresh clone without `.env.local`
 
 ## Phase 5: Polish
 
