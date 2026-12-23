@@ -1,9 +1,6 @@
-import { accountConfigured } from "../../helpers/account";
 import { addPortfolios } from "../../helpers/portfolio-seed";
 import { PortfolioPage } from "../../pages/portfolio.page";
 import { expect, test } from "../../fixtures/portfolio";
-
-test.skip(!accountConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-30 TC-020: renaming a portfolio deleted elsewhere says so", async ({ context, account, portfolios }) => {
   await addPortfolios(account.id, ["Binder"]);

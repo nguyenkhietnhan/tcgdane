@@ -1,11 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { removeSets, seedConfigured, seedSets, uniqueTag } from "../../helpers/browse-seed";
+import { removeSets, seedSets, uniqueTag } from "../../helpers/browse-seed";
 import { SetsPage } from "../../pages/sets.page";
 
 // Runs on its own, after every other test (the "alone" project in playwright.config.ts): a set added
 // by another test between the two reads would push a set from page 1 to page 2.
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test.describe("sets list", () => {
   test("SCRUM-23 TC-004: the Sets page shows 24 sets per page with page controls", async ({ page }) => {

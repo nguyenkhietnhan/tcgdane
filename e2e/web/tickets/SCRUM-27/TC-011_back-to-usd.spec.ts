@@ -1,9 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { accountConfigured, createVerifiedAccount, deleteAccount } from "../../helpers/account";
+import { createVerifiedAccount, deleteAccount } from "../../helpers/account";
 import { signInAs } from "../../helpers/sign-in";
 import { TopBarPage } from "../../pages/top-bar.page";
-
-test.skip(!accountConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-27 TC-011: switching back to USD is saved", async ({ page, browser }) => {
   const account = await createVerifiedAccount("currency-back");

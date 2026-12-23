@@ -1,8 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { removeSets, seedConfigured, seedSets, uniqueTag } from "../../helpers/browse-seed";
+import { removeSets, seedSets, uniqueTag } from "../../helpers/browse-seed";
 import { SetsPage } from "../../pages/sets.page";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-23 TC-014: selecting a card opens its card page address", async ({ page }) => {
   const tag = uniqueTag();

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openMenu } from "../../helpers/menu";
 import { SignUpPage } from "../../pages/sign-up.page";
 
-// A signed-out visitor needs no account and no Supabase for this.
+// A signed-out visitor needs no account and no database rows for this.
 test.describe("sign-up entry point", () => {
   test("SCRUM-18 TC-013: a signed-out visitor reaches sign-up from the top bar and the mobile menu", async ({ page }) => {
     const signUp = new SignUpPage(page);

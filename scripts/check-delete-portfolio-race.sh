@@ -1,36 +1,39 @@
 #!/usr/bin/env bash
 # SCRUM-87: delete_portfolio while a second session writes a holding. pgTAP has one session, so this
-# runs psql twice in the local database container (needs `npx supabase db start`). It adds its own
-# rows and removes them on exit.
+# runs psql twice in the local database container (needs `npm run db:up`), on a throwaway database
+# built from db/migrations (SCRUM-132).
 set -euo pipefail
 
-DB="${DB_CONTAINER:-supabase_db_tcgdane}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DB=tcgdane_race
 USER_ID='00000000-0000-0000-0000-000000870001'
 TARGET='10000000-0000-0000-0000-000000870001'
 OTHER='10000000-0000-0000-0000-000000870002'
-CLAIMS="set role authenticated; set request.jwt.claims to '{\"sub\": \"$USER_ID\", \"role\": \"authenticated\"}';"
+CLAIMS="set role authenticated; set app.user_id to '$USER_ID';"
 VARIANT="(select v.id from public.variant v join public.product p on p.id = v.product_id where p.key = 'race87')"
 ADD="insert into public.holding (portfolio_id, variant_id, quantity) values ('$TARGET', $VARIANT, 1);"
 MOVE="update public.holding set portfolio_id = '$TARGET' where portfolio_id = '$OTHER';"
 DELETE="select public.delete_portfolio('$TARGET', 0) ->> 'status';"
 
-sql() { docker exec -i "$DB" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qtA "$@"; }
+sql() { (cd "$ROOT" && docker compose exec -T db psql -U postgres -d "$DB" -v ON_ERROR_STOP=1 -qtA "$@"); }
+throwaway() { (cd "$ROOT" && node --env-file-if-exists=.env apps/web/scripts/e2e-db.ts "$1" "$DB"); }
 
 cleanup() {
   sql >/dev/null <<SQL
-delete from auth.users where id = '$USER_ID';
+delete from public.app_user where id = '$USER_ID';
 delete from public.variant where id in $VARIANT;
 delete from public.product where key = 'race87';
 delete from public.card_set where code = 'race87';
 delete from public.game where slug = 'race87';
 SQL
 }
-trap cleanup EXIT
+trap 'throwaway drop' EXIT
+throwaway create
 
 reset_rows() {
   cleanup
   sql >/dev/null <<SQL
-insert into auth.users (id, email_confirmed_at) values ('$USER_ID', now());
+insert into public.app_user (id, email, email_verified) values ('$USER_ID', 'race@example.com', true);
 insert into public.portfolio (id, user_id, name) values ('$TARGET', '$USER_ID', 'Race'), ('$OTHER', '$USER_ID', 'Other');
 insert into public.game (slug, name) values ('race87', 'Race');
 insert into public.card_set (game_id, code, name) select id, 'race87', 'Race' from public.game where slug = 'race87';

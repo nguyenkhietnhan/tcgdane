@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { seedConfigured } from "../../helpers/browse-seed";
 import { daysAgo, shownDate } from "../../helpers/dates";
 import { withPriceCard } from "../../helpers/price-card";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test.describe("card page price freshness", () => {
   test("SCRUM-26 TC-001: the Prices section shows a variant's last updated date", async ({ page }) => {

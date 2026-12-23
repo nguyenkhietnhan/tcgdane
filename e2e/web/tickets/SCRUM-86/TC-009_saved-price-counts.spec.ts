@@ -1,8 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedConfigured } from "../../helpers/browse-seed";
 import { withRunCard } from "../../helpers/price-run";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-86 TC-009: a saved price or the last checked date counts as checked", async ({ page }) => {
   await withRunCard(page, { recorded: ["2026-01-02"], prices: [{ date: "2026-01-01", usd: 5 }, { date: "2026-01-07", usd: 6 }] }, async (card, open) => {

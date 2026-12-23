@@ -1,8 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedConfigured } from "../../helpers/browse-seed";
 import { withRunCard } from "../../helpers/price-run";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-86 TC-008: the summary starts at the first checked day", async ({ page }) => {
   await withRunCard(page, { recorded: ["2026-01-02", "2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-01-09", "2026-01-10"] }, async (card, open) => {

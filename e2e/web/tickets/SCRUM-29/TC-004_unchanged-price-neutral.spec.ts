@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { seedConfigured } from "../../helpers/browse-seed";
 import { daysAgo } from "../../helpers/dates";
 import { withSearchCards } from "../../helpers/search-price";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-29 TC-004: an unchanged price is zero and neutral", async ({ page }) => {
   await withSearchCards(page, { Flat: [{ finish: "Normal", checks: [{ date: daysAgo(0) }], price: { date: daysAgo(5), usd: 10 } }] }, async (search, term, row) => {

@@ -1,13 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { seedConfigured } from "../../helpers/browse-seed";
 import { withPriceCard } from "../../helpers/price-card";
 import { TopBarPage } from "../../pages/top-bar.page";
 
 const NOTE = "Prices are US market values converted to Vietnamese dong.";
 
 test.describe("converted-values note", () => {
-  test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
-
   test("SCRUM-27 TC-005: with VND the card page notes that values are converted", async ({ page }) => {
     const topBar = new TopBarPage(page);
     await withPriceCard(page, [{ finish: "Normal" }], async (card, open) => {

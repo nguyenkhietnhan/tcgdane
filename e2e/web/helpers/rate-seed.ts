@@ -1,16 +1,8 @@
 /**
  * Stored exchange rates for tests of converted amounts (SCRUM-28). Other tests expect no stored rate,
- * so use this only in `*.alone.spec.ts` files. Needs the variables of catalog-seed.ts.
+ * so use this only in `*.alone.spec.ts` files.
  */
-async function call(method: string, path: string, body?: unknown) {
-  const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY as string;
-  const response = await fetch(`${process.env.E2E_SUPABASE_URL}/rest/v1/${path}`, {
-    method,
-    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!response.ok) throw new Error(`${method} ${path} failed: ${response.status} ${await response.text()}`);
-}
+import { call } from "./db";
 
 /** Changes the stored test rates, as a later day's rate would. Only inside `withRates`. */
 export async function changeRates(usdVnd: number) {

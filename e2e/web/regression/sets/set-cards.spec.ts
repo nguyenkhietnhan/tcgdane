@@ -1,8 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { numberedCards, removeSets, seedConfigured, seedSets, uniqueTag } from "../../helpers/browse-seed";
+import { numberedCards, removeSets, seedSets, uniqueTag } from "../../helpers/browse-seed";
 import { SetsPage } from "../../pages/sets.page";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test.describe("set page cards", () => {
   test("SCRUM-23 TC-002: a set page lists the set's cards", async ({ page }) => {
@@ -15,9 +13,9 @@ test.describe("set page cards", () => {
         name: `E2E ${tag} Card Set`,
         releaseDate: "2099-06-01",
         cards: [
-          { name: "Alpha card", number: "1", rarity: "Common", imageUrl: "https://example.com/a.png" },
-          { name: "Beta card", number: "2", rarity: "Rare", imageUrl: "https://example.com/b.png" },
-          { name: "Gamma card", number: "3", rarity: "Epic", imageUrl: "https://example.com/c.png" },
+          { name: "Alpha card", number: "1", rarity: "Common", imageUrl: "https://example.com/a.png", imageKey: `e2e/${tag}/a.png` },
+          { name: "Beta card", number: "2", rarity: "Rare", imageUrl: "https://example.com/b.png", imageKey: `e2e/${tag}/b.png` },
+          { name: "Gamma card", number: "3", rarity: "Epic", imageUrl: "https://example.com/c.png", imageKey: `e2e/${tag}/c.png` },
         ],
       },
     ]);
@@ -44,7 +42,7 @@ test.describe("set page cards", () => {
         await expect(sets.cardLinks.nth(2)).toContainText("#3 · Epic");
         await expect(sets.cardLinks.nth(0).getByRole("img", { name: "Alpha card" })).toHaveAttribute(
           "src",
-          "https://example.com/a.png",
+          `/media/e2e/${tag}/a.png`,
         );
       });
     } finally {

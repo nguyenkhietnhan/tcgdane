@@ -1,6 +1,5 @@
 // Alone: this stores exchange rates, which other tests expect to be absent.
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { daysAgo } from "../../helpers/dates";
 import { holdCard } from "../../helpers/holding-seed";
 import { priced } from "../../helpers/holding-values";
@@ -9,7 +8,6 @@ import { HoldingsPage } from "../../pages/holdings.page";
 
 const rate = [{ date: daysAgo(0), usdVnd: 25_000 }];
 
-test.skip(!accountConfigured, "Needs the local Supabase");
 test.use({ timezoneId: "UTC" });
 
 test("SCRUM-36 TC-009: a save is refused when the price changed elsewhere", async ({

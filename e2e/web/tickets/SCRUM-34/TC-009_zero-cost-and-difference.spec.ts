@@ -1,9 +1,6 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { holdCard } from "../../helpers/holding-seed";
 import { costOf, priced } from "../../helpers/holding-values";
-
-test.skip(!accountConfigured, "Needs the local Supabase");
 
 test("SCRUM-34 TC-009: a zero cost has no percent and no difference has no sign", async ({
   cards,

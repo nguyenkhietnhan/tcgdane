@@ -1,8 +1,5 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { changeHoldings, holdCard } from "../../helpers/holding-seed";
-
-test.skip(!accountConfigured, "Needs the local Supabase");
 
 test("SCRUM-32 TC-013: a stale removal is not applied", async ({ cards, form: _signedIn, holdings, main }) => {
   const card = await cards([{ finish: "Normal" }]);

@@ -1,13 +1,11 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured, createVerifiedAccount, deleteAccount } from "../../helpers/account";
+import { createVerifiedAccount, deleteAccount } from "../../helpers/account";
 import { holdCard, mainPortfolioId } from "../../helpers/holding-seed";
 import { costOf, priced } from "../../helpers/holding-values";
 
 const covers = /Gain\/loss covers/;
 
 test.describe("Portfolio value and gain/loss", () => {
-  test.skip(!accountConfigured, "Needs the local Supabase");
-
   test("SCRUM-34 TC-001: a holding shows value and gain", async ({ cards, form, holdings, main }) => {
     void form; // Signs the collector in.
     const card = await cards([priced(12.34)]);

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// A signed-out visitor needs no account and no Supabase for this.
+// A signed-out visitor needs no account and no database rows for this.
 test("SCRUM-20 TC-012: the return path is kept when switching between sign-in, sign-up and password reset", async ({ page }) => {
   const main = page.getByRole("main");
 

@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { seedConfigured } from "../../helpers/browse-seed";
 import { daysAgo } from "../../helpers/dates";
 import { withPriceCard } from "../../helpers/price-card";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-28 TC-013: one day of history is not enough for any range", async ({ page }) => {
   const variant = { finish: "Normal", checks: [{ date: daysAgo(0) }], price: { date: daysAgo(0), usd: 2 } };

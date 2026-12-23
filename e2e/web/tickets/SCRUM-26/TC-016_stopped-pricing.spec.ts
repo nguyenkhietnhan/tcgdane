@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { seedConfigured } from "../../helpers/browse-seed";
 import { daysAgo, shownDate } from "../../helpers/dates";
 import { withPriceCard } from "../../helpers/price-card";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-26 TC-016: a variant the source stopped pricing keeps its date and is stale", async ({ page }) => {
   const last = daysAgo(30);

@@ -34,10 +34,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Start an empty database with all migrations
-        run: npx supabase db start
+      - name: Start PostgreSQL 16 (with pgTAP)
+        run: docker compose up -d --wait db
       - name: Database tests
-        run: npx supabase test db
+        run: npm run db:test
+      - name: Sign-in and ownership tests
+        run: npm run test:accounts
       - name: Concurrent portfolio delete
         run: bash scripts/check-delete-portfolio-race.sh
 
@@ -56,27 +58,15 @@ jobs:
       - run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Start the local Supabase (database and auth)
-        run: npx supabase start
+      - name: Start PostgreSQL and the mail inbox
+        run: docker compose up -d --wait
       - name: End-to-end tests
-        # The app and the tests use the local Supabase that was just started.
-        run: |
-          eval "$(npx supabase status -o env \
-            --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
-            --override-name auth.anon_key=NEXT_PUBLIC_SUPABASE_ANON_KEY | sed 's/^/export /')"
-          export E2E_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL"
-          export E2E_SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
-          npm run e2e
+        # Each run builds its own database from db/migrations (e2e/web/run-e2e.mjs).
+        run: npm run e2e
       - name: Repeat the seeded set browsing tests
         # Checks that the tests that seed their own data are stable: three runs each, no retries.
         # "*.alone.spec.ts" tests run once here, after the others (see e2e/web/CLAUDE.md).
-        run: |
-          eval "$(npx supabase status -o env \
-            --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
-            --override-name auth.anon_key=NEXT_PUBLIC_SUPABASE_ANON_KEY | sed 's/^/export /')"
-          export E2E_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL"
-          export E2E_SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
-          npm run e2e -w @tcgdane/e2e-web -- regression/sets tickets/SCRUM-23 --repeat-each=3 --retries=0
+        run: npm run e2e -w @tcgdane/e2e-web -- regression/sets tickets/SCRUM-23 --repeat-each=3 --retries=0
       - name: Upload the report on failure
         if: failure()
         uses: actions/upload-artifact@v4

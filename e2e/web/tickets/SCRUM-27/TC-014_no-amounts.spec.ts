@@ -1,10 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { seedConfigured } from "../../helpers/browse-seed";
 import { daysAgo } from "../../helpers/dates";
 import { withPriceCard } from "../../helpers/price-card";
 import { TopBarPage } from "../../pages/top-bar.page";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 // SCRUM-28 added amounts, so this now holds only for a variant with no saved price.
 test("SCRUM-27 TC-014: no price amount is shown in either currency", async ({ page }) => {

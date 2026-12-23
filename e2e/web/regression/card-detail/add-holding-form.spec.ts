@@ -1,5 +1,4 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { daysAgo, localDay } from "../../helpers/dates";
 import { addPortfolios, removePortfolio } from "../../helpers/portfolio-seed";
 import { signInAs } from "../../helpers/sign-in";
@@ -12,8 +11,6 @@ const COST_VND = "Enter a whole number of dong from 0 to 25,000,000,000, without
 const DATE = "Enter a date from 1 January 1996 to today.";
 
 test.describe("Add holding form", () => {
-  test.skip(!accountConfigured, "Needs the local Supabase");
-
   test("SCRUM-31 TC-001: the add form offers the choices and defaults", async ({ cards, form }) => {
     const card = await cards([{ finish: "Normal" }, { finish: "Reverse" }]);
     await test.step("1. Open the card page", async () => {

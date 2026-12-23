@@ -1,8 +1,6 @@
-import { accountConfigured } from "../../helpers/account";
 import { addHolding, addPortfolios, removeOneHolding, removeSets, seedHeldCard } from "../../helpers/portfolio-seed";
 import { expect, test as base } from "../../fixtures/portfolio";
 
-// Needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY; skipped without them.
 // "held" puts one holding in a new portfolio "Binder". It depends on "account" being set up after it,
 // so the account (and its holding) is removed before the seeded card.
 const test = base.extend<{ card: number; held: void }>({
@@ -20,8 +18,6 @@ const test = base.extend<{ card: number; held: void }>({
 });
 
 test.describe("portfolio delete", () => {
-  test.skip(!accountConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
-
   test("SCRUM-30 TC-004: an empty portfolio is deleted without a question", async ({ account, portfolios }) => {
     await addPortfolios(account.id, ["Binder"]);
     await portfolios.goto();

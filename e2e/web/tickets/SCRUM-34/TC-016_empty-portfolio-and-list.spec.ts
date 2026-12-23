@@ -1,7 +1,4 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
-
-test.skip(!accountConfigured, "Needs the local Supabase");
 
 test("SCRUM-34 TC-016: an empty portfolio and the portfolio list show no values", async ({
   page,

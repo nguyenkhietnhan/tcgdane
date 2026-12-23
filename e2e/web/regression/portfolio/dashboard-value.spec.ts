@@ -1,5 +1,5 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured, createVerifiedAccount, deleteAccount } from "../../helpers/account";
+import { createVerifiedAccount, deleteAccount } from "../../helpers/account";
 import { historyVariant } from "../../helpers/dashboard-card";
 import { holdCard } from "../../helpers/holding-seed";
 import { costOf } from "../../helpers/holding-values";
@@ -8,8 +8,6 @@ import { signInAs } from "../../helpers/sign-in";
 import { DashboardPage } from "../../pages/dashboard.page";
 
 test.describe("Dashboard totals", () => {
-  test.skip(!accountConfigured, "Needs the local Supabase");
-
   test("SCRUM-37 TC-001: the total covers every portfolio", async ({ page, account, cards, form, main }) => {
     void form; // Signs the collector in.
     const dashboard = new DashboardPage(page);

@@ -1,8 +1,5 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { holdCard } from "../../helpers/holding-seed";
-
-test.skip(!accountConfigured, "Needs the local Supabase");
 
 test("SCRUM-32 TC-011: only one edit form or confirmation is open at a time", async ({ cards, form: _signedIn, holdings, main }) => {
   const first = await cards([{ finish: "Normal" }]);

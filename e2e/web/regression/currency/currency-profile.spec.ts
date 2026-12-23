@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { accountConfigured, createVerifiedAccount, deleteAccount, type TestAccount } from "../../helpers/account";
+import { createVerifiedAccount, deleteAccount, type TestAccount } from "../../helpers/account";
 import { signInAs } from "../../helpers/sign-in";
 import { TopBarPage } from "../../pages/top-bar.page";
 
@@ -15,8 +15,6 @@ async function expectCurrency(page: Page, currency: "USD" | "VND") {
 }
 
 test.describe("currency on the profile", () => {
-  test.skip(!accountConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
-
   test("SCRUM-27 TC-003: a collector's choice is saved on the profile", async ({ page, browser }) => {
     const account = await createVerifiedAccount("currency");
     try {

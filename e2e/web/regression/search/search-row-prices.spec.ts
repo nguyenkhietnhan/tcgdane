@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { seedConfigured } from "../../helpers/browse-seed";
 import { daysAgo } from "../../helpers/dates";
 import { moved, withSearchCards } from "../../helpers/search-price";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test.describe("search row prices", () => {
   test("SCRUM-29 TC-001: a row shows the finish, the price and a rise", async ({ page }) => {
