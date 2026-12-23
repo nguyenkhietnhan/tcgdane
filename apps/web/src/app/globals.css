@@ -1,48 +1,110 @@
+/* Utilities beat the element rules below; CSS Modules are outside the layers and beat both. */
+@layer theme, base, components, utilities;
+
+/* No preflight (Tailwind's global reset) until the last page is redone (SCRUM-134). */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Colours from planning/design/hobbyai-reference.md; the dark values are our own. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f4f4f1;
+  --foreground: #18191b;
+  --ink-secondary: #3d4046;
+  --ink-muted: #5a5d63;
+  --panel: #ffffff;
+  --soft: #ecebe7;
+  --line: #dddbd5;
+  --line-panel: #ecebe7;
+  --primary: #2b5bd7;
+  --on-primary: #ffffff;
+  --gain: #17743a;
+  --loss: #c0341f;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
+    --background: #111213;
     --foreground: #ededed;
+    --ink-secondary: #c9cbcf;
+    --ink-muted: #a5a8ae;
+    --panel: #1b1c1e;
+    --soft: #2a2b2f;
+    --line: #3d3e43;
+    --line-panel: #2e2f33;
+    --primary: #8aa8f5;
+    --on-primary: #101114;
+    --gain: #4ac26b;
+    --loss: #ff7b72;
   }
 }
 
-html {
-  height: 100%;
+@theme inline {
+  --color-page: var(--background);
+  --color-ink: var(--foreground);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-panel: var(--panel);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-line-panel: var(--line-panel);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-gain: var(--gain);
+  --color-loss: var(--loss);
+  --font-sans: var(--font-inter), Arial, Helvetica, sans-serif;
 }
 
-:focus-visible {
-  outline: 2px solid var(--foreground);
-  outline-offset: 2px;
+@theme {
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --font-weight-medium: 510;
+  --font-weight-semibold: 590;
+  --radius-control: 6px;
+  --radius-tile: 10px;
+  --radius-panel: 12px;
 }
 
-body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+@layer base {
+  * {
+    box-sizing: border-box;
+    padding: 0;
+    margin: 0;
+  }
 
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-@media (prefers-color-scheme: dark) {
   html {
-    color-scheme: dark;
+    height: 100%;
+  }
+
+  body {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    color: var(--foreground);
+    background: var(--background);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html {
+      color-scheme: dark;
+    }
   }
 }
