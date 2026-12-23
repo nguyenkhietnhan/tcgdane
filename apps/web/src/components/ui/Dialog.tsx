@@ -28,7 +28,10 @@ export function Dialog({ open, title, onClose, children, actions }: Props) {
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={onClose}
+      // The browser also reports a close that the owner asked for; that one is not news to them.
+      onClose={() => {
+        if (open) onClose();
+      }}
       className="m-auto w-105 max-w-[calc(100%-2rem)] rounded-panel border border-line-panel bg-panel p-6 text-ink backdrop:bg-black/40"
     >
       <div className="mb-4 flex items-center justify-between gap-3">
