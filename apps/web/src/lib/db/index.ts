@@ -32,25 +32,21 @@ function pool(): pg.Pool {
   return created;
 }
 
-/**
- * Runs the reads in one read-only transaction as the role `anon`, so row-level security decides
- * what is seen. It waits for a request first: nothing is read while the app is being built.
- */
-export async function readAsVisitor<T>(read: (query: Query) => Promise<T>): Promise<T> {
-  await connection();
+/** Runs the statements on one connection, inside one transaction that `begin` opens and sets up. */
+async function transaction<T>(
+  begin: [text: string, values?: unknown[]][],
+  run: (query: Query) => Promise<T>,
+): Promise<T> {
   const client = await pool().connect();
   let broken = false;
-  // A connection dropped during a read also emits "error"; unheard, that ends the process.
+  // A connection dropped during a statement also emits "error"; unheard, that ends the process.
   const dropped = () => {
     broken = true;
   };
   client.on("error", dropped);
   try {
-    await client.query("begin read only");
-    await client.query("set local role anon");
-    // A slow query must not hold a pool connection for long.
-    await client.query("set local statement_timeout = '3s'");
-    const result = await read(async <R extends object>(text: string, values?: unknown[]) => {
+    for (const [text, values] of begin) await client.query(text, values);
+    const result = await run(async <R extends object>(text: string, values?: unknown[]) => {
       return (await client.query(text, values)).rows as R[];
     });
     await client.query("commit");
@@ -65,4 +61,34 @@ export async function readAsVisitor<T>(read: (query: Query) => Promise<T>): Prom
     client.off("error", dropped);
     client.release(broken);
   }
+}
+
+/**
+ * Runs the reads in one read-only transaction as the role `anon`, so row-level security decides
+ * what is seen. It waits for a request first: nothing is read while the app is being built.
+ */
+export async function readAsVisitor<T>(read: (query: Query) => Promise<T>): Promise<T> {
+  await connection();
+  // A slow query must not hold a pool connection for long.
+  return transaction([["begin read only"], ["set local role anon"], ["set local statement_timeout = '3s'"]], read);
+}
+
+/**
+ * Runs the statements in one transaction as the signed-in collector, so row-level security limits
+ * them to that collector's rows. `userId` must come from the server-checked session, never from
+ * the browser. Run the statements one after another: they share one connection.
+ */
+export async function withUser<T>(userId: string, run: (query: Query) => Promise<T>): Promise<T> {
+  // Without an id the policies would match nothing, which would look like an empty collection.
+  if (!userId) throw new Error("withUser needs a user id");
+  return transaction(
+    [
+      ["begin"],
+      ["set local role authenticated"],
+      // "true": the setting ends with the transaction, so the next user of the connection has none.
+      ["select set_config('app.user_id', $1, true)", [userId]],
+      ["set local statement_timeout = '10s'"],
+    ],
+    run,
+  );
 }

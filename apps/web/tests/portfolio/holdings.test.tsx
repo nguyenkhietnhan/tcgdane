@@ -1,7 +1,7 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { HoldingList, NO_TOTAL_MESSAGE } from "@/components/portfolio/HoldingList";
+import type { Query } from "@/lib/db";
 import { type Holding, type HoldingRow, listHoldings } from "@/lib/portfolio/holdings";
 
 const row = (id: number, sources: [string, string][]): HoldingRow => ({
@@ -26,48 +26,18 @@ const row = (id: number, sources: [string, string][]): HoldingRow => ({
   },
 });
 
-/** Serves `rows` in pages and one price point for each asked variant of the asked source. */
+/** Serves `rows`, and one price for each asked variant of the asked source. */
 function client(rows: HoldingRow[], asked: string[] = []) {
-  return {
-    from: (table: string) => {
-      let ids: number[] = [];
-      let range: [number, number] = [0, 0];
-      let source = "";
-      const builder: Record<string, unknown> = {
-        then: (resolve: (value: unknown) => void) =>
-          resolve({
-            error: null,
-            data:
-              table === "holding"
-                ? rows.slice(range[0], range[1] + 1)
-                : ids.map((id) => ({ id, price_point: [{ source, market_price_usd: "12.34" }] })),
-          }),
-        select: () => builder,
-        order: () => builder,
-        limit: () => builder,
-        eq: (column: string, value: string) => {
-          if (column === "price_point.source") {
-            source = value;
-            asked.push(value);
-          }
-          return builder;
-        },
-        in: (_: string, values: number[]) => {
-          ids = values;
-          return builder;
-        },
-        range: (from: number, to: number) => {
-          range = [from, to];
-          return builder;
-        },
-      };
-      return builder;
-    },
-  } as unknown as SupabaseClient;
+  return (async (text: string, values: unknown[]) => {
+    if (text.includes("from public.holding")) return rows;
+    const [source, ids] = values as [string, number[]];
+    asked.push(source);
+    return ids.map((id) => ({ variant_id: id, market_price_usd: 12.34 }));
+  }) as Query;
 }
 
 describe("listHoldings", () => {
-  it("reads every page and prices each variant from its newest source", async () => {
+  it("prices each variant from its newest source", async () => {
     const rows = Array.from({ length: 1001 }, (_, i) => row(i + 1, [["old", "2026-01-01"], ["new", "2026-01-02"]]));
     rows.push(row(5000, []));
     const asked: string[] = [];
@@ -108,8 +78,7 @@ describe("HoldingList", () => {
     const html = render([holding]);
     expect(html).toContain("Total value: $24.68");
     expect(html).toContain("$10.00");
-    // No card link while collections and the catalog are in different databases (SCRUM-124).
-    expect(html).not.toContain('href="/cards/');
+    expect(html).toContain('href="/cards/101"');
     expect(html).not.toContain("no price");
   });
 

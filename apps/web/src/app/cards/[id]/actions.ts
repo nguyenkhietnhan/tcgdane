@@ -4,9 +4,10 @@ import * as Sentry from "@sentry/nextjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { parseCardId } from "@/lib/browse/card";
-import { getUsdVndRate } from "@/lib/fx/rate-supabase";
+import { getSessionUser } from "@/lib/auth-server/session";
+import { type Query, withUser } from "@/lib/db";
+import { usdVndRate } from "@/lib/fx/rate";
 import { addHolding as save } from "@/lib/portfolio/add";
-import { isAuthServiceFailure } from "@/lib/portfolio/auth";
 import {
   type Condition,
   CONDITIONS,
@@ -18,7 +19,6 @@ import {
 } from "@/lib/portfolio/holding";
 import { PORTFOLIO_MESSAGES } from "@/lib/portfolio/name";
 import { withReturnPath } from "@/lib/return-path";
-import { createClient } from "@/lib/supabase/server";
 
 export type AddHoldingResult =
   | { status: "added" | "merged" }
@@ -40,13 +40,10 @@ export async function addHolding(cardId: number, input: HoldingInput): Promise<A
   const id = parseCardId(String(cardId));
   let result: AddHoldingResult | null = null;
   try {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.getUser();
-    if (data.user) {
-      if (!data.user.email_confirmed_at) return failure(HOLDING_MESSAGES.unverified);
-      result = await add(supabase, id, input);
-    } else if (isAuthServiceFailure(error)) {
-      result = notSaved((error as { code?: string }).code);
+    const user = await getSessionUser();
+    if (user) {
+      if (!user.verified) return failure(HOLDING_MESSAGES.unverified);
+      result = await withUser(user.id, (query) => add(query, id, input));
     }
   } catch (error) {
     result = notSaved((error as { code?: string }).code);
@@ -60,7 +57,7 @@ export async function addHolding(cardId: number, input: HoldingInput): Promise<A
 }
 
 async function add(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  query: Query,
   cardId: number | null,
   input: HoldingInput,
 ): Promise<AddHoldingResult> {
@@ -70,18 +67,17 @@ async function add(
 
   const variantId = parseCardId(String(input.variantId));
   if (cardId === null || variantId === null) return failure(HOLDING_MESSAGES.variant);
-  const variant = await supabase
-    .from("variant")
-    .select("grade_company, product!inner(type)")
-    .eq("id", variantId)
-    .eq("product_id", cardId)
-    .eq("product.type", "card")
-    .maybeSingle();
-  if (variant.error) return notSaved(variant.error.code);
-  if (!variant.data) return failure(HOLDING_MESSAGES.variant);
+  const [variant] = await query<{ grade_company: string | null }>(
+    `select v.grade_company
+       from public.variant v
+       join public.product p on p.id = v.product_id
+      where v.id = $1 and v.product_id = $2 and p.type = 'card'`,
+    [variantId, cardId],
+  );
+  if (!variant) return failure(HOLDING_MESSAGES.variant);
 
   let condition: Condition | null = null;
-  if ((variant.data as { grade_company: string | null }).grade_company === null) {
+  if (variant.grade_company === null) {
     const chosen = CONDITIONS.find((c) => c === input.condition);
     if (!chosen) return failure(HOLDING_MESSAGES.condition);
     condition = chosen;
@@ -90,12 +86,12 @@ async function add(
   const { quantity, purchaseDate, cost } = parsed.values;
   let converted = null;
   if (cost) {
-    const rate = await getUsdVndRate(supabase, purchaseDate);
+    const rate = await usdVndRate(query, purchaseDate);
     if (rate === null) return { status: "error", errors: { cost: HOLDING_MESSAGES.noRate } };
     converted = convertCost(cost, rate);
   }
 
-  const added = await save(supabase, {
+  const added = await save(query, {
     portfolioId: input.portfolioId,
     variantId,
     condition,
