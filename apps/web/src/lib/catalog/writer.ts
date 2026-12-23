@@ -25,10 +25,11 @@ export function createPgWriter(query: Query): CatalogWriter {
 
   return {
     writeSet: (row) =>
-      call("import_catalog_set", "select public.import_catalog_set($1, $2, $3) as result", [
+      call("import_catalog_set", "select public.import_catalog_set($1, $2, $3, $4) as result", [
         row.code,
         row.name,
         row.releaseDate,
+        row.era,
       ]),
     writeCard: (row) =>
       call("import_catalog_card", "select public.import_catalog_card($1::jsonb) as result", [

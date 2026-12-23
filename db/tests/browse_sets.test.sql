@@ -4,7 +4,7 @@ create schema if not exists extensions;
 grant usage on schema extensions to public;
 create extension if not exists pgtap with schema extensions;
 set local search_path to public, extensions;
-select plan(21);
+select plan(25);
 
 insert into public.game (slug, name) values ('browsegame', 'Browse Game');
 
@@ -147,6 +147,24 @@ select is(
   6, 'anon can browse cards'
 );
 reset role;
+
+-- SCRUM-139: the sets of an era stay together, eras ordered by their newest set.
+select is(public.import_catalog_set('era-a1', 'Era A old', date '2150-01-01', 'Era A'), 'added', 'a set is imported with its era');
+select public.import_catalog_set('era-b1', 'Era B', date '2150-06-01', 'Era B');
+select public.import_catalog_set('era-a2', 'Era A new', date '2151-01-01', 'Era A');
+select is(
+  (select array_agg(code || ':' || era) from public.list_sets(3, 0)),
+  array['era-a2:Era A', 'era-a1:Era A', 'era-b1:Era B'],
+  'an era is listed whole before an older era, though its oldest set is older'
+);
+select is(
+  public.import_catalog_set('era-a1', 'Era A old', date '2150-01-01'), 'unchanged',
+  'an import without an era changes nothing'
+);
+select is(
+  (select era from public.card_set where code = 'era-a1'),
+  'Era A', 'and keeps the stored era'
+);
 
 select * from finish();
 rollback;

@@ -20,7 +20,8 @@ test("SCRUM-23 TC-019: a card with no image, number or rarity does not break the
       await expect(page.getByRole("heading", { name: `E2E ${tag} Missing`, level: 1 })).toBeVisible();
       await expect(sets.cardLinks).toHaveCount(1);
       await expect(sets.cardLinks.first()).toContainText("Bare card");
-      await expect(sets.cardLinks.first().getByRole("img")).toHaveCount(0);
+      // The shared tile shows a named placeholder, not a picture.
+      await expect(sets.cardLinks.first().locator("img")).toHaveCount(0);
       await expect(sets.main).not.toContainText("null");
       await expect(sets.main).not.toContainText("undefined");
     });
