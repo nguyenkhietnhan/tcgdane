@@ -31,6 +31,28 @@ function byRowOrder(a: PricedVariant, b: PricedVariant): number {
   );
 }
 
+export type Printing = { id: number; finish: string };
+export type CardPrice = RowPrice & { checkedOn: string };
+
+/**
+ * What a card tile shows and adds (SCRUM-136): the first printing in row order with a price, else
+ * the first one at all. Both are null for a card without printings.
+ */
+export function cardOffer(variants: (PricedVariant & { id: number })[]): {
+  price: CardPrice | null;
+  printing: Printing | null;
+} {
+  const ordered = [...variants].sort(byRowOrder);
+  for (const variant of ordered) {
+    const price = variantPrice(variant.checks, variant.points);
+    if (!price) continue;
+    const row = rowPrice([variant])!;
+    return { price: { ...row, checkedOn: price.end }, printing: { id: variant.id, finish: variant.finish } };
+  }
+  const first = ordered[0];
+  return { price: null, printing: first ? { id: first.id, finish: first.finish } : null };
+}
+
 /** The first variant in row order that has a price, or null when none has one. */
 export function rowPrice(variants: PricedVariant[]): RowPrice | null {
   for (const variant of [...variants].sort(byRowOrder)) {

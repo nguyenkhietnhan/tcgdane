@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { shownRarity } from "@/lib/cards/card";
 import type { CardDetailData, CardVariant } from "@/lib/browse/card";
 import { formatDataDate, priceFreshness } from "@/lib/browse/freshness";
 import { currentUsd } from "@/lib/browse/history";
@@ -59,7 +60,7 @@ export function CardDetail({ card, now, currency = "USD", vndRate = null }: Prop
               <dd>{card.number}</dd>
             </>
           ) : null}
-          {card.rarity ? (
+          {shownRarity(card.rarity) ? (
             <>
               <dt>Rarity</dt>
               <dd>{card.rarity}</dd>
