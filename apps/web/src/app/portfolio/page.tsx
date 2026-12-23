@@ -11,6 +11,8 @@ import { getCurrency } from "@/lib/currency-server";
 import { withUser } from "@/lib/db";
 import { getUsdVndRate } from "@/lib/fx/rate";
 import { listDashboardHoldings } from "@/lib/portfolio/dashboard-data";
+import { collectionFigures } from "@/lib/portfolio/figures";
+import { type Holding, listHoldings } from "@/lib/portfolio/holdings";
 import { listPortfolios } from "@/lib/portfolio/list";
 import { SITE_TITLE } from "@/lib/site";
 
@@ -25,11 +27,14 @@ async function Content() {
   await connection();
   const user = await getSessionUser();
   if (!user) return <SignInPrompt returnTo="/portfolio" />;
-  const [{ portfolios, holdings }, currency] = await Promise.all([
-    withUser(user.id, async (query) => ({
-      portfolios: await listPortfolios(query),
-      holdings: await listDashboardHoldings(query),
-    })),
+  const [{ portfolios, holdings, byId }, currency] = await Promise.all([
+    withUser(user.id, async (query) => {
+      const portfolios = await listPortfolios(query);
+      // One after another: the statements share the collector's connection.
+      const byId: [string, Holding[]][] = [];
+      for (const { id } of portfolios) byId.push([id, await listHoldings(query, id)]);
+      return { portfolios, holdings: await listDashboardHoldings(query), byId };
+    }),
     getCurrency(),
   ]);
   const today = new Date().toISOString().slice(0, 10);
@@ -45,7 +50,7 @@ async function Content() {
   return (
     <>
       <Dashboard holdings={holdings} currency={currency} vndRate={vndRate} today={today} />
-      <PortfolioManager portfolios={portfolios} />
+      <PortfolioManager portfolios={portfolios} {...collectionFigures(byId, currency, vndRate)} />
     </>
   );
 }

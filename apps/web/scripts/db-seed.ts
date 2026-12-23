@@ -9,11 +9,12 @@ const SETS = 100;
 const CARDS_PER_SET = 200;
 
 const SEED_SQL = `
-  insert into public.card_set (game_id, code, name, release_date)
+  insert into public.card_set (game_id, code, name, release_date, era)
   select g.id, 'seed-' || lpad(n::text, 3, '0'),
          (array['Base', 'Jungle', 'Fossil', 'Paldea', 'Obsidian', 'Crown', 'Sword', 'Scarlet'])[1 + n % 8]
            || ' Test Set ' || n,
-         current_date - (n * 30)
+         current_date - (n * 30),
+         'Test Era ' || (1 + (n - 1) / 25)
     from generate_series(1, ${SETS}) n, public.game g
    where g.slug = 'pokemon';
 

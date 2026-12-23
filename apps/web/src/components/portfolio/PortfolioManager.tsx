@@ -3,7 +3,7 @@
 import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
-import { type FormEvent, useState, useSyncExternalStore, useTransition } from "react";
+import { type FormEvent, Fragment, useState, useSyncExternalStore, useTransition } from "react";
 import {
   createPortfolio,
   deletePortfolio,
@@ -13,10 +13,19 @@ import {
 import type { Portfolio } from "@/lib/portfolio/list";
 import { PORTFOLIO_MESSAGES } from "@/lib/portfolio/name";
 import styles from "./portfolio.module.css";
+import { BODY, Cell, CELL, Headings, ROW, TABLE } from "./table";
 
 const noSubscription = () => () => {};
 
-export function PortfolioManager({ portfolios }: { portfolios: Portfolio[] }) {
+type Props = {
+  portfolios: Portfolio[];
+  /** Value and gain/loss as text, by portfolio id; left out when amounts cannot be converted. */
+  figures?: Record<string, { value: string; gain: string | null }>;
+  /** Holdings without any price, over all portfolios. */
+  unpriced?: number;
+};
+
+export function PortfolioManager({ portfolios, figures, unpriced = 0 }: Props) {
   // Controls stay off until the page is interactive, so no typing or click is lost.
   const ready = useSyncExternalStore(noSubscription, () => true, () => false);
   const [pending, startTransition] = useTransition();
@@ -97,100 +106,121 @@ export function PortfolioManager({ portfolios }: { portfolios: Portfolio[] }) {
       {portfolios.length === 0 ? (
         <p>You have no portfolios yet.</p>
       ) : (
-        <ul className={styles.list}>
-          {portfolios.map((portfolio) => (
-            <li key={portfolio.id} className={styles.item}>
-              {editing?.id === portfolio.id ? (
-                <form onSubmit={rename} className={styles.row} noValidate>
-                  <input
-                    aria-label={`New name for ${portfolio.name}`}
-                    value={editing.name}
-                    onChange={(event) => setEditing({ id: portfolio.id, name: event.target.value })}
-                    className={styles.field}
-                    autoFocus
-                  />
-                  <button type="submit" className={styles.button} disabled={busy}>
-                    Save
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.button}
-                    onClick={() => {
-                      setEditing(undefined);
-                      setListError(undefined);
-                    }}
-                    disabled={busy}
-                  >
-                    Cancel
-                  </button>
-                </form>
-              ) : (
-                <div className={styles.row}>
-                  <Link href={`/portfolio/${portfolio.id}`} className={styles.name}>
-                    {portfolio.name}
-                  </Link>
-                  {portfolio.isDefault && <span className={styles.badge}>Default</span>}
-                  <span className={styles.count}>
+        <table className={TABLE}>
+          <Headings names={["Collection", "Items", "Value", "Profit/loss", "Actions"]} />
+          <tbody className={BODY}>
+            {portfolios.map((portfolio) => (
+              <Fragment key={portfolio.id}>
+                <tr className={ROW} data-testid="portfolio-row">
+                  <td className={CELL}>
+                    {editing?.id === portfolio.id ? (
+                      <form onSubmit={rename} className={styles.row} noValidate>
+                        <input
+                          aria-label={`New name for ${portfolio.name}`}
+                          value={editing.name}
+                          onChange={(event) => setEditing({ id: portfolio.id, name: event.target.value })}
+                          className={styles.field}
+                          autoFocus
+                        />
+                        <button type="submit" className={styles.button} disabled={busy}>
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.button}
+                          onClick={() => {
+                            setEditing(undefined);
+                            setListError(undefined);
+                          }}
+                          disabled={busy}
+                        >
+                          Cancel
+                        </button>
+                      </form>
+                    ) : (
+                      <div className={styles.row}>
+                        <Link href={`/portfolio/${portfolio.id}`} className={styles.name}>
+                          {portfolio.name}
+                        </Link>
+                        {portfolio.isDefault && <span className={styles.badge}>Default</span>}
+                      </div>
+                    )}
+                  </td>
+                  <Cell label="Items">
                     {portfolio.holdings} {portfolio.holdings === 1 ? "holding" : "holdings"}
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.button}
-                    onClick={() => {
-                      setEditing({ id: portfolio.id, name: portfolio.name });
-                      setConfirming(undefined);
-                      setListError(undefined);
-                    }}
-                    disabled={busy}
-                  >
-                    Rename
-                  </button>
-                  {!portfolio.isDefault && (
-                    <button
-                      type="button"
-                      className={styles.button}
-                      onClick={() => remove(portfolio.id)}
-                      disabled={busy}
-                    >
-                      Delete
-                    </button>
-                  )}
-                </div>
-              )}
-              {confirming?.id === portfolio.id && (
-                <div
-                  role="alertdialog"
-                  aria-label={`Delete ${portfolio.name}`}
-                  className={styles.confirm}
-                >
-                  <p>
-                    Delete “{portfolio.name}”? Its {confirming.holdings}{" "}
-                    {confirming.holdings === 1 ? "holding" : "holdings"} will be deleted too.
-                  </p>
-                  <div className={styles.row}>
-                    <button
-                      type="button"
-                      className={styles.button}
-                      onClick={() => remove(portfolio.id, confirming.holdings)}
-                      disabled={busy}
-                    >
-                      Delete portfolio
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.button}
-                      onClick={() => setConfirming(undefined)}
-                      disabled={busy}
-                      autoFocus
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+                  </Cell>
+                  <Cell label="Value">{figures?.[portfolio.id]?.value}</Cell>
+                  <Cell label="Profit/loss">{figures?.[portfolio.id]?.gain}</Cell>
+                  <td className={CELL}>
+                    {editing?.id !== portfolio.id && (
+                      <div className={styles.row}>
+                        <button
+                          type="button"
+                          className={styles.button}
+                          onClick={() => {
+                            setEditing({ id: portfolio.id, name: portfolio.name });
+                            setConfirming(undefined);
+                            setListError(undefined);
+                          }}
+                          disabled={busy}
+                        >
+                          Rename
+                        </button>
+                        {!portfolio.isDefault && (
+                          <button
+                            type="button"
+                            className={styles.button}
+                            onClick={() => remove(portfolio.id)}
+                            disabled={busy}
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </td>
+                </tr>
+                {confirming?.id === portfolio.id && (
+                  <tr className="max-sm:block">
+                    <td colSpan={5} className={CELL}>
+                      <div role="alertdialog" aria-label={`Delete ${portfolio.name}`} className={styles.confirm}>
+                        <p>
+                          Delete “{portfolio.name}”? Its {confirming.holdings}{" "}
+                          {confirming.holdings === 1 ? "holding" : "holdings"} will be deleted too.
+                        </p>
+                        <div className={styles.row}>
+                          <button
+                            type="button"
+                            className={styles.button}
+                            onClick={() => remove(portfolio.id, confirming.holdings)}
+                            disabled={busy}
+                          >
+                            Delete portfolio
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.button}
+                            onClick={() => setConfirming(undefined)}
+                            disabled={busy}
+                            autoFocus
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {unpriced > 0 && (
+        <p className="text-sm text-ink-muted">
+          {unpriced === 1 ? "1 holding has no price and is" : `${unpriced} holdings have no price and are`} left out of
+          profit/loss.
+        </p>
       )}
 
       <form onSubmit={create} className={styles.create} noValidate>

@@ -6,7 +6,7 @@ export function GoogleButton({ next }: { next: string | null }) {
   return (
     <form action={signInWithGoogle} className={styles.form}>
       {next && <input type="hidden" name="next" value={next} />}
-      <button type="submit" className={styles.submit}>
+      <button type="submit" className={styles.secondary}>
         Continue with Google
       </button>
     </form>

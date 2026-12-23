@@ -29,17 +29,20 @@ test.describe("set page cards", () => {
         await sets.main.getByRole("link", { name: `E2E ${tag} Card Set` }).click();
         await expect(page).toHaveURL(new RegExp(`/sets/${seed.gameSlug}/e2e-${tag}-s$`));
         await expect(page.getByRole("heading", { name: `E2E ${tag} Card Set`, level: 1 })).toBeVisible();
-        await expect(sets.main.getByText("Released 2099-06-01")).toBeVisible();
+        await expect(sets.main.getByText("Released Jun 1, 2099")).toBeVisible();
       });
 
       await test.step("3. Read the card list", async () => {
         await expect(sets.cardLinks).toHaveCount(3);
         await expect(sets.cardLinks.nth(0)).toContainText("Alpha card");
-        await expect(sets.cardLinks.nth(0)).toContainText("#1 · Common");
+        await expect(sets.cardLinks.nth(0)).toContainText("#1");
+        await expect(sets.main.getByRole("listitem").nth(0)).toContainText("Common");
         await expect(sets.cardLinks.nth(1)).toContainText("Beta card");
-        await expect(sets.cardLinks.nth(1)).toContainText("#2 · Rare");
+        await expect(sets.cardLinks.nth(1)).toContainText("#2");
+        await expect(sets.main.getByRole("listitem").nth(1)).toContainText("Rare");
         await expect(sets.cardLinks.nth(2)).toContainText("Gamma card");
-        await expect(sets.cardLinks.nth(2)).toContainText("#3 · Epic");
+        await expect(sets.cardLinks.nth(2)).toContainText("#3");
+        await expect(sets.main.getByRole("listitem").nth(2)).toContainText("Epic");
         await expect(sets.cardLinks.nth(0).getByRole("img", { name: "Alpha card" })).toHaveAttribute(
           "src",
           `/media/e2e/${tag}/a.png`,
