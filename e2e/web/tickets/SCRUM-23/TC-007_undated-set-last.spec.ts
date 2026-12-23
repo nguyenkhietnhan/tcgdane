@@ -27,7 +27,7 @@ test("SCRUM-23 TC-007: a set without a release date is listed last with no date"
 
     await test.step("2. Find the set without a date", async () => {
       const lastText = (await sets.setLinks.last().innerText()) ?? "";
-      expect(lastText).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+      expect(lastText).not.toMatch(/[A-Z][a-z]{2} \d{1,2}, \d{4}/);
     });
   } finally {
     await removeSets(seed);

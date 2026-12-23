@@ -14,8 +14,8 @@ function writerWith(result: unknown) {
 describe("catalog writer", () => {
   it("sends a set to its function", async () => {
     const { writer, calls } = writerWith("added");
-    expect(await writer.writeSet({ code: "ex1", name: "Ruby", releaseDate: null })).toBe("added");
-    expect(calls).toEqual([["ex1", "Ruby", null]]);
+    expect(await writer.writeSet({ code: "ex1", name: "Ruby", releaseDate: null, era: null })).toBe("added");
+    expect(calls).toEqual([["ex1", "Ruby", null, null]]);
   });
 
   it("sends each variant's product ID and the IDs to clear", async () => {
@@ -42,7 +42,7 @@ describe("catalog writer", () => {
 
   it("refuses an unexpected answer", async () => {
     const { writer } = writerWith(null);
-    await expect(writer.writeSet({ code: "ex1", name: "Ruby", releaseDate: null })).rejects.toThrow("unexpected");
+    await expect(writer.writeSet({ code: "ex1", name: "Ruby", releaseDate: null, era: null })).rejects.toThrow("unexpected");
   });
 });
 
