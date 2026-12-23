@@ -23,7 +23,7 @@ Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`,
 - One Vitest file: `npm test -- tests/nav.test.ts` (the path is relative to `apps/web`).
 - One Playwright folder or file: `npm run e2e -w @tcgdane/e2e-web -- tickets/SCRUM-30` (use this form to pass flags).
 - Type check of the browser tests: `npm run typecheck -w @tcgdane/e2e-web` (neither `npm run typecheck` nor CI's type check covers them).
-- Data jobs: `npm run import:catalog -- [--set <id>]...`, `npm run ingest:prices`, `npm run ingest:fx`. Check which database `apps/web/.env.local` points at first.
+- Data jobs: `npm run import:catalog -- [--set <id>]...`, `npm run ingest:prices`, `npm run ingest:fx`. They write to the database in `JOB_DATABASE_URL` (locally the login `tcgdane_jobs`); check which one `apps/web/.env.local` names first.
 
 Local-first services (SCRUM-122, need Docker): `npm run db:up` (`docker-compose.yml`: PostgreSQL 16 on 127.0.0.1:5432 and a Mailpit inbox, SMTP 1025, page http://localhost:8025), `npm run db:psql` (add `-- -c "..."` for one statement), `npm run db:down` (stop, keep data). `TCGDANE_DB_PORT`, `TCGDANE_SMTP_PORT` and `TCGDANE_INBOX_PORT` change the ports. The app reads the catalog, search and USD/VND rate from this database (SCRUM-124, `DATABASE_URL`); sign-in is on it too (SCRUM-126, with Mailpit), while collections are not yet, so these services are separate from the Supabase commands below.
 
@@ -83,7 +83,7 @@ For `supabase/`:
 
 ## Architecture
 
-- Catalog, price and FX data are written by scripts in `apps/web/scripts/` with the service role: TCGdex → `src/lib/catalog` (run by hand); TCGCSV → `src/lib/prices` and currency-api → `src/lib/fx` (the daily `Prices` workflow). Catalog and price rows go through database functions.
+- Catalog, price and FX data are written by scripts in `apps/web/scripts/` straight to the app's PostgreSQL as `service_role` (`src/lib/jobs-db.ts`, SCRUM-128): TCGdex → `src/lib/catalog` (run by hand); TCGCSV → `src/lib/prices` and currency-api → `src/lib/fx` (the daily `Prices` workflow). Catalog and price rows go through database functions.
 - Catalog, search and USD/VND rate reads go to the app's own PostgreSQL through `readAsVisitor` (`apps/web/src/lib/db/`, schema in `db/`); and sign-in uses it through its own role `app_auth` (`apps/web/src/lib/auth-server/`); collections still go to Supabase until SCRUM-125. Both are reached as the visitor, so row-level security decides what is seen and changed. Set ordering and card search live in database functions (`list_sets`, `list_set_cards`, `search_cards`).
 - `apps/web/src/proxy.ts` refreshes the session but does not protect pages: each private page or action checks the user itself.
 - Scripts run directly in Node, so they and the `src/lib` files they load use relative imports with a `.ts` suffix, not `@/`.

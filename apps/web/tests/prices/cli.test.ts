@@ -22,13 +22,9 @@ const summary: Summary = {
 
 describe("price job command line", () => {
   it("names each missing setting", () => {
-    expect(missingSettings({ NEXT_PUBLIC_SUPABASE_URL: "x" })).toEqual([
-      "SUPABASE_SERVICE_ROLE_KEY",
-    ]);
-    expect(missingSettings({ SUPABASE_SERVICE_ROLE_KEY: "" })).toEqual([
-      "NEXT_PUBLIC_SUPABASE_URL",
-      "SUPABASE_SERVICE_ROLE_KEY",
-    ]);
+    expect(missingSettings({})).toEqual(["JOB_DATABASE_URL"]);
+    expect(missingSettings({ JOB_DATABASE_URL: "" })).toEqual(["JOB_DATABASE_URL"]);
+    expect(missingSettings({ JOB_DATABASE_URL: "postgres://x" })).toEqual([]);
   });
 
   it("exits 0 without failures and 1 with them", () => {
