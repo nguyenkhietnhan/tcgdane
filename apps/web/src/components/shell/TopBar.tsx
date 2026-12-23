@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth-server/session";
 import { getCurrency } from "@/lib/currency-server";
 import { SITE_TITLE } from "@/lib/site";
 import { SearchBox } from "@/components/search/SearchBox";
@@ -19,11 +19,9 @@ async function AccountSlot() {
   await connection();
   let email: string | undefined;
   try {
-    const supabase = await createClient();
-    const { data } = await supabase.auth.getUser();
-    email = data.user?.email ?? undefined;
+    email = (await getSessionUser())?.email;
   } catch {
-    // Supabase missing or unreachable: show the signed-out menu.
+    // Sign-in not configured or unreachable: show the signed-out menu.
   }
   return <AccountMenu email={email} />;
 }

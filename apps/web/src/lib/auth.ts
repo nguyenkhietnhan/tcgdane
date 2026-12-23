@@ -1,4 +1,4 @@
-/** Rules and messages for sign-up. Pure, so they can be tested without Supabase. */
+/** Rules and messages for sign-up. Pure, so they can be tested on their own. */
 
 export const MIN_PASSWORD_LENGTH = 8;
 export const RESEND_COOLDOWN_SECONDS = 60;
@@ -14,6 +14,10 @@ export const MESSAGES = {
   emailNotConfirmed: "Verify your email first. We can send the link again.",
   resetSent: "If an account exists for that email, we sent a link to reset the password.",
   resetLinkInvalid: "This reset link is no longer valid. Ask for a new one.",
+  longPassword: "Use at most 128 characters.",
+  tooManyAttempts: "Too many attempts. Try again in a few minutes.",
+  passwordChanged: "Password changed. Sign in with your new password.",
+  googleFailed: "Google sign-in did not work. Try again or use your email.",
 } as const;
 
 export type FieldErrors = { email?: string; password?: string };
@@ -49,41 +53,25 @@ export function resendWaitMessage(seconds: number): string {
   return `Please wait ${seconds} seconds before asking for another email.`;
 }
 
-type AuthErrorLike = { code?: string; message?: string; status?: number };
-
-/** Seconds named in Supabase's "you can only request this after N seconds" message. */
-function secondsFromMessage(message: string | undefined): number | undefined {
-  const found = message?.match(/(\d+)\s*seconds?/i);
-  return found ? Number(found[1]) : undefined;
-}
-
 export type MappedError = {
   field?: "email" | "password";
   message: string;
-  retryAfterSeconds?: number;
   /** True when the error is unexpected and should be reported to monitoring. */
   report: boolean;
 };
 
-export function mapAuthError(error: AuthErrorLike): MappedError {
-  switch (error.code) {
-    case "user_already_exists":
-    case "email_exists":
+/** `code` is the sign-in library's short code. */
+export function mapAuthError(code: string | undefined): MappedError {
+  switch (code) {
+    case "USER_ALREADY_EXISTS":
+    case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
       return { field: "email", message: MESSAGES.emailInUse, report: false };
-    case "weak_password":
+    case "PASSWORD_TOO_SHORT":
       return { field: "password", message: MESSAGES.weakPassword, report: false };
-    case "email_address_invalid":
-    case "validation_failed":
+    case "PASSWORD_TOO_LONG":
+      return { field: "password", message: MESSAGES.longPassword, report: false };
+    case "INVALID_EMAIL":
       return { field: "email", message: MESSAGES.invalidEmail, report: false };
-    case "over_email_send_rate_limit":
-    case "over_request_rate_limit": {
-      const seconds = secondsFromMessage(error.message) ?? RESEND_COOLDOWN_SECONDS;
-      return {
-        message: resendWaitMessage(seconds),
-        retryAfterSeconds: seconds,
-        report: false,
-      };
-    }
     default:
       return { message: MESSAGES.generic, report: true };
   }
@@ -95,14 +83,13 @@ export type SignInError =
   | { kind: "failed"; message: string; report: boolean };
 
 /** Wrong password and unknown email share one result, so the page never says which emails exist. */
-export function mapSignInError(error: AuthErrorLike): SignInError {
-  switch (error.code) {
-    case "invalid_credentials":
+export function mapSignInError(code: string | undefined): SignInError {
+  switch (code) {
+    case "INVALID_EMAIL_OR_PASSWORD":
+    case "PASSWORD_TOO_LONG":
       return { kind: "invalid-credentials", message: MESSAGES.invalidCredentials };
-    case "email_not_confirmed":
+    case "EMAIL_NOT_VERIFIED":
       return { kind: "unverified", message: MESSAGES.emailNotConfirmed };
-    case "over_request_rate_limit":
-      return { kind: "failed", message: MESSAGES.generic, report: false };
     default:
       return { kind: "failed", message: MESSAGES.generic, report: true };
   }

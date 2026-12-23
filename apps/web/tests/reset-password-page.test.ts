@@ -3,11 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import ResetPasswordPage from "@/app/reset-password/page";
 
 const connection = vi.fn<() => Promise<void>>();
-const createClient = vi.fn(async () => ({ auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) } }));
+const has = vi.fn(() => true);
 
 vi.mock("next/server", () => ({ connection: () => connection() }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ has: () => true }) }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: () => createClient() }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ has }) }));
 vi.mock("@/app/reset-password/actions", () => ({}));
 
 /** The async component behind the page's Suspense boundary. */
@@ -18,16 +17,16 @@ function renderGuarded() {
 }
 
 describe("ResetPasswordPage (SCRUM-85)", () => {
-  it("waits for a request before it reads the session", async () => {
+  it("waits for a request before it reads the cookie", async () => {
     let release = () => {};
     connection.mockReturnValue(new Promise<void>((resolve) => (release = resolve)));
 
     const content = renderGuarded();
     await Promise.resolve();
-    expect(createClient).not.toHaveBeenCalled();
+    expect(has).not.toHaveBeenCalled();
 
     release();
     await content;
-    expect(createClient).toHaveBeenCalledOnce();
+    expect(has).toHaveBeenCalledOnce();
   });
 });

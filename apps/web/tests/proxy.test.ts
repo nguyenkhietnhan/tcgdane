@@ -1,20 +1,28 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const updateSession = vi.fn();
-vi.mock("@/lib/supabase/proxy", () => ({ updateSession: (r: NextRequest) => updateSession(r) }));
+const getSession = vi.fn();
+vi.mock("@/lib/auth-server/auth", () => ({ getAuth: () => ({ api: { getSession } }) }));
 
 import { proxy } from "@/proxy";
 
-function call(path: string) {
-  return proxy(new NextRequest(`http://localhost:3000${path}`));
+function call(path: string, cookie = "better-auth.session_token=s") {
+  const headers: Record<string, string> = cookie ? { cookie } : {};
+  return proxy(new NextRequest(`http://localhost:3000${path}`, { headers }));
 }
 
-beforeEach(() => updateSession.mockReset());
+const answer = (user: object | null, cookie?: string) => ({
+  response: user ? { user } : null,
+  headers: new Headers(cookie ? { "set-cookie": cookie } : {}),
+});
+
+beforeEach(() => {
+  getSession.mockReset();
+});
 
 describe("proxy", () => {
   it("sends a signed-in user from the sign-in pages to the portfolio page", async () => {
-    updateSession.mockResolvedValue({ response: NextResponse.next(), user: { id: "u" } });
+    getSession.mockResolvedValue(answer({ id: "u" }));
     for (const path of ["/sign-in", "/forgot-password"]) {
       const response = await call(path);
       expect(new URL(response.headers.get("location") ?? "").pathname).toBe("/portfolio");
@@ -22,12 +30,12 @@ describe("proxy", () => {
   });
 
   it("lets a signed-out visitor open them", async () => {
-    updateSession.mockResolvedValue({ response: NextResponse.next(), user: null });
+    getSession.mockResolvedValue(answer(null));
     expect((await call("/sign-in")).headers.get("location")).toBeNull();
   });
 
   it("leaves the reset page and other pages alone for a signed-in user", async () => {
-    updateSession.mockResolvedValue({ response: NextResponse.next(), user: { id: "u" } });
+    getSession.mockResolvedValue(answer({ id: "u" }));
     expect((await call("/reset-password")).headers.get("location")).toBeNull();
     expect((await call("/portfolio")).headers.get("location")).toBeNull();
   });
@@ -35,13 +43,13 @@ describe("proxy", () => {
 
 describe("proxy return path", () => {
   it("sends a signed-in user on sign-in to a valid next path", async () => {
-    updateSession.mockResolvedValue({ response: NextResponse.next(), user: { id: "u" } });
+    getSession.mockResolvedValue(answer({ id: "u" }));
     const response = await call("/sign-in?next=%2Fexplore");
     expect(new URL(response.headers.get("location") ?? "").pathname).toBe("/explore");
   });
 
   it("ignores an invalid next path", async () => {
-    updateSession.mockResolvedValue({ response: NextResponse.next(), user: { id: "u" } });
+    getSession.mockResolvedValue(answer({ id: "u" }));
     for (const next of ["//example.com", "https%3A%2F%2Fexample.com", "%2F%5Cexample.com"]) {
       const response = await call(`/sign-in?next=${next}`);
       expect(new URL(response.headers.get("location") ?? "").pathname).toBe("/portfolio");
@@ -49,9 +57,26 @@ describe("proxy return path", () => {
   });
 
   it("does not block a signed-out visitor on public pages", async () => {
-    updateSession.mockResolvedValue({ response: NextResponse.next(), user: null });
+    getSession.mockResolvedValue(answer(null));
     for (const path of ["/", "/explore", "/sets", "/portfolio", "/api/search?q=pikachu"]) {
       expect((await call(path)).headers.get("location")).toBeNull();
     }
+  });
+});
+
+describe("proxy session", () => {
+  it("passes a refreshed session cookie on", async () => {
+    getSession.mockResolvedValue(answer({ id: "u" }, "better-auth.session_token=new; Path=/"));
+    expect((await call("/sets")).headers.get("set-cookie")).toContain("session_token=new");
+  });
+
+  it("asks nothing without a session cookie", async () => {
+    await call("/sign-in", "");
+    expect(getSession).not.toHaveBeenCalled();
+  });
+
+  it("lets pages load when the check fails", async () => {
+    getSession.mockRejectedValue(new Error("database down"));
+    expect((await call("/sign-in")).headers.get("location")).toBeNull();
   });
 });

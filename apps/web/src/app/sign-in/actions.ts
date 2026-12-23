@@ -1,11 +1,13 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { MESSAGES, mapSignInError, normalizeEmail, validateSignIn } from "@/lib/auth";
 import { RETURN_COOKIE, safeReturnPath } from "@/lib/return-path";
-import { createClient } from "@/lib/supabase/server";
+import { errorCode, getAuth } from "@/lib/auth-server/auth";
+import { googleClient } from "@/lib/auth-server/config";
+import { signInBlocked, signInFailed, signInSucceeded } from "@/lib/auth-server/limits";
 import type { SignInState } from "./state";
 
 export async function signIn(
@@ -21,18 +23,25 @@ export async function signIn(
   }
 
   try {
-    const supabase = await createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-
-    if (error) {
-      const mapped = mapSignInError(error);
+    const requestHeaders = await headers();
+    const client = requestHeaders.get("x-forwarded-for")?.split(",")[0].trim() || "local";
+    const key = `${email}|${client}`;
+    if (signInBlocked(key)) {
+      return { status: "error", email, fieldErrors: {}, message: MESSAGES.tooManyAttempts };
+    }
+    try {
+      await getAuth().api.signInEmail({ body: { email, password }, headers: requestHeaders });
+      signInSucceeded(key);
+    } catch (error) {
+      const mapped = mapSignInError(errorCode(error));
       if (mapped.kind === "unverified") {
         return { status: "unverified", email, message: mapped.message };
       }
+      if (mapped.kind === "invalid-credentials") signInFailed(key);
       // No email, password or provider text goes to monitoring.
       if (mapped.kind === "failed" && mapped.report) {
         Sentry.captureException(new Error("sign-in failed"), {
-          extra: { code: error.code, status: error.status },
+          extra: { code: errorCode(error), name: error instanceof Error ? error.name : undefined },
         });
       }
       return { status: "error", email, fieldErrors: {}, message: mapped.message };
@@ -58,10 +67,30 @@ export async function signIn(
 
 export async function signOut() {
   try {
-    const supabase = await createClient();
-    await supabase.auth.signOut();
+    await getAuth().api.signOut({ headers: await headers() });
   } catch {
     Sentry.captureException(new Error("sign-out failed unexpectedly"));
   }
   redirect("/");
+}
+
+export async function signInWithGoogle(formData: FormData) {
+  if (!googleClient()) redirect("/sign-in");
+  let url: string | undefined;
+  try {
+    const started = await getAuth().api.signInSocial({
+      body: {
+        provider: "google",
+        callbackURL: safeReturnPath(formData.get("next")) ?? "/portfolio",
+        errorCallbackURL: "/sign-in?error=google",
+      },
+      headers: await headers(),
+    });
+    url = started.url;
+  } catch (error) {
+    Sentry.captureException(new Error("google sign-in failed to start"), {
+      extra: { name: error instanceof Error ? error.name : undefined },
+    });
+  }
+  redirect(url ?? "/sign-in?error=google");
 }

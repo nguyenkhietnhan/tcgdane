@@ -1,17 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const signUpCall = vi.fn();
+const emailInUse = vi.fn();
 const resendCall = vi.fn();
 const captureException = vi.fn();
 // Set by a test to make the client itself fail, like a network error would.
 let clientFails = false;
 
-vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => {
+vi.mock("@/lib/auth-server/auth", () => ({
+  getAuth: () => {
     if (clientFails) throw new Error("network down for secret@example.com");
-    return { auth: { signUp: signUpCall, resend: resendCall } };
+    return { api: { signUpEmail: signUpCall, sendVerificationEmail: resendCall } };
   },
+  errorCode: (error: unknown) => (error as { body?: { code?: string } }).body?.code,
 }));
+vi.mock("@/lib/auth-server/db", () => ({ emailInUse: (email: string) => emailInUse(email) }));
 vi.mock("@sentry/nextjs", () => ({
   captureException: (...args: unknown[]) => captureException(...args),
 }));
@@ -21,6 +24,7 @@ const cookieDelete = vi.fn();
 // Set by a test to make opening the cookie store fail.
 let cookiesFails = false;
 vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
   cookies: async () => {
     if (cookiesFails) throw new Error("cookie store down for secret@example.com");
     return {
@@ -32,6 +36,10 @@ vi.mock("next/headers", () => ({
 
 import { resendVerification, signUp } from "@/app/sign-up/actions";
 import { IDLE } from "@/app/sign-up/state";
+import { resetLimits } from "@/lib/auth-server/limits";
+
+/** An error shaped like the sign-in library's. */
+const apiError = (code: string) => Object.assign(new Error("secret@example.com refused"), { body: { code } });
 
 function form(email: string, password: string) {
   const data = new FormData();
@@ -42,6 +50,9 @@ function form(email: string, password: string) {
 
 beforeEach(() => {
   signUpCall.mockReset();
+  emailInUse.mockReset();
+  emailInUse.mockResolvedValue(false);
+  resetLimits();
   resendCall.mockReset();
   captureException.mockReset();
   cookieSet.mockReset();
@@ -52,16 +63,16 @@ beforeEach(() => {
 
 describe("signUp", () => {
   it("asks the user to check their email", async () => {
-    signUpCall.mockResolvedValue({
-      data: { user: { identities: [{ id: "1" }] } },
-      error: null,
-    });
+    signUpCall.mockResolvedValue({});
     const state = await signUp(IDLE, form(" Me@Example.com ", "12345678"));
     expect(state).toEqual({ status: "check-email", email: "me@example.com" });
-    expect(signUpCall).toHaveBeenCalledWith({ email: "me@example.com", password: "12345678" });
+    expect(signUpCall).toHaveBeenCalledWith({
+      body: { name: "", email: "me@example.com", password: "12345678" },
+      headers: expect.anything(),
+    });
   });
 
-  it("rejects a weak password and a malformed email without calling Supabase", async () => {
+  it("rejects a weak password and a malformed email without calling the service", async () => {
     const weak = await signUp(IDLE, form("a@b.co", "1234567"));
     expect(weak).toMatchObject({ status: "error", fieldErrors: { password: expect.any(String) } });
     const bad = await signUp(IDLE, form("nope", "12345678"));
@@ -69,33 +80,21 @@ describe("signUp", () => {
     expect(signUpCall).not.toHaveBeenCalled();
   });
 
-  it("shows 'already in use' when Supabase hides a duplicate (no identities)", async () => {
-    signUpCall.mockResolvedValue({ data: { user: { identities: [] } }, error: null });
+  it("shows 'already in use' for a taken email, without creating anything", async () => {
+    emailInUse.mockResolvedValue(true);
     const state = await signUp(IDLE, form("a@b.co", "12345678"));
-    expect(state).toMatchObject({
-      status: "error",
-      fieldErrors: { email: "This email is already in use." },
-    });
-  });
-
-  it("shows 'already in use' when Supabase returns the error", async () => {
-    signUpCall.mockResolvedValue({ data: {}, error: { code: "user_already_exists" } });
-    const state = await signUp(IDLE, form("a@b.co", "12345678"));
-    expect(state).toMatchObject({ fieldErrors: { email: "This email is already in use." } });
-    expect(captureException).not.toHaveBeenCalled();
+    expect(state).toMatchObject({ status: "error", fieldErrors: { email: "This email is already in use." } });
+    expect(signUpCall).not.toHaveBeenCalled();
   });
 
   it("shows a server-side weak password error", async () => {
-    signUpCall.mockResolvedValue({ data: {}, error: { code: "weak_password" } });
+    signUpCall.mockRejectedValue(apiError("PASSWORD_TOO_SHORT"));
     const state = await signUp(IDLE, form("a@b.co", "12345678"));
     expect(state).toMatchObject({ fieldErrors: { password: "Use at least 8 characters." } });
   });
 
   it("reports an unknown provider error without the email or password", async () => {
-    signUpCall.mockResolvedValue({
-      data: {},
-      error: { code: "boom", status: 500, message: "secret@example.com failed" },
-    });
+    signUpCall.mockRejectedValue(apiError("FAILED_TO_CREATE_USER"));
     const state = await signUp(IDLE, form("secret@example.com", "hunter2hunter2"));
     expect(state).toMatchObject({ status: "error", message: "Something went wrong. Try again." });
     const reported = JSON.stringify(captureException.mock.calls);
@@ -120,22 +119,16 @@ describe("signUp", () => {
 
 describe("resendVerification", () => {
   it("sends a new email", async () => {
-    resendCall.mockResolvedValue({ error: null });
+    resendCall.mockResolvedValue({ status: true });
     expect(await resendVerification(" Me@Example.com ")).toEqual({ status: "sent" });
-    expect(resendCall).toHaveBeenCalledWith({ type: "signup", email: "me@example.com" });
+    expect(resendCall).toHaveBeenCalledWith({ body: { email: "me@example.com" } });
   });
 
   it("returns the wait time when asked too soon", async () => {
-    resendCall.mockResolvedValue({
-      error: {
-        code: "over_email_send_rate_limit",
-        message: "you can only request this after 42 seconds",
-      },
-    });
-    expect(await resendVerification("a@b.co")).toMatchObject({
-      status: "error",
-      retryAfterSeconds: 42,
-    });
+    resendCall.mockResolvedValue({ status: true });
+    await resendVerification("a@b.co");
+    expect(await resendVerification("a@b.co")).toMatchObject({ status: "error", retryAfterSeconds: 60 });
+    expect(resendCall).toHaveBeenCalledTimes(1);
   });
 
   it("returns a generic message when the client fails", async () => {
@@ -148,7 +141,7 @@ describe("resendVerification", () => {
 });
 
 describe("signUp return-to cookie", () => {
-  const ok = { data: { user: { identities: [{ id: "1" }] } }, error: null };
+  const ok = {};
   function withNext(next?: string) {
     const data = form("me@example.com", "12345678");
     if (next !== undefined) data.set("next", next);
@@ -178,9 +171,9 @@ describe("signUp return-to cookie", () => {
 
   it("leaves the cookie alone when sign-up fails", async () => {
     await signUp(IDLE, form("nope", "12345678"));
-    signUpCall.mockResolvedValue({ data: { user: { identities: [] } }, error: null });
+    emailInUse.mockResolvedValueOnce(true);
     await signUp(IDLE, withNext());
-    signUpCall.mockResolvedValue({ data: {}, error: { code: "weak_password" } });
+    signUpCall.mockRejectedValue(apiError("PASSWORD_TOO_SHORT"));
     await signUp(IDLE, withNext());
     expect(cookieDelete).not.toHaveBeenCalled();
     expect(cookieSet).not.toHaveBeenCalled();
@@ -188,7 +181,7 @@ describe("signUp return-to cookie", () => {
 });
 
 describe("signUp return-to cookie failure", () => {
-  const created = { data: { user: { identities: [{ id: "1" }] } }, error: null };
+  const created = {};
 
   function withNext(next?: string) {
     const data = form("secret@example.com", "hunter2hunter2");
@@ -245,7 +238,7 @@ describe("signUp return-to cookie failure", () => {
 
   it("does not use the cookie store when the sign-up fails", async () => {
     cookiesFails = true;
-    signUpCall.mockResolvedValue({ data: { user: { identities: [] } }, error: null });
+    emailInUse.mockResolvedValue(true);
     const state = await signUp(IDLE, withNext());
     expect(state).toMatchObject({ status: "error" });
     expect(captureException).not.toHaveBeenCalled();

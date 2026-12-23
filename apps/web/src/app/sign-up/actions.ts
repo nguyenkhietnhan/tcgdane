@@ -1,26 +1,29 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import {
   MESSAGES,
-  type MappedError,
+  isValidEmail,
   mapAuthError,
   normalizeEmail,
+  resendWaitMessage,
   validateSignUp,
 } from "@/lib/auth";
+import { errorCode, getAuth } from "@/lib/auth-server/auth";
+import { emailInUse } from "@/lib/auth-server/db";
+import { emailWaitSeconds } from "@/lib/auth-server/limits";
 import {
   RETURN_COOKIE,
   RETURN_COOKIE_MAX_AGE_SECONDS,
   safeReturnPath,
 } from "@/lib/return-path";
-import { createClient } from "@/lib/supabase/server";
 import type { ResendResult, SignUpState } from "./state";
 
 /** Report an unexpected failure without the email, the password or the provider's text. */
-function reportUnexpected(where: string, error: { code?: string; status?: number }) {
+function reportUnexpected(where: string, error: unknown) {
   Sentry.captureException(new Error(`${where} failed`), {
-    extra: { code: error.code, status: error.status },
+    extra: { code: errorCode(error), name: error instanceof Error ? error.name : undefined },
   });
 }
 
@@ -37,11 +40,14 @@ export async function signUp(
   }
 
   try {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.signUp({ email, password });
-
-    if (error) {
-      const mapped: MappedError = mapAuthError(error);
+    if (await emailInUse(email)) {
+      return { status: "error", email, fieldErrors: { email: MESSAGES.emailInUse } };
+    }
+    try {
+      // Email accounts have no name; the menu shows the email.
+      await getAuth().api.signUpEmail({ body: { name: "", email, password }, headers: await headers() });
+    } catch (error) {
+      const mapped = mapAuthError(errorCode(error));
       if (mapped.report) reportUnexpected("sign-up", error);
       return {
         status: "error",
@@ -50,12 +56,8 @@ export async function signUp(
         message: mapped.field ? undefined : mapped.message,
       };
     }
-
-    // With email confirmation on, Supabase hides a duplicate: it returns a user
-    // with no identities instead of an error.
-    if (data.user && data.user.identities?.length === 0) {
-      return { status: "error", email, fieldErrors: { email: MESSAGES.emailInUse } };
-    }
+    // The verification email just went out, so a resend has to wait.
+    emailWaitSeconds("verify", email);
 
     // The account exists now, so a cookie problem must not turn this into an error.
     try {
@@ -90,21 +92,14 @@ export async function signUp(
 
 export async function resendVerification(emailInput: string): Promise<ResendResult> {
   const email = normalizeEmail(emailInput);
+  if (!isValidEmail(email)) return { status: "error", message: MESSAGES.invalidEmail };
+  const wait = emailWaitSeconds("verify", email);
+  if (wait) return { status: "error", message: resendWaitMessage(wait), retryAfterSeconds: wait };
   try {
-    const supabase = await createClient();
-    const { error } = await supabase.auth.resend({ type: "signup", email });
-    if (error) {
-      const mapped = mapAuthError(error);
-      if (mapped.report) reportUnexpected("resend", error);
-      return {
-        status: "error",
-        message: mapped.message,
-        retryAfterSeconds: mapped.retryAfterSeconds,
-      };
-    }
+    await getAuth().api.sendVerificationEmail({ body: { email } });
     return { status: "sent" };
-  } catch {
-    Sentry.captureException(new Error("resend failed unexpectedly"));
+  } catch (error) {
+    reportUnexpected("resend", error);
     return { status: "error", message: MESSAGES.generic };
   }
 }
