@@ -9,7 +9,7 @@ test("SCRUM-86 TC-013: a source with no recorded date draws as before", async ({
       await card.chartReady();
     });
     await test.step("2. Choose the range", async () => {
-      await card.range("7D").check();
+      await card.pickRange("1W");
     });
     await test.step("3. Look at the chart", async () => {
       await expect(card.chartLine).toHaveCount(1);

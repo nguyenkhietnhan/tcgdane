@@ -4,8 +4,8 @@ export type PricePoint = { date: string; usd: number };
 
 /**
  * The chosen source's points, oldest first, and the last date it was checked. `checked` holds the
- * first data date recorded for that source and its recorded dates near the chart's ranges
- * (SCRUM-86); it is absent when none is recorded.
+ * first data date recorded for that source and its recorded dates (SCRUM-86); it is absent when
+ * none is recorded.
  */
 export type VariantPrice = { end: string; points: PricePoint[]; checked?: { since: string; dates: string[] } };
 
@@ -21,6 +21,15 @@ export const RANGES = [
   { key: "6M", days: 180 },
 ] as const;
 export type RangeKey = (typeof RANGES)[number]["key"];
+
+/** The card page's ranges (SCRUM-138). `null` days is the whole history. */
+export const CARD_RANGES = [
+  { key: "1W", days: 7 },
+  { key: "1M", days: 30 },
+  { key: "3M", days: 90 },
+  { key: "All", days: null },
+] as const;
+export type CardRangeKey = (typeof CARD_RANGES)[number]["key"];
 
 /** The source whose price counts: the one checked most recently (by name when two tie). */
 export function newestCheck(checks: PriceCheckRow[]): PriceCheckRow | undefined {
@@ -47,10 +56,7 @@ export function variantPrice(
   if (own.length === 0) return null;
   const price: VariantPrice = { end: newest.last_checked_on, points: own };
   const recorded = runs.filter((r) => r.source === newest.source).map((r) => r.data_date).sort();
-  if (recorded.length > 0) {
-    const from = addDays(price.end, -Math.max(...RANGES.map((r) => r.days)));
-    price.checked = { since: recorded[0], dates: recorded.filter((date) => date >= from) };
-  }
+  if (recorded.length > 0) price.checked = { since: recorded[0], dates: recorded };
   return price;
 }
 
@@ -63,6 +69,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const addDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+
+/** Days from the first saved price to the last checked date: the length of the whole history. */
+export function historyDays(price: VariantPrice): number {
+  return Math.max(0, Math.round((Date.parse(price.end) - Date.parse(price.points[0].date)) / DAY_MS));
+}
 
 /**
  * One price per day for the last `days` days up to the end date, both ends included: each day has

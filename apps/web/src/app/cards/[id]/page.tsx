@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { CardDetail } from "@/components/browse/CardDetail";
 import { AddHolding } from "@/components/portfolio/AddHolding";
+import { AddToPortfolio } from "@/components/portfolio/AddToPortfolio";
 import { Loading } from "@/components/states/Loading";
 import { getCard, parseCardId } from "@/lib/browse/card";
 import { getCurrency } from "@/lib/currency-server";
@@ -41,13 +42,20 @@ async function Content({ params }: Props) {
   const currency = await getCurrency();
   const vndRate = currency === "VND" ? await todaysRate(now) : null;
   return (
-    <>
-      <CardDetail card={card} now={now} currency={currency} vndRate={vndRate} />
-      {/* A part of its own, so that reading the collector does not hold the card back. */}
-      <Suspense fallback={null}>
-        <AddHolding card={card} />
-      </Suspense>
-    </>
+    <CardDetail
+      card={card}
+      now={now}
+      currency={currency}
+      vndRate={vndRate}
+      add={
+        card.variants.length > 0 ? (
+          // A part of its own, so that reading the collector does not hold the card back.
+          <Suspense fallback={<AddToPortfolio />}>
+            <AddHolding card={card} />
+          </Suspense>
+        ) : null
+      }
+    />
   );
 }
 

@@ -14,7 +14,7 @@ test("SCRUM-27 TC-016: pages work before any rate is stored", async ({ page }) =
       await open();
       await topBar.chooseCurrency("VND");
       await open();
-      await expect(card.pricesSection).toContainText("Prices are US market values converted to Vietnamese dong.");
+      await expect(card.priceBox).toContainText("Prices are US market values converted to Vietnamese dong.");
       await expect(topBar.currency).toHaveValue("VND");
       await expect(page.getByRole("heading", { name: "Something went wrong" })).toHaveCount(0);
     });

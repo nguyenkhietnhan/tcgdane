@@ -66,58 +66,6 @@
   margin: 1.5rem 0;
 }
 
-.detail {
-  display: grid;
-  gap: 1.5rem;
-  grid-template-columns: minmax(160px, 280px) 1fr;
-  margin: 1rem 0;
-}
-
-@media (max-width: 600px) {
-  .detail {
-    grid-template-columns: 1fr;
-  }
-}
-
-.detailImage {
-  aspect-ratio: 5 / 7;
-  background: #eee;
-  border-radius: 8px;
-  display: block;
-  object-fit: cover;
-  width: 100%;
-}
-
-.facts {
-  display: grid;
-  gap: 0.25rem 1rem;
-  grid-template-columns: max-content 1fr;
-  margin: 0.5rem 0 1rem;
-}
-
-.facts dt {
-  color: #666;
-}
-
-.facts dd {
-  margin: 0;
-}
-
-.variantList {
-  margin: 0 0 1rem;
-  padding-left: 1.25rem;
-}
-
-.stale {
-  margin-left: 0.25rem;
-  padding: 0.05rem 0.4rem;
-  border: 1px solid #8a5300;
-  border-radius: 4px;
-  background: #fff4e0;
-  color: #8a5300;
-  font-size: 0.75rem;
-}
-
 .chart {
   display: grid;
   gap: 0.5rem;

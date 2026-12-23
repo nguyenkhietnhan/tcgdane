@@ -12,12 +12,12 @@ test("SCRUM-28 TC-007: picking the other variant changes the chart", async ({ pa
     await test.step("1. Open the card page", async () => {
       await open();
       await card.chartReady();
-      await expect(card.variantSelect.locator("option:checked")).toHaveText("Holofoil · en");
+      await expect(card.printing("Holofoil")).toBeChecked();
       await expect(card.chartText).toContainText("Lowest $5.00, highest $5.00.");
     });
     await test.step("2. Pick the other variant", async () => {
       const before = (await card.chartLine.getAttribute("points"))!;
-      await card.variantSelect.selectOption({ label: "Normal · en" });
+      await card.pickPrinting("Normal");
       await expect(card.chartText).toContainText("Normal · en,");
       await expect(card.chartText).toContainText("Lowest $1.00, highest $2.00.");
       await expect(card.chartLine).not.toHaveAttribute("points", before);

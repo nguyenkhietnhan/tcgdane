@@ -90,13 +90,6 @@
   color: #b00020;
 }
 
-.add {
-  width: 100%;
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 0 1rem 2rem;
-}
-
 .addForm {
   display: flex;
   flex-direction: column;

@@ -9,7 +9,11 @@ const listPortfolios = vi.fn();
 vi.mock("@/lib/db", () => ({ withUser: (_: string, run: () => unknown) => run() }));
 vi.mock("@/lib/portfolio/list", () => ({ listPortfolios: () => listPortfolios() }));
 vi.mock("@/lib/currency-server", () => ({ getCurrency: async () => "USD" }));
-vi.mock("@/components/portfolio/AddHoldingForm", () => ({ AddHoldingForm: () => "the form" }));
+// The dialog is closed until its button is pressed, so its content is rendered in its place.
+vi.mock("@/components/portfolio/AddToPortfolio", () => ({
+  AddToPortfolio: ({ children }: { children: unknown }) => children,
+  ChosenHoldingForm: () => "the form",
+}));
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 vi.mock("@/components/auth/SignInPrompt", () => ({ SignInPrompt: () => "sign in" }));

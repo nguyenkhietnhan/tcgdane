@@ -24,6 +24,8 @@ type Props = {
   portfolios: { id: string; name: string }[];
   variants: { id: number; label: string; graded: boolean }[];
   currency: Currency;
+  /** The variant chosen when the form opens; the first one without it. */
+  initialVariantId?: number;
 };
 
 type Saved = { status: "added" | "merged"; quantity: string; id: string; name: string };
@@ -42,12 +44,12 @@ export function Field({ id, label, error, children }: { id: string; label: strin
   );
 }
 
-export function AddHoldingForm({ cardId, portfolios, variants, currency }: Props) {
+export function AddHoldingForm({ cardId, portfolios, variants, currency, initialVariantId }: Props) {
   // Controls stay off until the page is interactive, so no typing or click is lost.
   const ready = useSyncExternalStore(noSubscription, () => true, () => false);
   const [pending, startTransition] = useTransition();
   const [portfolio, setPortfolio] = useState("");
-  const [variant, setVariant] = useState("");
+  const [variant, setVariant] = useState(String(initialVariantId ?? ""));
   const [condition, setCondition] = useState<string>(CONDITIONS[0]);
   const [quantity, setQuantity] = useState("1");
   const [date, setDate] = useState<string>();

@@ -12,7 +12,8 @@ test("SCRUM-28 TC-019: only the source checked most recently is used", async ({ 
   await withPriceCard(page, [variant], async (card, open) => {
     await test.step("1. Open the card page", async () => {
       await open();
-      await expect(card.priceLines).toHaveText([`Normal · en: $9.00 · Last updated ${shownDate(today)}`]);
+      await expect(card.price).toHaveText("$9.00");
+      await expect(card.priceUpdated).toHaveText(`Last updated ${shownDate(today)}`);
     });
   });
 });

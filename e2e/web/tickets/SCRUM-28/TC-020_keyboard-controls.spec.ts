@@ -7,22 +7,18 @@ test("SCRUM-28 TC-020: range and variant controls work by keyboard", async ({ pa
     { finish: "Holofoil", checks: [{ date: daysAgo(0) }], price: { date: daysAgo(40), usd: 5 } },
     { finish: "Normal", checks: [{ date: daysAgo(0) }], price: { date: daysAgo(40), usd: 1 } },
   ], async (card, open) => {
-    await test.step("1. Move to the range control with the keyboard and change it", async () => {
+    await test.step("1. Change the range with the keyboard", async () => {
       await open();
       await card.chartReady();
-      await card.variantSelect.focus();
-      // Tab from the variant choice lands on the selected range.
-      await page.keyboard.press("Tab");
-      await expect(card.range("1M")).toBeFocused();
+      await card.range("1M").focus();
       await page.keyboard.press("ArrowLeft");
-      await expect(card.range("7D")).toBeChecked();
+      await expect(card.range("1W")).toBeChecked();
       await expect(card.chartText).toContainText(`${shownDate(daysAgo(7))} $5.00 to`);
     });
-    await test.step("2. Change the variant with the keyboard", async () => {
-      await page.keyboard.press("Shift+Tab");
-      await expect(card.variantSelect).toBeFocused();
-      // Typing a choice's first letter picks it.
-      await page.keyboard.press("n");
+    await test.step("2. Change the printing with the keyboard", async () => {
+      await card.printing("Holofoil").focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(card.printing("Normal")).toBeChecked();
       await expect(card.chartText).toContainText("Normal · en,");
     });
   });

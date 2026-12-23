@@ -11,8 +11,8 @@ const card: CardDetailData = {
   imageUrl: "https://example.com/p.png",
   set: { gameSlug: "pokemon", code: "base 1", name: "Base Set" },
   variants: [
-    { id: 1, finish: "Normal", language: "en", grade: null, checkedOn: "2026-12-16", price: { end: "2026-12-16", points: [{ date: "2026-10-01", usd: 10 }, { date: "2026-12-10", usd: 12.34 }] } },
-    { id: 2, finish: "Holofoil", language: "en", grade: null, checkedOn: null, price: null },
+    { id: 1, finish: "Normal", language: "en", grade: null, checkedOn: "2026-12-16", source: "tcgcsv", price: { end: "2026-12-16", points: [{ date: "2026-10-01", usd: 10 }, { date: "2026-12-10", usd: 12.34 }] } },
+    { id: 2, finish: "Holofoil", language: "en", grade: null, checkedOn: null, source: null, price: null },
   ],
 };
 
@@ -20,32 +20,42 @@ const now = new Date("2026-12-17T12:00:00Z");
 const render = (data: CardDetailData, at = now) => renderToStaticMarkup(<CardDetail card={data} now={at} />);
 
 describe("CardDetail", () => {
-  it("shows image, name, number, rarity and every variant", () => {
+  it("shows image, name, number, rarity and a tile for every printing", () => {
     const html = render(card);
     expect(html).toContain('src="https://example.com/p.png"');
     expect(html).toContain("Pikachu");
     expect(html).toContain("25");
     expect(html).toContain("Common");
-    expect(html).toContain("Normal · en");
-    expect(html).toContain("Holofoil · en");
+    expect(html.match(/data-testid="variant"/g)).toHaveLength(2);
+    expect(html).toContain("Normal");
+    expect(html).toContain("Holofoil");
+    expect(html).toContain("$12.34");
+    expect(html).toContain("\u2014");
   });
 
   it("links the set name to its set page", () => {
     expect(render(card)).toContain('href="/sets/pokemon/base%201"');
   });
 
-  it("shows each variant's price and last updated date, or Insufficient data", () => {
-    const html = render(card);
-    expect(html).toContain("Normal · en: $12.34 · Last updated Dec 16, 2026");
-    expect(html).toContain("Holofoil · en: Insufficient data");
+  it("selects the first priced printing and shows its price, change, source and date", () => {
+    const html = render({ ...card, variants: [card.variants[1], card.variants[0]] });
+    expect(html).toMatch(/<input[^>]*checked=""[^>]*value="1"|<input[^>]*value="1"[^>]*checked=""/);
+    expect(html).toContain("24h change");
+    expect(html).toContain("Source: TCGplayer prices via TCGCSV");
+    expect(html).toContain("Last updated Dec 16, 2026");
     expect(html).not.toContain("Stale");
-    expect(html).not.toContain("Prices coming soon");
   });
 
   it("marks a price older than 48 hours as Stale and keeps its date", () => {
     const html = render(card, new Date("2026-12-19T00:00:00Z"));
-    expect(html).toMatch(/Normal · en: \$12\.34 · Last updated Dec 16, 2026 <span[^>]*>Stale<\/span>/);
+    expect(html).toMatch(/Last updated Dec 16, 2026 <span[^>]*>Stale<\/span>/);
     expect(html.match(/>Stale</g)).toHaveLength(1);
+  });
+
+  it("says Insufficient data for a printing that never had a price", () => {
+    const html = render({ ...card, variants: [card.variants[1]] });
+    expect(html).toContain("Insufficient data");
+    expect(html).toContain("No price history for this printing yet.");
   });
 
   it("copes with a missing image, number and rarity, and with no variants", () => {
@@ -61,8 +71,8 @@ describe("CardDetail", () => {
   });
 
   it("shows a grade when a variant has one", () => {
-    const html = render({ ...card, variants: [{ id: 3, finish: "Holofoil", language: "en", grade: "PSA 9", checkedOn: null, price: null }] });
-    expect(html).toContain("Holofoil · en · PSA 9");
+    const html = render({ ...card, variants: [{ id: 3, finish: "Holofoil", language: "en", grade: "PSA 9", checkedOn: null, source: null, price: null }] });
+    expect(html).toContain("Holofoil \u00b7 PSA 9");
   });
 
   it("notes that VND prices are converted US values, only when VND is chosen", () => {
@@ -76,26 +86,25 @@ describe("CardDetail", () => {
 
   it("converts the price and the chart to VND at one rate, rounded to 1,000", () => {
     const html = renderVnd(26000);
-    expect(html).toContain("Normal · en: 321,000 ₫ · Last updated");
-    expect(html).toContain("Dec 16, 2026 321,000 ₫");
-    expect(html).toContain("Lowest 260,000 ₫, highest 321,000 ₫.");
+    expect(html).toContain("321,000 \u20ab");
+    expect(html).toContain("Lowest 260,000 \u20ab, highest 321,000 \u20ab.");
     expect(html).not.toContain("$");
   });
 
   it("shows no amounts and no chart with VND and no rate, and says so", () => {
     const html = renderVnd(null);
     expect(html).toContain("Prices in VND are unavailable right now.");
-    expect(html).toContain("Normal · en: Last updated Dec 16, 2026");
-    expect(html).not.toContain("₫");
+    expect(html).toContain("Last updated Dec 16, 2026");
+    expect(html).not.toContain("\u20ab");
     expect(html).not.toContain("$");
     expect(html).not.toContain("Price history");
   });
 
-  it("offers only priced variants in the chart, with 1M selected", () => {
+  it("offers 1W, 1M, 3M and All, with 1M selected", () => {
     const html = render(card);
-    expect(html.match(/<option/g)).toHaveLength(1);
+    for (const key of ["1W", "1M", "3M", "All"]) expect(html).toContain(`value="${key}"`);
     expect(html).toMatch(/<input[^>]*checked=""[^>]*value="1M"|<input[^>]*value="1M"[^>]*checked=""/);
-    expect(html).toContain("Normal · en, Nov 16, 2026 $10.00 to Dec 16, 2026 $12.34. Lowest $10.00, highest $12.34.");
+    expect(html).toContain("Normal \u00b7 en, Nov 16, 2026 $10.00 to Dec 16, 2026 $12.34. Lowest $10.00, highest $12.34.");
   });
 
   it("says not enough history when the range starts before the first price", () => {

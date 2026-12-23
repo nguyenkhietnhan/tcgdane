@@ -9,7 +9,7 @@ test("SCRUM-86 TC-007: a single checked day between gaps shows as a dot", async 
       await card.chartReady();
     });
     await test.step("2. Choose the range", async () => {
-      await card.range("7D").check();
+      await card.pickRange("1W");
     });
     await test.step("3. Look at the chart", async () => {
       await expect(card.chartDots.nth(1)).toBeVisible();

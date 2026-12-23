@@ -3,14 +3,14 @@ import { daysAgo, shownDate } from "../../helpers/dates";
 import { withPriceCard } from "../../helpers/price-card";
 
 test.describe("card page price freshness", () => {
-  test("SCRUM-26 TC-001: the Prices section shows a variant's last updated date", async ({ page }) => {
+  test("SCRUM-26 TC-001: the price box shows a variant's last updated date", async ({ page }) => {
     await withPriceCard(page, [{ finish: "Normal", checks: [{ date: "2020-12-16" }] }], async (card, open) => {
       await test.step("1. Open the card page", async () => {
         await open();
-        await expect(card.pricesSection).toBeVisible();
+        await expect(card.priceBox).toBeVisible();
       });
-      await test.step("2. Read the Prices section", async () => {
-        await expect(card.priceLines).toHaveText(["Normal · en: Last updated Dec 16, 2020 Stale"]);
+      await test.step("2. Read the price box", async () => {
+        await expect(card.priceUpdated).toHaveText("Last updated Dec 16, 2020 Stale");
       });
     });
   });
@@ -24,13 +24,14 @@ test.describe("card page price freshness", () => {
     ], async (card, open) => {
       await test.step("1. Open the card page", async () => {
         await open();
-        await expect(card.pricesSection).toBeVisible();
+        await expect(card.priceBox).toBeVisible();
       });
-      await test.step("2. Read the Prices section", async () => {
-        await expect(card.priceLines).toHaveText([
-          `Holofoil · en: Last updated ${shownDate(newer)}`,
-          `Normal · en: Last updated ${shownDate(older)} Stale`,
-        ]);
+      await test.step("2. Read the price box", async () => {
+        await expect(card.priceUpdated).toHaveText(`Last updated ${shownDate(newer)}`);
+        await expect(async () => {
+          await card.pickPrinting("Normal");
+          await expect(card.priceUpdated).toHaveText(`Last updated ${shownDate(older)} Stale`, { timeout: 1000 });
+        }).toPass();
       });
     });
   });
@@ -40,10 +41,10 @@ test.describe("card page price freshness", () => {
     await withPriceCard(page, [{ finish: "Normal", checks: [{ date: today }], price: { date: daysAgo(30), usd: 3 } }], async (card, open) => {
       await test.step("1. Open the card page", async () => {
         await open();
-        await expect(card.pricesSection).toBeVisible();
+        await expect(card.priceBox).toBeVisible();
       });
-      await test.step("2. Read the variant's line", async () => {
-        await expect(card.priceLines).toHaveText([`Normal · en: $3.00 · Last updated ${shownDate(today)}`]);
+      await test.step("2. Read the price box", async () => {
+        await expect(card.priceUpdated).toHaveText(`Last updated ${shownDate(today)}`);
       });
     });
   });
@@ -53,11 +54,11 @@ test.describe("card page price freshness", () => {
     await withPriceCard(page, [{ finish: "Normal", checks: [{ date: old }] }], async (card, open) => {
       await test.step("1. Open the card page", async () => {
         await open();
-        await expect(card.pricesSection).toBeVisible();
+        await expect(card.priceBox).toBeVisible();
       });
-      await test.step("2. Read the variant's line", async () => {
-        await expect(card.priceLines).toHaveText([`Normal · en: Last updated ${shownDate(old)} Stale`]);
-        await expect(card.priceLines.getByText("Stale", { exact: true })).toBeVisible();
+      await test.step("2. Read the price box", async () => {
+        await expect(card.priceUpdated).toHaveText(`Last updated ${shownDate(old)} Stale`);
+        await expect(card.priceUpdated.getByText("Stale", { exact: true })).toBeVisible();
       });
     });
   });
@@ -67,10 +68,10 @@ test.describe("card page price freshness", () => {
     await withPriceCard(page, [{ finish: "Normal", checks: [{ date: recent }] }], async (card, open) => {
       await test.step("1. Open the card page", async () => {
         await open();
-        await expect(card.pricesSection).toBeVisible();
+        await expect(card.priceBox).toBeVisible();
       });
-      await test.step("2. Read the variant's line", async () => {
-        await expect(card.priceLines).toHaveText([`Normal · en: Last updated ${shownDate(recent)}`]);
+      await test.step("2. Read the price box", async () => {
+        await expect(card.priceUpdated).toHaveText(`Last updated ${shownDate(recent)}`);
       });
     });
   });
@@ -79,10 +80,10 @@ test.describe("card page price freshness", () => {
     await withPriceCard(page, [{ finish: "Normal" }], async (card, open) => {
       await test.step("1. Open the card page", async () => {
         await open();
-        await expect(card.pricesSection).toBeVisible();
+        await expect(card.priceBox).toBeVisible();
       });
-      await test.step("2. Read the variant's line", async () => {
-        await expect(card.priceLines).toHaveText(["Normal · en: Insufficient data"]);
+      await test.step("2. Read the price box", async () => {
+        await expect(card.priceUpdated).toHaveText("Insufficient data");
       });
     });
   });
@@ -97,11 +98,11 @@ test.describe("card page price freshness", () => {
         // The card and its prices need no sign-in; only adding it does, in a part of its own (SCRUM-31).
         await expect(card.main.getByRole("article").getByText(/sign in/i)).toHaveCount(0);
         await expect(card.main.getByRole("article")).toContainText("Prices");
-        await expect(card.pricesSection).toBeVisible();
+        await expect(card.priceBox).toBeVisible();
       });
-      await test.step("2. Read the Prices section", async () => {
-        await expect(card.priceLines).toBeVisible();
-        await expect(card.priceLines).toContainText([`Last updated ${shownDate(today)}`]);
+      await test.step("2. Read the price box", async () => {
+        await expect(card.priceUpdated).toBeVisible();
+        await expect(card.priceUpdated).toContainText(`Last updated ${shownDate(today)}`);
       });
     });
   });
@@ -116,14 +117,20 @@ test.describe("card page price freshness", () => {
     ], async (card, open) => {
       await test.step("1. Open the card page", async () => {
         await open();
-        await expect(card.pricesSection).toBeVisible();
+        await expect(card.priceBox).toBeVisible();
       });
-      await test.step("2. Read the three lines", async () => {
-        await expect(card.priceLines).toHaveText([
-          `Holofoil · en: Last updated ${shownDate(old)} Stale`,
-          `Normal · en: Last updated ${shownDate(today)}`,
-          "Reverse Holofoil · en: Insufficient data",
-        ]);
+      await test.step("2. Read each printing", async () => {
+        // None has a price, so the first one is chosen.
+        for (const [name, text] of [
+          ["Holofoil", `Last updated ${shownDate(old)} Stale`],
+          ["Normal", `Last updated ${shownDate(today)}`],
+          ["Reverse Holofoil", "Insufficient data"],
+        ]) {
+          await expect(async () => {
+            await card.pickPrinting(name);
+            await expect(card.priceUpdated).toHaveText(text, { timeout: 1000 });
+          }).toPass();
+        }
       });
     });
   });

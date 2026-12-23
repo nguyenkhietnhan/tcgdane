@@ -11,9 +11,9 @@ test.describe("card page price chart", () => {
         await expect(card.chartDrawing).toBeVisible();
         await expect(card.chartText).toContainText("Normal · en,");
         await expect(card.range("1M")).toBeChecked();
-        await expect(card.chart.getByRole("radio")).toHaveCount(5);
-        for (const key of ["1D", "7D", "3M", "6M"]) await expect(card.range(key)).not.toBeChecked();
-        await expect(card.variantSelect.getByRole("option")).toHaveText(["Normal · en"]);
+        await expect(card.chart.getByRole("radio")).toHaveCount(4);
+        for (const key of ["1W", "3M", "All"]) await expect(card.range(key)).not.toBeChecked();
+        await expect(card.variantNames).toHaveText(["Normal"]);
       });
     });
   });
@@ -33,9 +33,9 @@ test.describe("card page price chart", () => {
         await expect(card.range("1M")).toBeChecked();
         await expect(card.chartText).toHaveText(summary(30, "$2.00", "$2.00"));
       });
-      await test.step("2. Pick each of 1D, 7D, 3M, 6M", async () => {
-        for (const [key, days, first] of [["1D", 1, "$4.00"], ["7D", 7, "$3.00"], ["3M", 90, "$2.00"], ["6M", 180, "$1.00"]] as const) {
-          await card.range(key).check();
+      await test.step("2. Pick each of 1W, 3M, All", async () => {
+        for (const [key, days, first] of [["1W", 7, "$3.00"], ["3M", 90, "$2.00"], ["All", 200, "$1.00"]] as const) {
+          await card.pickRange(key);
           await expect(card.range(key)).toBeChecked();
           await expect(card.chartText).toHaveText(summary(days, first, first));
           await expect(card.chartDrawing).toBeVisible();
@@ -58,18 +58,16 @@ test.describe("card page price chart", () => {
         await card.chartReady();
         await expectShort();
       });
-      await test.step("2. Pick 1D, then 7D", async () => {
-        for (const [key, points] of [["1D", 2], ["7D", 8]] as const) {
-          await card.range(key).check();
+      await test.step("2. Pick 1W, then All", async () => {
+        for (const [key, points] of [["1W", 8], ["All", 11]] as const) {
+          await card.pickRange(key);
           await expect(card.chartDrawing).toBeVisible();
-          await expect(card.chartLine).toHaveAttribute("points", new RegExp(`^(\\S+ ){${points - 1}}\\S+$`));
+          await expect(card.chartLine).toHaveAttribute("points", new RegExp(`^(\S+ ){${points - 1}}\S+$`));
         }
       });
-      await test.step("3. Pick 3M, then 6M", async () => {
-        for (const key of ["3M", "6M"]) {
-          await card.range(key).check();
-          await expectShort();
-        }
+      await test.step("3. Pick 3M", async () => {
+        await card.pickRange("3M");
+        await expectShort();
       });
     });
   });

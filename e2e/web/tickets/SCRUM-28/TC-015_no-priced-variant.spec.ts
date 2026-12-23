@@ -25,10 +25,10 @@ test("SCRUM-28 TC-015: no priced variant means no chart", async ({ page }) => {
       for (const name of [unpriced, bare]) {
         await card.open(seed.ids[name]);
         await expect(card.name).toHaveText(name);
-        await expect(card.pricesSection).toBeVisible();
+        await expect(card.priceBox).toBeVisible();
         await expect(card.chart).toHaveCount(0);
-        await expect(card.pricesSection.getByRole("radio")).toHaveCount(0);
-        await expect(card.pricesSection.getByRole("combobox")).toHaveCount(0);
+        await expect(card.priceBox.getByRole("radio")).toHaveCount(0);
+        await expect(card.priceBox.getByRole("combobox")).toHaveCount(0);
       }
     });
   } finally {

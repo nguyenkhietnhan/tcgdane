@@ -20,6 +20,8 @@ export type CardVariant = {
   checkedOn: string | null;
   /** The market price and its history (P-04), or null if it has none. */
   price: VariantPrice | null;
+  /** Where that price comes from: the source checked most recently, or null without a check. */
+  source: string | null;
 };
 
 export type CardDetailData = {
@@ -74,6 +76,7 @@ export function mapCard(row: CardRow, runs: PriceRunRow[] = []): CardDetailData 
       grade: v.grade_company && v.grade_value !== null ? `${v.grade_company} ${Number(v.grade_value)}` : null,
       checkedOn: latestDate((v.price_check ?? []).map((c) => c.last_checked_on)),
       price: variantPrice(v.price_check ?? [], v.price_point ?? [], runs),
+      source: newestCheck(v.price_check ?? [])?.source ?? null,
     }))
     .sort((a, b) => a.finish.localeCompare(b.finish) || a.language.localeCompare(b.language));
   return {

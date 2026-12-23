@@ -8,11 +8,11 @@ test("SCRUM-28 TC-012: a signed-out visitor sees prices and the chart", async ({
   await withPriceCard(page, [variant], async (card, open) => {
     await test.step("1. Open the card page", async () => {
       await open();
-      await expect(card.priceLines).toContainText(["$2.00"]);
+      await expect(card.price).toHaveText("$2.00");
       await expect(card.chartDrawing).toBeVisible();
       // The card and its prices need no sign-in; only adding it does, in a part of its own (SCRUM-31).
       await expect(card.main.getByRole("article").getByText(/sign in/i)).toHaveCount(0);
-      await expect(card.main.getByRole("article")).toContainText("Prices");
+      await expect(card.main.getByRole("article")).toContainText("Price");
     });
   });
 });
