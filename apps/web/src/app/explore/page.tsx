@@ -60,7 +60,7 @@ async function Content({ searchParams }: Props) {
   return (
     <div className="flex flex-col gap-5">
       {/* Keyed by the address, so the fields follow it after a navigation. */}
-      <Filters key={exploreHref(params, 1)} params={params} options={options} signedIn={user !== null} />
+      <Filters key={`filters ${exploreHref(params, 1)}`} params={params} options={options} signedIn={user !== null} />
       {user === null ? (
         <p className="text-sm text-ink-muted">
           <Link href={withReturnPath("/sign-in", here.length <= 200 ? here : "/explore")} className="underline">
@@ -85,7 +85,7 @@ async function Content({ searchParams }: Props) {
       {currency === "VND" ? (
         <p className="text-sm text-ink-muted">{vndRate === null ? NO_RATE_MESSAGE : CONVERTED_NOTE}</p>
       ) : null}
-      <AddedNotice key={exploreHref(params, 1)} active={params.owned === "no"}>
+      <AddedNotice key={`added ${exploreHref(params, 1)}`} active={params.owned === "no"}>
       {cards.length === 0 ? (
         <EmptyState
           title="No cards found"
