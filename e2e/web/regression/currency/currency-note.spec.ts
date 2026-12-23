@@ -10,15 +10,15 @@ test.describe("converted-values note", () => {
     await withPriceCard(page, [{ finish: "Normal" }], async (card, open) => {
       await test.step("1. Open the card page", async () => {
         await open();
-        await expect(card.pricesSection).toBeVisible();
+        await expect(card.priceBox).toBeVisible();
       });
       await test.step("2. Pick a currency", async () => {
         await topBar.chooseCurrency("VND");
-        await expect(card.pricesSection).toContainText(NOTE);
+        await expect(card.priceBox).toContainText(NOTE);
       });
       await test.step("3. Reload", async () => {
         await page.reload();
-        await expect(card.pricesSection).toContainText(NOTE);
+        await expect(card.priceBox).toContainText(NOTE);
       });
     });
   });
@@ -27,15 +27,15 @@ test.describe("converted-values note", () => {
     const topBar = new TopBarPage(page);
     await withPriceCard(page, [{ finish: "Normal" }], async (card, open) => {
       await open();
-      await expect(card.pricesSection).toBeVisible();
-      await expect(card.pricesSection).not.toContainText(NOTE);
+      await expect(card.priceBox).toBeVisible();
+      await expect(card.priceBox).not.toContainText(NOTE);
       await test.step("1. Pick VND", async () => {
         await topBar.chooseCurrency("VND");
-        await expect(card.pricesSection).toContainText(NOTE);
+        await expect(card.priceBox).toContainText(NOTE);
       });
       await test.step("2. Pick USD", async () => {
         await topBar.chooseCurrency("USD");
-        await expect(card.pricesSection).not.toContainText(NOTE);
+        await expect(card.priceBox).not.toContainText(NOTE);
       });
     });
   });

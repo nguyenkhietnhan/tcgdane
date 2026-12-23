@@ -9,7 +9,7 @@ test("SCRUM-86 TC-008: the summary starts at the first checked day", async ({ pa
       await card.chartReady();
     });
     await test.step("2. Choose the range", async () => {
-      await card.range("7D").check();
+      await card.pickRange("1W");
     });
     await test.step("3. Read the text summary", async () => {
       await expect(card.chartText).toHaveText("Normal · en, Jan 5, 2026 $5.00 to Jan 10, 2026 $5.00. Lowest $5.00, highest $5.00. 2 days in this range not checked.");

@@ -9,7 +9,7 @@ test("SCRUM-86 TC-009: a saved price or the last checked date counts as checked"
       await card.chartReady();
     });
     await test.step("2. Choose the range", async () => {
-      await card.range("7D").check();
+      await card.pickRange("1W");
     });
     await test.step("3. Read the text summary", async () => {
       await expect(card.chartText).toHaveText("Normal · en, Jan 7, 2026 $6.00 to Jan 10, 2026 $6.00. Lowest $6.00, highest $6.00. 6 days in this range not checked.");

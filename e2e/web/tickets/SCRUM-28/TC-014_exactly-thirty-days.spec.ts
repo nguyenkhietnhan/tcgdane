@@ -12,7 +12,7 @@ test("SCRUM-28 TC-014: history of exactly 30 days is enough for 1M", async ({ pa
       await expect(card.chartDrawing).toBeVisible();
     });
     await test.step("2. Pick 3M", async () => {
-      await card.range("3M").check();
+      await card.pickRange("3M");
       await expect(card.chartText).toHaveText("not enough history");
     });
   });

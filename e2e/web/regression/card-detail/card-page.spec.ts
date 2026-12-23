@@ -42,7 +42,7 @@ test.describe("card page", () => {
       });
 
       await test.step("3. Look at the variants", async () => {
-        await expect(card.variants).toHaveText(["Holofoil · en", "Normal · en", "Reverse Holofoil · en"]);
+        await expect(card.variantNames).toHaveText(["Holofoil", "Normal", "Reverse Holofoil"]);
       });
     } finally {
       await removeSets(seed);
@@ -90,15 +90,15 @@ test.describe("card page", () => {
       });
 
       await test.step("2. Look at the page", async () => {
-        await expect(card.variants).toHaveText(["Normal · en"]);
-        await expect(card.pricesHeading).toBeVisible();
+        await expect(card.variantNames).toHaveText(["Normal"]);
+        await expect(card.priceBox).toBeVisible();
       });
     } finally {
       await removeSets(seed);
     }
   });
 
-  test("SCRUM-24 TC-004: the Prices section shows no price figures", async ({ page }) => {
+  test("SCRUM-24 TC-004: the price box shows no price figures", async ({ page }) => {
     const tag = uniqueTag();
     const card = new CardPage(page);
     const name = `E2E Card ${tag}`;
@@ -112,16 +112,14 @@ test.describe("card page", () => {
         await expect(card.name).toHaveText(name);
       });
 
-      await test.step("2. Find the Prices section", async () => {
-        await expect(card.pricesHeading).toBeVisible();
+      await test.step("2. Find the price box", async () => {
+        await expect(card.priceBox).toBeVisible();
       });
 
       await test.step("3. Read its text", async () => {
-        await expect(card.priceLines).toHaveText(["Normal · en: Insufficient data"]);
-        await expect(card.pricesSection).not.toContainText("$");
-        await expect(card.pricesSection).not.toContainText("USD");
-        await expect(card.pricesSection).not.toContainText("VND");
-        await expect(card.pricesSection).not.toContainText(/\d/);
+        await expect(card.price).toHaveText("—");
+        await expect(card.priceUpdated).toHaveText("Insufficient data");
+        for (const text of ["$", "USD", "VND"]) await expect(card.priceBox).not.toContainText(text);
       });
     } finally {
       await removeSets(seed);

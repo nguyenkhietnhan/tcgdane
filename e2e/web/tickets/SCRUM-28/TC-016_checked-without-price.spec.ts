@@ -7,7 +7,7 @@ test("SCRUM-28 TC-016: a checked variant without a saved price shows only its da
   await withPriceCard(page, [{ finish: "Normal", checks: [{ date: today }] }], async (card, open) => {
     await test.step("1. Open the card page", async () => {
       await open();
-      await expect(card.priceLines).toHaveText([`Normal · en: Last updated ${shownDate(today)}`]);
+      await expect(card.priceUpdated).toHaveText(`Last updated ${shownDate(today)}`);
       await expect(card.chart).toHaveCount(0);
     });
   });

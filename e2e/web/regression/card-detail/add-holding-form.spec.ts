@@ -39,14 +39,16 @@ test.describe("Add holding form", () => {
     await test.step("1. Open the card page", async () => {
       await page.goto(`/cards/${card.cardId}`);
       await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText(card.name);
-      await expect(page.getByRole("main").getByRole("heading", { name: "Sign in to continue" })).toBeVisible();
-      await expect(form.region).toHaveCount(0);
+      await form.opener.click();
+      await expect(page.getByRole("dialog").getByRole("heading", { name: "Sign in to continue" })).toBeVisible();
+      await expect(form.region.getByLabel("Quantity")).toHaveCount(0);
     });
     await test.step("2. Choose Sign in and sign in", async () => {
-      await page.getByRole("main").getByRole("link", { name: "Sign in" }).click();
+      await page.getByRole("dialog").getByRole("link", { name: "Sign in" }).click();
       await new SignInPage(page).fillAndSubmit(account.email, account.password);
       await page.waitForURL(new RegExp(`/cards/${card.cardId}$`));
-      await expect(form.region).toBeVisible();
+      await form.opener.click();
+      await expect(form.quantity).toBeVisible();
     });
   });
 

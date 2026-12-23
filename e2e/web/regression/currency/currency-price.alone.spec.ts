@@ -19,11 +19,12 @@ test.describe("card page prices in VND", () => {
         });
         await test.step("2. Open the card page", async () => {
           await open();
-          await expect(card.priceLines).toHaveText([`Normal · en: 321,000 ₫ · Last updated ${shownDate(today)}`]);
-          await expect(card.pricesSection).not.toContainText("$");
+          await expect(card.price).toHaveText("321,000 ₫");
+      await expect(card.priceUpdated).toHaveText(`Last updated ${shownDate(today)}`);
+          await expect(card.priceBox).not.toContainText("$");
         });
         await test.step("3. Read the Prices section", async () => {
-          await expect(card.pricesSection).toContainText("Prices are US market values converted to Vietnamese dong.");
+          await expect(card.priceBox).toContainText("Prices are US market values converted to Vietnamese dong.");
         });
       }),
     );

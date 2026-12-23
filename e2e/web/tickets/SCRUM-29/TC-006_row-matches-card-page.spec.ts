@@ -13,7 +13,7 @@ test("SCRUM-29 TC-006: the row price matches the card page", async ({ page }) =>
     await test.step("2. Open the row", async () => {
       await row("Match").click();
       await expect(page).toHaveURL(/\/cards\/\d+$/);
-      await expect(page.getByTestId("price-line")).toContainText("Normal · en: $12.50");
+      await expect(page.getByTestId("price-box").getByTestId("price")).toHaveText("$12.50");
     });
   });
 });

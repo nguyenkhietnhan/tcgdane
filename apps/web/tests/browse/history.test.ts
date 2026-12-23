@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkedDays, currentUsd, dailySeries, RANGES, variantPrice } from "@/lib/browse/history";
+import { CARD_RANGES, checkedDays, currentUsd, dailySeries, historyDays, RANGES, variantPrice } from "@/lib/browse/history";
 
 const point = (effective_date: string, market_price_usd: number | string, source = "a") => ({ source, effective_date, market_price_usd });
 const check = (last_checked_on: string, source = "a") => ({ source, last_checked_on });
@@ -62,9 +62,9 @@ describe("recorded price runs", () => {
     return checkedDays(price, dailySeries(price, 7)!);
   };
 
-  it("keeps the chosen source's first date, and only dates near the ranges", () => {
+  it("keeps the chosen source's first date and all its recorded dates", () => {
     const price = variantPrice([check("2026-12-10")], points, [run("2026-12-09"), run("2026-01-02"), run("2026-12-08", "b")]);
-    expect(price?.checked).toEqual({ since: "2026-01-02", dates: ["2026-12-09"] });
+    expect(price?.checked).toEqual({ since: "2026-01-02", dates: ["2026-01-02", "2026-12-09"] });
   });
 
   it("is absent when the source has no recorded date", () => {
@@ -78,5 +78,24 @@ describe("recorded price runs", () => {
 
   it("counts days before recording started", () => {
     expect(flags([run("2026-01-06")])).toEqual([true, true, true, true, true, false, false, true]);
+  });
+});
+
+describe("the card page's ranges", () => {
+  it("are 1W, 1M, 3M and the whole history", () => {
+    expect(CARD_RANGES.map((r) => [r.key, r.days])).toEqual([["1W", 7], ["1M", 30], ["3M", 90], ["All", null]]);
+  });
+
+  it("make All start at the first saved price", () => {
+    const price = variantPrice([check("2026-01-10")], [point("2025-01-10", 1), point("2026-01-01", 2)])!;
+    expect(historyDays(price)).toBe(365);
+    const series = dailySeries(price, historyDays(price))!;
+    expect(series[0]).toEqual({ date: "2025-01-10", usd: 1 });
+    expect(series.at(-1)).toEqual({ date: "2026-01-10", usd: 2 });
+  });
+
+  it("make a single day of history one point", () => {
+    const price = variantPrice([check("2026-01-10")], [point("2026-01-10", 3)])!;
+    expect(dailySeries(price, historyDays(price))).toEqual([{ date: "2026-01-10", usd: 3 }]);
   });
 });

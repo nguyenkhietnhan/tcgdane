@@ -7,10 +7,10 @@ test("SCRUM-26 TC-015: a data date later than now is not stale", async ({ page }
   await withPriceCard(page, [{ finish: "Normal", checks: [{ date: tomorrow }] }], async (card, open) => {
     await test.step("1. Open the card page", async () => {
       await open();
-      await expect(card.pricesSection).toBeVisible();
+      await expect(card.priceBox).toBeVisible();
     });
     await test.step("2. Read the variant's line", async () => {
-      await expect(card.priceLines).toHaveText([`Normal · en: Last updated ${shownDate(tomorrow)}`]);
+      await expect(card.priceUpdated).toHaveText(`Last updated ${shownDate(tomorrow)}`);
     });
   });
 });

@@ -9,10 +9,11 @@ test.describe("card page market prices", () => {
     await withPriceCard(page, [variant], async (card, open) => {
       await test.step("1. Open the card page", async () => {
         await open();
-        await expect(card.pricesSection).toBeVisible();
+        await expect(card.priceBox).toBeVisible();
       });
-      await test.step("2. Read the Prices section", async () => {
-        await expect(card.priceLines).toHaveText([`Normal · en: $12.34 · Last updated ${shownDate(today)}`]);
+      await test.step("2. Read the price box", async () => {
+        await expect(card.price).toHaveText("$12.34");
+        await expect(card.priceUpdated).toHaveText(`Last updated ${shownDate(today)}`);
       });
     });
   });
@@ -25,10 +26,12 @@ test.describe("card page market prices", () => {
     ], async (card, open) => {
       await test.step("1. Open the card page", async () => {
         await open();
-        await expect(card.priceLines).toHaveText([
-          `Holofoil · en: $5.00 · Last updated ${shownDate(today)}`,
-          `Normal · en: $1.00 · Last updated ${shownDate(today)}`,
-        ]);
+        await expect(card.variants.getByText("$5.00")).toBeVisible();
+        await expect(card.variants.getByText("$1.00")).toBeVisible();
+        await expect(card.price).toHaveText("$5.00");
+        await card.chartReady();
+        await card.pickPrinting("Normal");
+        await expect(card.price).toHaveText("$1.00");
       });
     });
   });
@@ -39,7 +42,8 @@ test.describe("card page market prices", () => {
     await withPriceCard(page, [variant], async (card, open) => {
       await test.step("1. Open the card page", async () => {
         await open();
-        await expect(card.priceLines).toHaveText([`Normal · en: $4.00 · Last updated ${shownDate(checked)} Stale`]);
+        await expect(card.price).toHaveText("$4.00");
+        await expect(card.priceUpdated).toHaveText(`Last updated ${shownDate(checked)} Stale`);
       });
       await test.step("2. Read the chart summary", async () => {
         await expect(card.chartText).toContainText(`to ${shownDate(checked)} $4.00.`);
@@ -55,13 +59,15 @@ test.describe("card page market prices", () => {
     ], async (card, open) => {
       await test.step("1. Open the card page", async () => {
         await open();
-        await expect(card.priceLines).toHaveText([
-          "Holofoil · en: Insufficient data",
-          `Normal · en: $2.00 · Last updated ${shownDate(today)}`,
-        ]);
+        await expect(card.priceUpdated).toHaveText(`Last updated ${shownDate(today)}`);
+        await expect(card.price).toHaveText("$2.00");
       });
-      await test.step("2. Open the variant choice", async () => {
-        await expect(card.variantSelect.getByRole("option")).toHaveText(["Normal · en"]);
+      await test.step("2. Choose the unpriced printing", async () => {
+        await card.chartReady();
+        await card.pickPrinting("Holofoil");
+        await expect(card.price).toHaveText("—");
+        await expect(card.priceUpdated).toHaveText("Insufficient data");
+        await expect(card.chart).toHaveCount(0);
       });
     });
   });
