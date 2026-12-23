@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createTcgcsvArchive, type Extract } from "../../src/lib/prices/archive.ts";
+import { createTcgcsvArchive, type Extract, sevenZipPath } from "../../src/lib/prices/archive.ts";
 
 const DATE = "2024-02-08";
 const SEVEN_ZIP = new Uint8Array([0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c, 1, 2, 3]);
@@ -19,6 +19,15 @@ const answering = (status: number, body: Uint8Array = SEVEN_ZIP) =>
   vi.fn(async () => new Response(body.slice(), { status }));
 const make = (fetchFn: typeof fetch, extract?: Extract) =>
   createTcgcsvArchive(directory, { fetchFn, extract, sleep: async () => {} });
+
+describe("sevenZipPath", () => {
+  it("takes the setting, then the usual place on Windows, then the path", () => {
+    expect(sevenZipPath({ SEVEN_ZIP: "/opt/7z", ProgramFiles: "C:/P" }, () => true)).toBe("/opt/7z");
+    expect(sevenZipPath({ ProgramFiles: "C:/P" }, () => true)).toMatch(/7-Zip.7z\.exe$/);
+    expect(sevenZipPath({ ProgramFiles: "C:/P" }, () => false)).toBe("7z");
+    expect(sevenZipPath({}, () => true)).toBe("7z");
+  });
+});
 
 describe("TCGCSV archive", () => {
   it("downloads a day once, with its own User-Agent", async () => {

@@ -4,7 +4,7 @@
 
 ## Technical Context
 
-Node 24 scripts (relative `.ts` imports), PostgreSQL (`db/`), system `bsdtar` for 7z/PPMd. No new npm dependency.
+Node 24 scripts (relative `.ts` imports), PostgreSQL (`db/`), 7-Zip for 7z/PPMd. No new npm dependency.
 
 ## Constitution Check
 
@@ -20,5 +20,5 @@ Free source (D14/D18); price rows keep their source; server job only, polite to 
 ## Research
 
 - Archive: `https://tcgcsv.com/archive/tcgplayer/prices-YYYY-MM-DD.ppmd.7z`, `<date>/<category>/<group>/prices` as the live JSON. TCGCSV asks not to download an archive twice. Pokémon is category 3.
-- bsdtar reads PPMd (tried on 2024-02-08). Rejected: an npm 7-Zip binary (new dependency for a one-time script).
+- 7-Zip, as TCGCSV's FAQ says. bsdtar (tried first) read the first day but failed with "Failed to decode PPMd" on 15 of 84 days; 7-Zip read them. Rejected: an npm 7-Zip binary (new dependency for a one-time script).
 - Every run replays all days from the cache in order, so a day filled later also corrects the days after it.

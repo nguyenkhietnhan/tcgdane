@@ -1,7 +1,8 @@
 // TCGCSV's daily price archives (SCRUM-129): one 7z file per day, kept once downloaded, as its
-// owner asks. Extraction is done by bsdtar, which reads the PPMd compression used.
+// owner asks. Extraction is done by 7-Zip: the bsdtar that comes with Windows fails on some days.
 
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,16 +19,20 @@ const SIGNATURE = Buffer.from([0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]);
 /** Unpacks the files matching `pattern` into the empty folder `into`. */
 export type Extract = (file: string, into: string, pattern: string) => Promise<void>;
 
-export const bsdtar: Extract = async (file, into, pattern) => {
-  // The tar that comes with Windows is bsdtar; the one in Git Bash is not.
-  const tool =
-    process.env.BSDTAR ||
-    (process.platform === "win32" ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "bsdtar");
+/** The 7-Zip program: SEVEN_ZIP, else its usual place on Windows, else `7z` on the path. */
+export function sevenZipPath(env: Record<string, string | undefined> = process.env, exists = existsSync): string {
+  if (env.SEVEN_ZIP) return env.SEVEN_ZIP;
+  const usual = env.ProgramFiles ? join(env.ProgramFiles, "7-Zip", "7z.exe") : "";
+  return usual && exists(usual) ? usual : "7z";
+}
+
+export const sevenZip: Extract = async (file, into, pattern) => {
+  const tool = sevenZipPath();
   try {
-    await promisify(execFile)(tool, ["-xf", file, "-C", into, pattern]);
+    await promisify(execFile)(tool, ["x", "-y", "-bso0", "-bsp0", `-o${into}`, file, pattern]);
   } catch (error) {
     const detail = (error as { stderr?: string }).stderr?.trim() || (error instanceof Error ? error.message : "");
-    throw new Error(`${tool} could not unpack the archive (bsdtar with 7z support is needed): ${detail}`);
+    throw new Error(`${tool} could not unpack the archive (7-Zip is needed): ${detail}`);
   }
 };
 
@@ -35,7 +40,7 @@ export function createTcgcsvArchive(
   directory: string,
   options: PacedOptions & { extract?: Extract } = {},
 ): Archive {
-  const { extract = bsdtar, ...paced } = options;
+  const { extract = sevenZip, ...paced } = options;
   const get = createPacedGet(
     TCGCSV_BASE_URL,
     { "User-Agent": USER_AGENT },

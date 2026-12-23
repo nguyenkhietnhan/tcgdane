@@ -44,4 +44,4 @@ The owner runs one command that brings in TCGCSV's daily archives from 2024-02-0
 ## Assumptions
 
 - Local database only; the archives are kept under `.cache/` (git-ignored), about 2 to 4 GB.
-- Extraction uses the system's `bsdtar`.
+- Extraction needs 7-Zip installed.
