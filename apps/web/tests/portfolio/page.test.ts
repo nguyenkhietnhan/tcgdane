@@ -3,11 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import PortfolioPage from "@/app/portfolio/page";
 
 const connection = vi.fn<() => Promise<void>>();
-const createClient = vi.fn();
+const getSessionUser = vi.fn();
 
 vi.mock("next/server", () => ({ connection: () => connection() }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: () => createClient() }));
-vi.mock("@/app/portfolio/actions", () => ({}));
+vi.mock("@/lib/auth-server/session", () => ({ getSessionUser: () => getSessionUser() }));
 
 /** The async component behind the page's Suspense boundary. */
 function renderContent() {
@@ -19,8 +18,8 @@ function renderContent() {
 describe("PortfolioPage (SCRUM-85)", () => {
   beforeEach(() => {
     connection.mockReset();
-    createClient.mockReset();
-    createClient.mockResolvedValue({ auth: { getUser: async () => ({ data: { user: null }, error: null }) } });
+    getSessionUser.mockReset();
+    getSessionUser.mockResolvedValue(null);
   });
 
   it("waits for a request before it reads the session", async () => {
@@ -29,17 +28,17 @@ describe("PortfolioPage (SCRUM-85)", () => {
 
     const content = renderContent();
     await Promise.resolve();
-    expect(createClient).not.toHaveBeenCalled();
+    expect(getSessionUser).not.toHaveBeenCalled();
 
     release();
     await content;
-    expect(createClient).toHaveBeenCalledOnce();
+    expect(getSessionUser).toHaveBeenCalledOnce();
   });
 
   it("lets the prerender interruption through instead of showing signed out", async () => {
     connection.mockRejectedValue(new Error("prerender interrupted"));
 
     await expect(renderContent()).rejects.toThrow("prerender interrupted");
-    expect(createClient).not.toHaveBeenCalled();
+    expect(getSessionUser).not.toHaveBeenCalled();
   });
 });

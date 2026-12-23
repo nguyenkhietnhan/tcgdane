@@ -53,6 +53,16 @@ select is(
   'server jobs are not limited by row-level security'
 );
 
+-- The data jobs' login.
+select results_eq(
+  $$select r.rolname::text collate "default" from pg_auth_members m
+      join pg_roles r on r.oid = m.roleid
+      join pg_roles u on u.oid = m.member
+     where u.rolname = 'tcgdane_jobs' and not u.rolsuper and not u.rolinherit$$,
+  $$values ('service_role')$$,
+  'the job login may switch to service_role only'
+);
+
 -- The login the app uses.
 select results_eq(
   $$select rolsuper, rolbypassrls, rolinherit, rolcanlogin from pg_roles where rolname = 'tcgdane_app'$$,
@@ -64,8 +74,8 @@ select results_eq(
       join pg_roles r on r.oid = m.roleid
       join pg_roles u on u.oid = m.member
      where u.rolname = 'tcgdane_app' order by 1$$,
-  $$values ('anon'), ('authenticated')$$,
-  'the app login may switch to anon and authenticated only'
+  $$values ('anon'), ('app_auth'), ('authenticated')$$,
+  'the app login may switch to anon, authenticated and app_auth only'
 );
 set local session authorization tcgdane_app;
 select throws_ok('select 1 from public.game', '42501', null, 'without switching role it reads nothing');

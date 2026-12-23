@@ -1,6 +1,7 @@
 // Daily price job (SCRUM-25). Run: npm run ingest:prices
 // Exit status: 0 done, 1 something failed, 2 arguments given or a setting missing.
 
+import { jobSecrets, openJobDatabase } from "../src/lib/jobs-db.ts";
 import {
   EXIT_FAILED,
   EXIT_USAGE,
@@ -10,11 +11,11 @@ import {
   summaryLines,
 } from "../src/lib/prices/cli.ts";
 import { runIngest } from "../src/lib/prices/ingest.ts";
-import { createSupabaseStore } from "../src/lib/prices/store.ts";
+import { createPgStore } from "../src/lib/prices/store.ts";
 import { createTcgcsvSource } from "../src/lib/prices/tcgcsv.ts";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+const url = process.env.JOB_DATABASE_URL ?? "";
+const secrets = url ? jobSecrets(url) : [];
 
 async function main(): Promise<number> {
   if (process.argv.length > 2) {
@@ -27,11 +28,14 @@ async function main(): Promise<number> {
     return EXIT_USAGE;
   }
 
-  const summary = await runIngest({
-    source: createTcgcsvSource(),
-    store: createSupabaseStore(url, key),
-  });
-  const { out, err } = summaryLines(summary, [url, key]);
+  const database = openJobDatabase(url);
+  let summary;
+  try {
+    summary = await runIngest({ source: createTcgcsvSource(), store: createPgStore(database.query) });
+  } finally {
+    await database.close();
+  }
+  const { out, err } = summaryLines(summary, secrets);
   for (const line of out) console.log(line);
   for (const line of err) console.error(line);
   return exitCodeFor(summary);
@@ -42,7 +46,7 @@ main().then(
     process.exitCode = code;
   },
   (error) => {
-    console.error(redact(error instanceof Error ? error.message : String(error), [url, key]));
+    console.error(redact(error instanceof Error ? error.message : String(error), secrets));
     process.exitCode = EXIT_FAILED;
   },
 );

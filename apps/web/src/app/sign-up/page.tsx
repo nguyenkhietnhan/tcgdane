@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { GoogleButton } from "@/components/auth/GoogleButton";
+import { googleClient } from "@/lib/auth-server/config";
 import { firstParam, safeReturnPath } from "@/lib/return-path";
 import { SignUpForm } from "./SignUpForm";
 import styles from "./sign-up.module.css";
@@ -11,7 +13,13 @@ type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 // Reading searchParams is request data, so it sits behind a Suspense boundary.
 async function Form({ searchParams }: { searchParams: SearchParams }) {
   const { error, next } = await searchParams;
-  return <SignUpForm linkExpired={error === "link"} next={safeReturnPath(firstParam(next))} />;
+  const path = safeReturnPath(firstParam(next));
+  return (
+    <>
+      <SignUpForm linkExpired={error === "link"} next={path} />
+      {googleClient() && <GoogleButton next={path} />}
+    </>
+  );
 }
 
 export default function SignUpPage({ searchParams }: { searchParams: SearchParams }) {

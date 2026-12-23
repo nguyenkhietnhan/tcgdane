@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { TopBar } from "@/components/shell/TopBar";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/sets" }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
+vi.mock("@/lib/auth-server/session", () => ({ getSessionUser: async () => null }));
 vi.mock("@/app/sign-in/actions", () => ({ signOut: async () => {} }));
 vi.mock("@/app/currency-actions", () => ({ setCurrency: async () => {} }));
 

@@ -1,17 +1,31 @@
+import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
+import { getAuth } from "@/lib/auth-server/auth";
 import { safeReturnPath } from "@/lib/return-path";
-import { updateSession } from "@/lib/supabase/proxy";
 
 /** Pages a signed-in user has no use for. */
 export const SIGNED_OUT_ONLY = ["/sign-in", "/forgot-password"];
 
+/** Keeps the session fresh and turns signed-in users away from the sign-in pages. Protects no page. */
 export async function proxy(request: NextRequest) {
-  const { response, user } = await updateSession(request);
+  if (!getSessionCookie(request)) return NextResponse.next();
 
-  if (user && SIGNED_OUT_ONLY.includes(request.nextUrl.pathname)) {
-    const next = safeReturnPath(request.nextUrl.searchParams.get("next"));
-    return NextResponse.redirect(new URL(next ?? "/portfolio", request.url));
+  let signedIn = false;
+  let cookies: string[] = [];
+  try {
+    const found = await getAuth().api.getSession({ headers: request.headers, returnHeaders: true });
+    signedIn = Boolean(found.response);
+    cookies = found.headers.getSetCookie();
+  } catch {
+    // Sign-in not configured or the database cannot be reached: pages still load.
   }
+
+  let response = NextResponse.next();
+  if (signedIn && SIGNED_OUT_ONLY.includes(request.nextUrl.pathname)) {
+    const next = safeReturnPath(request.nextUrl.searchParams.get("next"));
+    response = NextResponse.redirect(new URL(next ?? "/portfolio", request.url));
+  }
+  for (const cookie of cookies) response.headers.append("set-cookie", cookie);
   return response;
 }
 
