@@ -63,7 +63,12 @@ const databaseScript = (action) =>
     env,
   }).status;
 
-if (database && databaseScript("create") !== 0) process.exit(1);
+if (database && databaseScript("create") !== 0) {
+  databaseScript("drop"); // What a half-applied migration left behind.
+  process.exit(1);
+}
+// Ctrl+C reaches Playwright too: wait for it to end, so that the database is still dropped.
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => {});
 
 const child = spawn("npx", ["playwright", "test", ...process.argv.slice(2)], {
   stdio: "inherit",
