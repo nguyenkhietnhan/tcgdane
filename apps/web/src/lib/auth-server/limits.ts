@@ -14,6 +14,8 @@ const MAX_KEYS = 10_000;
 const emails = new Map<string, number>();
 const failures = new Map<string, number[]>();
 const requests = new Map<string, number[]>();
+/** email|client pairs that have signed in: their owner is not held back by other clients' guesses. */
+const known = new Map<string, true>();
 
 function trim(map: Map<string, unknown>): void {
   // The oldest entries go first, so a flood of addresses cannot fill the memory.
@@ -44,13 +46,13 @@ function record(map: Map<string, number[]>, key: string, list: number[]): void {
 
 /**
  * Counts a sign-in attempt before the password is checked, so parallel requests cannot slip past,
- * and says whether it may go on. The per-email cap holds when the client address is forged.
+ * and says whether it may go on. The per-email cap holds when the client address is forged; a
+ * client the account has signed in from is not held by it, so strangers cannot lock the owner out.
  */
 export function signInAttempt(email: string, client: string, now = Date.now()): boolean {
-  const keys = [
-    { key: `${email}|${client}`, limit: SIGN_IN_FAILURES },
-    { key: email, limit: SIGN_IN_PER_EMAIL },
-  ];
+  const pair = `${email}|${client}`;
+  const keys = [{ key: pair, limit: SIGN_IN_FAILURES }];
+  if (!known.has(pair)) keys.push({ key: email, limit: SIGN_IN_PER_EMAIL });
   const lists = keys.map(({ key }) => recent(failures, key, SIGN_IN_WINDOW_MS, now));
   if (keys.some(({ limit }, i) => lists[i].length >= limit)) return false;
   keys.forEach(({ key }, i) => record(failures, key, [...lists[i], now]));
@@ -60,14 +62,22 @@ export function signInAttempt(email: string, client: string, now = Date.now()): 
 export function signInSucceeded(email: string, client: string): void {
   failures.delete(`${email}|${client}`);
   failures.delete(email);
+  known.set(`${email}|${client}`, true);
+  trim(known);
 }
 
-/** Limits how many emails one client, and everyone together, can make the app send. */
+/** Limits how often one client can ask for an email. */
 export function mailRequestAllowed(client: string, now = Date.now()): boolean {
   const mine = recent(requests, client, CLIENT_WINDOW_MS, now);
-  const all = recent(requests, "*", TOTAL_WINDOW_MS, now);
-  if (mine.length >= CLIENT_REQUESTS || all.length >= TOTAL_REQUESTS) return false;
+  if (mine.length >= CLIENT_REQUESTS) return false;
   record(requests, client, [...mine, now]);
+  return true;
+}
+
+/** Counts one message about to be sent; false when everyone together has had enough this hour. */
+export function mailSendAllowed(now = Date.now()): boolean {
+  const all = recent(requests, "*", TOTAL_WINDOW_MS, now);
+  if (all.length >= TOTAL_REQUESTS) return false;
   record(requests, "*", [...all, now]);
   return true;
 }
@@ -84,4 +94,5 @@ export function resetLimits(): void {
   emails.clear();
   failures.clear();
   requests.clear();
+  known.clear();
 }

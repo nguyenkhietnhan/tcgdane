@@ -18,7 +18,7 @@
 - **FR-005** Forgot-password answers the same for any well-formed email, also when sending fails.
 - **FR-006** The new-password form works only right after a reset link. A reset ends every session and marks the email verified.
 - **FR-007** The return path (`?next=`, `return-to` cookie) behaves as today.
-- **FR-008** The app limits one verification or reset email per address per 60 seconds, and 10 failed sign-ins per 5 minutes per email and client address. Also 30 sign-in attempts per email from any address, and 10 emails per client per 10 minutes and 200 per hour in all. Counters are in memory.
+- **FR-008** The app limits one verification or reset email per address per 60 seconds, and 10 failed sign-ins per 5 minutes per email and client address. Also 30 sign-in attempts per email from any address (an address the account has signed in from is not held by this), 10 email requests per client per 10 minutes, and 200 emails sent per hour in all. Counters are in memory.
 - **FR-009** No IP address or browser name is stored.
 - **FR-010** A Google sign-in whose email Google reports as verified joins the account with that email. If that account was never verified, its password and sessions are removed first and the email is marked verified. An email Google does not report as verified is never linked.
 - **FR-011** Only the Google callback of the library's web endpoints is reachable, and only when Google is configured.

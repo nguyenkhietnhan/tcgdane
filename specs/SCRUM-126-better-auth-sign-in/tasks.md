@@ -19,3 +19,8 @@
 - [X] T014 Per-client and total limit on sign-up, resend and reset
 - [X] T015 Report a failed verification email at sign-up
 - [X] T016 No localhost links in production
+
+## Review fixes (round 2)
+
+- [X] T017 The per-email cap cannot lock the owner out
+- [X] T018 The total email limit counts only messages sent

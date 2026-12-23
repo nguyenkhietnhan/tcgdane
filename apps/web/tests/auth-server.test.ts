@@ -5,6 +5,8 @@ import {
   clientAddress,
   emailWaitSeconds,
   mailRequestAllowed,
+  mailSendAllowed,
+  signInSucceeded,
   resetLimits,
   signInAttempt,
 } from "@/lib/auth-server/limits";
@@ -55,10 +57,24 @@ describe("limits", () => {
     expect(signInAttempt("a@b.co", "fresh", 0)).toBe(false);
   });
 
-  it("cap the emails everyone together can ask for", () => {
-    for (let i = 0; i < 200; i += 1) expect(mailRequestAllowed(`c${i}`, 0)).toBe(true);
-    expect(mailRequestAllowed("fresh", 0)).toBe(false);
-    expect(mailRequestAllowed("fresh", 60 * 60_000)).toBe(true);
+  it("do not let strangers lock out a client the owner has used", () => {
+    signInSucceeded("a@b.co", "home");
+    for (let i = 0; i < 30; i += 1) signInAttempt("a@b.co", `c${i}`, 0);
+    expect(signInAttempt("a@b.co", "fresh", 0)).toBe(false);
+    expect(signInAttempt("a@b.co", "home", 0)).toBe(true);
+  });
+
+  it("stop one client after 10 email requests, without touching anyone else", () => {
+    for (let i = 0; i < 300; i += 1) mailRequestAllowed("c", 0);
+    expect(mailRequestAllowed("c", 0)).toBe(false);
+    expect(mailRequestAllowed("other", 0)).toBe(true);
+    expect(mailSendAllowed(0)).toBe(true);
+  });
+
+  it("cap the emails sent in an hour", () => {
+    for (let i = 0; i < 200; i += 1) expect(mailSendAllowed(0)).toBe(true);
+    expect(mailSendAllowed(0)).toBe(false);
+    expect(mailSendAllowed(60 * 60_000)).toBe(true);
   });
 
   it("use the address the nearest proxy added, not one the client wrote", () => {
