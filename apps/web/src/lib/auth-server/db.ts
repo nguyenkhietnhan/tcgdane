@@ -50,3 +50,16 @@ export async function claimUnverifiedAccount(email: string): Promise<void> {
     [email],
   );
 }
+
+/**
+ * Removes the collector and, through the foreign keys, their sessions, sign-in methods and
+ * collection (SCRUM-127). Reset links have no key to follow. One statement: all or nothing.
+ * `userId` must come from the server-checked session, never from the browser.
+ */
+export async function deleteAccount(userId: string): Promise<void> {
+  await authPool().query(
+    `with links as (delete from public.verification where value = $1)
+     delete from public.app_user where id = $2`,
+    [userId, userId],
+  );
+}
