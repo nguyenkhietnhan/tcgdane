@@ -42,6 +42,15 @@ describe("TCGCSV archive", () => {
     expect(await readdir(directory)).toEqual([`prices-${DATE}.ppmd.7z`]);
   });
 
+  it("waits out a throttle of 10 minutes before asking again", async () => {
+    const fetchFn = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 429 }))
+      .mockResolvedValueOnce(new Response(SEVEN_ZIP.slice()));
+    const sleep = vi.fn<(ms: number) => Promise<void>>(async () => {});
+    expect(await createTcgcsvArchive(directory, { fetchFn, sleep }).fetch(DATE)).toBe("downloaded");
+    expect(sleep.mock.calls.some(([ms]) => ms > 10 * 60_000)).toBe(true);
+  });
+
   it("says when there is no archive", async () => {
     expect(await make(answering(404)).fetch(DATE)).toBe("missing");
     expect(await readdir(directory)).toEqual([]);

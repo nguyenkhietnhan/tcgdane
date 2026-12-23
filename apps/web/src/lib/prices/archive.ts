@@ -44,7 +44,9 @@ export function createTcgcsvArchive(
   const get = createPacedGet(
     TCGCSV_BASE_URL,
     { "User-Agent": USER_AGENT },
-    { minGapMs: 1500, timeoutMs: 120_000, retryWaitMs: 5000, ...paced },
+    // TCGCSV limits archives more than other requests and throttles for 10 minutes, so a refused
+    // download waits longer than that before it is asked for again.
+    { minGapMs: 10_000, timeoutMs: 120_000, retries: 2, retryWaitMs: 11 * 60_000, ...paced },
   );
   const name = (date: string) => `prices-${date}.ppmd.7z`;
 
