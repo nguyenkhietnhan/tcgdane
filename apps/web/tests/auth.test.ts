@@ -36,36 +36,15 @@ describe("email", () => {
 
 describe("mapAuthError", () => {
   it("maps a duplicate email", () => {
-    expect(mapAuthError({ code: "user_already_exists" })).toMatchObject({
-      field: "email",
-      message: MESSAGES.emailInUse,
-      report: false,
-    });
+    expect(mapAuthError("USER_ALREADY_EXISTS")).toMatchObject({ field: "email", message: MESSAGES.emailInUse, report: false });
   });
 
-  it("maps a weak password", () => {
-    expect(mapAuthError({ code: "weak_password" })).toMatchObject({
-      field: "password",
-      message: MESSAGES.weakPassword,
-    });
+  it("maps a weak and a too long password", () => {
+    expect(mapAuthError("PASSWORD_TOO_SHORT")).toMatchObject({ field: "password", message: MESSAGES.weakPassword });
+    expect(mapAuthError("PASSWORD_TOO_LONG")).toMatchObject({ field: "password", message: MESSAGES.longPassword });
   });
 
-  it("reads the wait time from a rate-limit error", () => {
-    const mapped = mapAuthError({
-      code: "over_email_send_rate_limit",
-      message: "For security purposes, you can only request this after 42 seconds.",
-    });
-    expect(mapped.retryAfterSeconds).toBe(42);
-    expect(mapped.message).toContain("42 seconds");
-  });
-
-  it("falls back to 60 seconds when no time is given", () => {
-    expect(mapAuthError({ code: "over_email_send_rate_limit" }).retryAfterSeconds).toBe(60);
-  });
-
-  it("reports unknown errors without exposing their text", () => {
-    const mapped = mapAuthError({ code: "boom", message: "secret detail" });
-    expect(mapped.report).toBe(true);
-    expect(mapped.message).toBe(MESSAGES.generic);
+  it("reports unknown errors", () => {
+    expect(mapAuthError("BOOM")).toEqual({ message: MESSAGES.generic, report: true });
   });
 });

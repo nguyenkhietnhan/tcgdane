@@ -64,8 +64,8 @@ select results_eq(
       join pg_roles r on r.oid = m.roleid
       join pg_roles u on u.oid = m.member
      where u.rolname = 'tcgdane_app' order by 1$$,
-  $$values ('anon'), ('authenticated')$$,
-  'the app login may switch to anon and authenticated only'
+  $$values ('anon'), ('app_auth'), ('authenticated')$$,
+  'the app login may switch to anon, authenticated and app_auth only'
 );
 set local session authorization tcgdane_app;
 select throws_ok('select 1 from public.game', '42501', null, 'without switching role it reads nothing');
