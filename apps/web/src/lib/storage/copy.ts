@@ -1,0 +1,94 @@
+// Copies the catalog's images into our storage, each one once (SCRUM-130).
+
+import type { Query } from "../jobs-db.ts";
+import { keyFor } from "./keys.ts";
+import type { Storage } from "./storage.ts";
+
+export type ImageTask = { table: "product" | "card_set"; id: number; sourceUrl: string | null; key: string | null };
+
+export type CopySummary = { copied: number; held: number; failures: { what: string; reason: string }[] };
+
+export type CopyStore = {
+  /** Every card with a source image or a recorded copy, and every set with a logo at the source. */
+  listImages(logos: Map<string, string>): Promise<ImageTask[]>;
+  saveKey(task: ImageTask, key: string | null): Promise<void>;
+};
+
+/** `query` runs as `service_role`. */
+export function createCopyStore(query: Query): CopyStore {
+  return {
+    async listImages(logos) {
+      const cards = await query<{ id: number; image_url: string | null; image_key: string | null }>(
+        `select id::int as id, image_url, image_key from public.product
+          where image_url is not null or image_key is not null order by id`,
+      );
+      const sets = await query<{ id: number; code: string; logo_key: string | null }>(
+        `select s.id::int as id, s.code, s.logo_key from public.card_set s
+           join public.game g on g.id = s.game_id where g.slug = 'pokemon' order by s.id`,
+      );
+      return [
+        ...cards.map((c): ImageTask => ({ table: "product", id: c.id, sourceUrl: c.image_url, key: c.image_key })),
+        // A set the source names no logo for keeps what it has.
+        ...sets.flatMap((s): ImageTask[] => {
+          const sourceUrl = logos.get(s.code);
+          return sourceUrl ? [{ table: "card_set", id: s.id, sourceUrl, key: s.logo_key }] : [];
+        }),
+      ];
+    },
+    async saveKey(task, key) {
+      await query(
+        task.table === "product"
+          ? "update public.product set image_key = $2 where id = $1"
+          : "update public.card_set set logo_key = $2 where id = $1",
+        [task.id, key],
+      );
+    },
+  };
+}
+
+/** WebP files start "RIFF", four bytes of length, "WEBP". */
+export function isWebp(body: Uint8Array): boolean {
+  const text = (from: number) => String.fromCharCode(...body.subarray(from, from + 4));
+  return body.length > 12 && text(0) === "RIFF" && text(8) === "WEBP";
+}
+
+export async function copyImages({
+  tasks,
+  storage,
+  download,
+  save,
+  log = () => {},
+}: {
+  tasks: ImageTask[];
+  storage: Storage;
+  download: (sourceUrl: string) => Promise<Uint8Array<ArrayBuffer>>;
+  save: CopyStore["saveKey"];
+  log?: (line: string) => void;
+}): Promise<CopySummary> {
+  const summary: CopySummary = { copied: 0, held: 0, failures: [] };
+  for (const [index, task] of tasks.entries()) {
+    const what = `${task.table} ${task.id}`;
+    try {
+      // The source dropped the image: the card shows the placeholder again.
+      if (task.sourceUrl === null) {
+        await save(task, null);
+        continue;
+      }
+      const key = keyFor(task.sourceUrl);
+      if (!key) throw new Error("the address is not at the image source");
+      if (await storage.has(key)) {
+        summary.held++;
+      } else {
+        const body = await download(task.sourceUrl);
+        if (!isWebp(body)) throw new Error("the answer is not an image");
+        await storage.put(key, body, "image/webp");
+        summary.copied++;
+      }
+      if (task.key !== key) await save(task, key);
+    } catch (error) {
+      summary.failures.push({ what, reason: error instanceof Error ? error.message : String(error) });
+    }
+    if ((index + 1) % 200 === 0) log(`${index + 1} of ${tasks.length} images`);
+  }
+  return summary;
+}

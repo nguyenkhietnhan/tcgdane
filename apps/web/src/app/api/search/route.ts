@@ -5,6 +5,7 @@ import { readAsVisitor } from "@/lib/db";
 import { getUsdVndRate } from "@/lib/fx/rate";
 import { cleanQuery, isSearchable, type RowPrice, type SearchResult } from "@/lib/search/query";
 import { loadRowPrices } from "@/lib/search/row-prices";
+import { imageSrc } from "@/lib/storage/keys";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
       name: row.name,
       number: row.number,
       rarity: row.rarity,
-      imageUrl: row.image_url,
+      imageUrl: imageSrc(row.image_url),
       setName: row.set_name,
       setCode: row.set_code,
     }));

@@ -3,11 +3,14 @@
 import { createPacedGet, SourceError, type PacedOptions } from "../http/paced-fetch.ts";
 
 export const TCGDEX_BASE_URL = "https://api.tcgdex.net/v2/en";
+export const TCGDEX_ASSET_URL = "https://assets.tcgdex.net";
 export const USER_AGENT = "tcgdane-catalog-import/0.1 (catalog import script)";
 
 export type SetListItem = {
   id: string;
   name: string;
+  /** Address of the set's logo, without the file type. */
+  logo?: string | null;
 };
 
 export type SetDetail = {

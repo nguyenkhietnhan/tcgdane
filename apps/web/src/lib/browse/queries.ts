@@ -1,5 +1,6 @@
 import { readAsVisitor } from "@/lib/db";
 import { PAGE_SIZE, pageOffset } from "./pagination";
+import { imageSrc } from "@/lib/storage/keys";
 
 export type SetSummary = {
   gameSlug: string;
@@ -88,7 +89,7 @@ export async function listSetCards(gameSlug: string, code: string, page: number)
       name: row.name,
       number: row.number,
       rarity: row.rarity,
-      imageUrl: row.image_url,
+      imageUrl: imageSrc(row.image_url),
     })),
     total: rows.length > 0 ? Number(rows[0].total_count) : 0,
   };

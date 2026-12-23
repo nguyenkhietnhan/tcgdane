@@ -14,6 +14,9 @@ next-env.d.ts
 .env*
 !.env.example
 
+# Local copy of card images (SCRUM-130)
+.storage/
+
 # Misc
 .DS_Store
 Thumbs.db
@@ -35,3 +38,6 @@ playwright-report/
 e2e/web/results.json
 test-results/
 e2e/**/.auth/
+
+# Downloaded price archives (SCRUM-129)
+.cache/
