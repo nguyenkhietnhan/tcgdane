@@ -26,6 +26,7 @@
     "db:migrate": "npm run db:migrate -w @tcgdane/web",
     "db:seed": "npm run db:seed -w @tcgdane/web",
     "db:test": "npm run db:test -w @tcgdane/web",
+    "test:accounts": "npm run test:accounts -w @tcgdane/web",
     "db:psql": "docker compose exec db psql -U postgres -d tcgdane"
   },
   "devDependencies": {
