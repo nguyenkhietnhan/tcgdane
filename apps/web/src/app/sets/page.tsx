@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Pagination } from "@/components/browse/Pagination";
 import { SetList } from "@/components/browse/SetList";
-import styles from "@/components/browse/browse.module.css";
 import { EmptyState } from "@/components/states/EmptyState";
 import { Loading } from "@/components/states/Loading";
 import { parsePage, totalPages } from "@/lib/browse/pagination";
@@ -27,7 +26,7 @@ async function Content({ searchParams }: Props) {
 
   return (
     <>
-      <h1 className={styles.heading}>Sets</h1>
+      <h1 className="mb-4 text-2xl font-semibold">Sets</h1>
       <SetList sets={items} />
       <Pagination basePath="/sets" page={page} pages={totalPages(total)} />
     </>
