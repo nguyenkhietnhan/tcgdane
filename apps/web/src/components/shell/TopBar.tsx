@@ -6,9 +6,9 @@ import { getCurrency } from "@/lib/currency-server";
 import { SITE_TITLE } from "@/lib/site";
 import { SearchBox } from "@/components/search/SearchBox";
 import { AccountMenu } from "./AccountMenu";
+import { Breadcrumbs } from "./Breadcrumbs";
 import { CurrencySelect } from "./CurrencySelect";
 import { MobileMenu } from "./MobileMenu";
-import { NavLinks, NavList } from "./NavLinks";
 import styles from "./shell.module.css";
 
 /**
@@ -38,11 +38,11 @@ export function TopBar() {
       <Link href="/" className={styles.siteName}>
         {SITE_TITLE}
       </Link>
+      {/* usePathname needs a boundary on dynamic routes. */}
+      <Suspense fallback={null}>
+        <Breadcrumbs />
+      </Suspense>
       <MobileMenu>
-        {/* usePathname needs a boundary on dynamic routes. */}
-        <Suspense fallback={<NavList />}>
-          <NavLinks />
-        </Suspense>
         <SearchBox />
         <Suspense fallback={<CurrencySelect />}>
           <CurrencySlot />

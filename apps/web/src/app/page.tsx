@@ -15,7 +15,7 @@ async function Notice({ searchParams }: { searchParams: SearchParams }) {
 
 export default function Home({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main style={{ padding: "2rem" }}>
+    <main>
       <Suspense fallback={null}>
         <Notice searchParams={searchParams} />
       </Suspense>

@@ -27,8 +27,8 @@ test.describe("guest browsing", () => {
     await test.step("1. Open /portfolio", async () => {
       await page.goto("/portfolio");
       await expect(page.getByRole("heading", { name: "Sign in to continue" })).toBeVisible();
-      // The top bar stays, so a guest can still navigate.
-      await expect(page.getByRole("banner").getByRole("link", { name: "Explore" })).toBeVisible();
+      // The sections stay, so a guest can still navigate.
+      await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Explore" })).toBeVisible();
     });
 
     await test.step("2. Read the links in the prompt", async () => {
