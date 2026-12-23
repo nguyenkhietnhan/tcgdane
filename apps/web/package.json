@@ -12,6 +12,7 @@
     "test": "vitest run",
     "import:catalog": "node --env-file-if-exists=.env.local scripts/import-catalog.ts",
     "ingest:prices": "node --env-file-if-exists=.env.local scripts/ingest-prices.ts",
+    "backfill:prices": "node --env-file-if-exists=.env.local scripts/backfill-prices.ts",
     "ingest:fx": "node --env-file-if-exists=.env.local scripts/ingest-fx.ts",
     "db:migrate": "node --env-file-if-exists=.env.local --env-file-if-exists=../../.env scripts/db-migrate.ts",
     "db:test": "node --env-file-if-exists=../../.env scripts/db-test.ts",
