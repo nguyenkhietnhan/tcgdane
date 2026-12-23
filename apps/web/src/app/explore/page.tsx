@@ -85,7 +85,7 @@ async function Content({ searchParams }: Props) {
       {currency === "VND" ? (
         <p className="text-sm text-ink-muted">{vndRate === null ? NO_RATE_MESSAGE : CONVERTED_NOTE}</p>
       ) : null}
-      <AddedNotice active={params.owned === "no"}>
+      <AddedNotice key={exploreHref(params, 1)} active={params.owned === "no"}>
       {cards.length === 0 ? (
         <EmptyState
           title="No cards found"
