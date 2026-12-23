@@ -17,6 +17,9 @@ next-env.d.ts
 # Local copy of card images (SCRUM-130)
 .storage/
 
+# Downloaded price archives (SCRUM-129)
+.cache/
+
 # Misc
 .DS_Store
 Thumbs.db
