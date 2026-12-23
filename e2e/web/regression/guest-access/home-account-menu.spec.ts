@@ -9,7 +9,7 @@ test.describe("home page account menu", () => {
     // Precondition: a fresh browser context has no session.
     await test.step("1. Open /", async () => {
       await page.goto("/");
-      await expect(page.getByRole("heading", { name: "TCG Dane", level: 1 })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Welcome to TCG Dane", level: 1 })).toBeVisible();
       await expect(page.getByText("Pokémon TCG portfolio tracker. Coming soon.")).toBeVisible();
     });
 
@@ -40,7 +40,7 @@ test.describe("home page account menu", () => {
 
       await test.step("1. Open /", async () => {
         await page.goto("/");
-        await expect(page.getByRole("heading", { name: "TCG Dane", level: 1 })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Welcome to TCG Dane", level: 1 })).toBeVisible();
       });
 
       await test.step("2. Look at the account menu", async () => {
