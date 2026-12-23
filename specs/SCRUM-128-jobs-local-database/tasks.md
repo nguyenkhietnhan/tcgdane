@@ -6,3 +6,9 @@
 - [X] T004 Tests
 - [X] T005 Docs
 - [X] T006 Real run; lint, typecheck, test, db:test, build
+
+## Review fixes (round 1)
+
+- [X] T007 Connection errors reduced to their code
+- [X] T008 Verified encryption required for another computer
+- [X] T009 Query timeout and keepalive
