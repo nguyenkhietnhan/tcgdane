@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type FocusEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type FocusEvent, type KeyboardEvent } from "react";
 import { track } from "@/lib/analytics/track";
 import { cleanQuery, isSearchable, type SearchResult } from "@/lib/search/query";
 import type { Currency } from "@/lib/currency";
@@ -20,6 +20,7 @@ export function SearchBox() {
   const [recent, setRecent] = useState<string[]>([]);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const tracked = useRef("");
 
   const cleaned = cleanQuery(value);
   const searchable = isSearchable(cleaned);
@@ -58,7 +59,9 @@ export function SearchBox() {
   function remember(term: string) {
     if (!isSearchable(term)) return;
     setRecent(addRecent(term));
-    track({ name: "search" });
+    // Enter, then opening a result, is one search.
+    if (tracked.current !== term) track({ name: "search" });
+    tracked.current = term;
   }
 
   function onSubmit(event: FormEvent) {
