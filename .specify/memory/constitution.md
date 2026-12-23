@@ -95,16 +95,21 @@ Rationale: wrong price math destroys trust in a portfolio tracker.
 
 ## Technology and Product Constraints
 
-- Planned stack (`planning/vibehost-migration-plan.md`, a draft until the owner approves it):
-  Next.js with Tailwind; PostgreSQL and the app on the MatBao Vibe Host Basic plan, with sign-in
-  handled in the app (Google, and email and password with verification); Cloudflare in front for
-  DNS, TLS and caching; Cloudflare R2 for images; daily jobs on GitHub Actions unless the host
-  offers scheduled jobs; Sentry; web analytics. A plan that departs from this stack MUST state why.
+- Stack in the code on `dev`: Next.js; PostgreSQL with the schema and row-level security in `db/`;
+  sign-in in the app with Better Auth (email and password with verification, and Google); mail over
+  SMTP, to a local inbox in development; images through a storage adapter (a local folder, or
+  Cloudflare R2); daily jobs on GitHub Actions; Sentry. Every address and secret comes from an
+  environment variable.
+- Planned hosting (`planning/vibehost-migration-plan.md`, a draft until the owner approves it): the
+  app and PostgreSQL on the MatBao Vibe Host Basic plan, Cloudflare in front for DNS, TLS and
+  caching, R2 for images, Tailwind for the interface, web analytics. A plan that departs from this
+  stack MUST state why.
 - The move depends on the host allowing database roles and row-level security and outside access
   for the jobs (questions Q1 and Q2 of the plan). If it does not, the fallback is to keep Supabase
   and move only the web app.
-- Until the move is done and checked, the Next.js on Vercel and Supabase app stays deployed as the
-  fallback (the domain can be switched back). Its rules in `apps/web/CLAUDE.md` apply to it.
+- Until the move is done and checked, the older Next.js on Vercel and Supabase app (on `main`)
+  stays deployed as the fallback (the domain can be switched back). `supabase/` is its schema and
+  is not changed.
 - The host runs the server; we MUST still keep a database backup we can download, store a copy
   off the host, and test one restore before the domain is switched. Files the app writes at
   runtime are not backed up by the host, so images MUST live on our own object storage.
@@ -143,7 +148,10 @@ Rationale: wrong price math destroys trust in a portfolio tracker.
   deviation MUST be written down in the plan with its justification.
 - `CLAUDE.md` holds runtime development guidance and MUST stay consistent with this document.
 
-**Version**: 2.1.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-21
+**Version**: 2.2.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-23
+
+Amendment 2.2.0 (2026-12-23, SCRUM-133): the stack description follows the code (plain
+PostgreSQL, Better Auth, local inbox, storage adapter). No principle changes.
 
 Amendment 2.1.0 (2026-12-21): drops the Rails rebuild and the MatBao Cloud Server (N3, N6). The
 stack is Next.js on MatBao Vibe Host with the database and sign-in moved off Supabase (draft plan
