@@ -8,6 +8,7 @@ import { type AddHoldingResult, addHolding } from "@/app/cards/[id]/actions";
 import { type Currency, CURRENCIES } from "@/lib/currency";
 import { CONDITIONS, FIRST_DATE } from "@/lib/portfolio/holding";
 import { PORTFOLIO_MESSAGES } from "@/lib/portfolio/name";
+import { track } from "@/lib/analytics/track";
 import styles from "./portfolio.module.css";
 
 const noSubscription = () => () => {};
@@ -95,6 +96,7 @@ export function AddHoldingForm({ cardId, portfolios, variants, currency, initial
         });
         if (result.status === "error") setFailed(result);
         else {
+          track({ name: "add" });
           setSaved({ status: result.status, quantity: amount.trim(), id: target.id, name: target.name });
           setQuantity("1");
         }
