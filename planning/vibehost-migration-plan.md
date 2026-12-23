@@ -1,52 +1,67 @@
-# Kế hoạch chuyển TCG Dane sang Vibe Host (Cách B)
+# Plan to move TCG Dane to Vibe Host (Option B)
 
-Trạng thái: **Bản nháp, chờ chủ dự án duyệt.** Ngày 2026-12-21.
-> **Cập nhật 2026-12-23:** thứ tự làm việc đã đổi sang `planning/tcgdane-local-first-plan.md` (làm hết ở local, lên host sau cùng). Giai đoạn 0 (Q1-Q6) dời xuống cuối; các giai đoạn 1-6 giữ nguyên nội dung.
-Căn cứ: trang https://www.matbao.net/hosting/vibe-hosting (đọc ngày 2026-12-21), so sánh hobbyai và Collectr, mã nguồn hiện tại.
-Quy ước: `[Observed]` là thấy trên trang hoặc trong code; `[Inferred]` là suy đoán; `[Unknown]` là chưa có thông tin.
+Status: **Draft, waiting for the project owner's approval.** Dated 2026-12-21.
+> **Update 2026-12-23:** the order of work changed to `planning/tcgdane-local-first-plan.md` (do everything locally, move to the host last). Phase 0 (Q1-Q6) moves to the end; the content of phases 1-6 is unchanged.
+Basis: the page https://www.matbao.net/hosting/vibe-hosting (read on 2026-12-21), the comparison of hobbyai and Collectr, and the current source code.
+Convention: `[Observed]` means seen on the page or in the code; `[Inferred]` means a guess; `[Unknown]` means no information yet.
 
-## 1. Quyết định của chủ dự án
+## 1. Decisions of the project owner
 
-- Dùng stack mục 2 của bản so sánh: Next.js, Tailwind, PostgreSQL, Redis (sau), Cloudflare, R2, GitHub Actions, Sentry, analytics.
-- Dời **cả database và đăng nhập** vào Vibe Host (Cách B), bỏ Supabase.
-- Hosting: Vibe Host gói Basic (119.200 đ/tháng khuyến mãi đến 31/12/2026, giá gia hạn chưa ghi).
-- Hướng Rails đã bỏ (2026-12-21). Yêu cầu sản phẩm nằm ở `planning/tcgdane-prd-v3.md`.
+- Use the stack from section 2 of the comparison: Next.js, Tailwind, PostgreSQL, Redis (later), Cloudflare, R2, GitHub Actions, Sentry, analytics.
+- Move **both the database and sign-in** to Vibe Host (Option B) and drop Supabase.
+- Hosting: Vibe Host Basic plan (119,200 VND per month, promotional until 2026-12-31; the renewal price is not stated).
+- The Rails direction was dropped (2026-12-21). The product requirements are in `planning/tcgdane-prd-v3.md`.
 
-## 2. Phải xác nhận với Mắt Bão trước (dùng 7 ngày thử)
+## 2. To confirm with MatBao first (using the 7-day trial)
 
-Các câu này quyết định Cách B có làm được không. Chưa trả lời thì chưa viết dòng code nào.
+These questions decide whether Option B can be built. Until they are answered, no line of code is written.
 
-| # | Câu hỏi | Vì sao quan trọng |
+| # | Question | Why it matters |
 |---|---|---|
-| Q1 | Tài khoản database có tạo được role, bật row-level security, cài extension (`pg_trgm`, `pgcrypto`...) không? | Schema hiện tại dùng RLS, role riêng và hàm security definer. |
-| Q2 | Database có mở kết nối từ ngoài (GitHub Actions) không, và có IP allow-list không? | Job giá, FX, catalog đang chạy từ GitHub Actions bằng service role. |
-| Q3 | Có cron hoặc worker chạy nền trên host không? | Nếu có thì job giá chạy ngay trên host. |
-| Q4 | Phiên bản Node.js và PostgreSQL có chọn được không? (cần Node 24, Postgres 16 trở lên) | Repo yêu cầu Node 24. |
-| Q5 | Giá gia hạn, băng thông, giới hạn kết nối database? | Chưa ghi trên trang. |
-| Q6 | Có gửi email xác minh và đặt lại mật khẩu được không (SMTP)? | Supabase đang gửi giúp. |
+| Q1 | Can the database account create roles, enable row-level security and install extensions (`pg_trgm`, `pgcrypto`, ...)? | The current schema uses RLS, its own roles and security definer functions. |
+| Q2 | Does the database accept outside connections (GitHub Actions), and is there an IP allow-list? | The price, FX and catalog jobs run from GitHub Actions with the service role. |
+| Q3 | Is there cron or a background worker on the host? | If so, the price job can run right on the host. |
+| Q4 | Can the Node.js and PostgreSQL versions be chosen? (Node 24 and Postgres 16 or later are needed) | The repo requires Node 24. |
+| Q5 | Renewal price, bandwidth and the database connection limit? | Not stated on the page. |
+| Q6 | Can verification and password reset emails be sent (SMTP)? | Supabase sends them today. |
 
-## 3. Việc phải làm
+### Trial test results (2026-12-23)
 
-| Giai đoạn | Việc | Ghi chú |
+Tested on a PostgreSQL 16 database created in the free trial (probe script run with `psql` through Docker).
+
+| # | Result | Notes |
 |---|---|---|
-| 0 | Trả lời Q1-Q6, dựng thử một app Next.js trống và một Postgres trên bản dùng thử | Cổng chặn. |
-| 1 | Database | Tạo schema lại từ 17 migration trong `supabase/migrations/`. Thay `auth.users` bằng bảng người dùng của app. Thay `auth.uid()` bằng hàm đọc id người dùng từ cài đặt của phiên kết nối, để giữ RLS và các bài test cách ly dữ liệu. Tự tạo các role `anon`, `authenticated`, `service_role` nếu Q1 cho phép. |
-| 2 | Lớp truy cập dữ liệu | Thay `@supabase/supabase-js` và `@supabase/ssr` bằng một client Postgres (`postgres` hoặc `pg`). 237 chỗ trong 58 file (nhiều nhất: `portfolio/actions.ts`, `dashboard-data.ts`, `add.ts`, `change.ts`). Nhiều logic đã nằm trong hàm database nên chỉ cần gọi lại. |
-| 3 | Đăng nhập | Dùng Better Auth: Google và email + mật khẩu có xác minh email (theo N5, N9). Viết lại `sign-in`, `sign-up`, `forgot-password`, `reset-password`, `auth/confirm`, `proxy.ts`. Cần dịch vụ gửi email (Q6). |
-| 4 | Job dữ liệu | Đổi `scripts/` và `src/lib/{catalog,prices,fx}` sang kết nối Postgres trực tiếp. Chạy từ GitHub Actions nếu Q2 đồng ý, ngược lại chạy trên host (Q3). |
-| 5 | Kiểm thử | Test pgTAP chạy trên Postgres Docker thường, không dùng `supabase test db`. Viết lại các test Vitest đang mock Supabase (khoảng 25 file). Sửa job `database` trong CI. Giữ ít nhất test đăng nhập, quyền sở hữu dữ liệu, tính tiền. |
-| 6 | Giao diện | Thêm Tailwind, làm dần theo bố cục hobbyai và Collectr. Làm song song hoặc sau giai đoạn 5. |
-| 7 | Chuyển | Nhập repo từ GitHub, cấu hình biến môi trường, Cloudflare trước tên miền, analytics. Cutover khi mọi kiểm thử xanh. |
+| Q1 | **Pass** `[Observed]` | The default database user is a superuser (`rolsuper`, `rolcreaterole`, `rolbypassrls` all true). Created the roles `anon`, `authenticated`, `service_role` (bypassrls), `app_auth` and a login role, and `grant` between roles worked. `pg_trgm` 1.6 and `pgcrypto` 1.3 installed. RLS with `set_config('app.user_id', ..., true)` returned exactly one row, and a `security definer` function ran. |
+| Q2 | **Yes, but weak security** `[Observed]` | The "External connection" switch gives host `n4.vibehost.one`, port 30000, reachable from a personal machine. There is an IP allow-list, but an empty list accepts any address. The connection is **not encrypted** (no TLS; `sslmode=disable` is required). GitHub Actions uses wide, changing IP ranges, so an allow-list cannot lock it down; with an empty list the `service_role` password crosses the Internet in plain text. Preferred direction: run the price, FX and catalog jobs on the host (Q3), or ask MatBao about TLS. |
+| Q3 | **Unknown** `[Unknown]` | A website must be running on the host before its cron/worker options appear. Check after buying. |
+| Q4 | **Partial** `[Observed]` | PostgreSQL 14, 15 and 16 can be chosen (use 16; the version was 16.16). Node.js: unknown, check when deploying a website. Redis 7.2 is available for later. |
+| Q5 | **Partial** `[Observed]` | The database allows at most 100 connections. The Trial plan has 1 GB of storage shared across the account. A database is backed up only when linked to a website. Renewal price and bandwidth: unknown, see the price table under "Upgrade plan". |
+| Q6 | **Unknown** `[Unknown]` | No SMTP setting seen. Ask MatBao whether ports 465/587 are blocked; if they are, use an outside SMTP service. Check after buying. |
 
-## 4. Rủi ro
+Provisional conclusion: Q1 and Q2 do not block Option B, so there is no need to fall back to Option A. Three items remain to confirm after buying a plan: Q3, Q6 and Node 24 (Q4).
 
-- **Mốc 24/12 không kịp cho Cách B.** Giai đoạn 1 đến 5 là thay lớp nền của app. Đề xuất: giữ bản Vercel + Supabase đang chạy làm dự phòng (đúng như `CLAUDE.md` ghi) và đặt ngày chuyển mới sau khi qua giai đoạn 5.
-- Nếu Q1 hoặc Q2 trả lời "không", Cách B bị chặn. Khi đó quay về Cách A (giữ Supabase, chỉ chuyển web).
-- Người dùng cũ không được chuyển sang (giống N10); mật khẩu Supabase không mang sang được. Cần chủ dự án xác nhận chấp nhận.
-- Khuyến mãi hết 31/12/2026, giá sau đó chưa biết.
-- File app ghi lúc chạy không được backup: ảnh để trên R2, không để trên ổ host.
-- Backup database của host là theo lịch; cần thử khôi phục một lần trước khi cutover.
+## 3. Work to do
 
-## 5. Việc chưa làm
+| Phase | Work | Notes |
+|---|---|---|
+| 0 | Answer Q1-Q6, and set up a blank Next.js app and a Postgres on the trial | Gate. |
+| 1 | Database | Rebuild the schema from the 17 migrations in `supabase/migrations/`. Replace `auth.users` with the app's own user table. Replace `auth.uid()` with a function that reads the user id from the connection session settings, to keep RLS and the data isolation tests. Create the roles `anon`, `authenticated` and `service_role` ourselves if Q1 allows. |
+| 2 | Data access layer | Replace `@supabase/supabase-js` and `@supabase/ssr` with a Postgres client (`postgres` or `pg`). 237 places in 58 files (most: `portfolio/actions.ts`, `dashboard-data.ts`, `add.ts`, `change.ts`). Much of the logic already lives in database functions, so it only needs to be called again. |
+| 3 | Sign-in | Use Better Auth: Google, and email plus password with email verification (per N5, N9). Rewrite `sign-in`, `sign-up`, `forgot-password`, `reset-password`, `auth/confirm` and `proxy.ts`. Needs an email sending service (Q6). |
+| 4 | Data jobs | Change `scripts/` and `src/lib/{catalog,prices,fx}` to connect to Postgres directly. Run from GitHub Actions if Q2 agrees, otherwise run on the host (Q3). |
+| 5 | Testing | Run the pgTAP tests on a plain Docker Postgres, not with `supabase test db`. Rewrite the Vitest tests that mock Supabase (about 25 files). Fix the `database` job in CI. Keep at least the sign-in, data ownership and money calculation tests. |
+| 6 | Interface | Add Tailwind and follow the hobbyai and Collectr layouts step by step. Do in parallel with or after phase 5. |
+| 7 | Move | Import the repo from GitHub, set the environment variables, put Cloudflare in front of the domain, add analytics. Cut over when all tests are green. |
 
-Chưa sửa code, chưa mua gói. `CLAUDE.md`, hiến pháp và README đã cập nhật. Sau khi chủ dự án duyệt kế hoạch này, tách giai đoạn thành việc cần làm.
+## 4. Risks
+
+- **The 24 December date cannot be met for Option B.** Phases 1 to 5 replace the foundation of the app. Proposal: keep the current Vercel + Supabase version running as the fallback (as `CLAUDE.md` says) and set a new move date after phase 5.
+- If Q1 or Q2 is answered "no", Option B is blocked. In that case go back to Option A (keep Supabase, move only the web app).
+- Existing users are not moved (same as N10); Supabase passwords cannot be carried over. The project owner needs to confirm this is accepted.
+- The promotion ends on 2026-12-31, and the price after that is unknown.
+- Files the app writes at run time are not backed up: keep images on R2, not on the host disk.
+- The host's database backup is on a schedule; a restore must be tried once before the cutover.
+
+## 5. Not done yet
+
+No code changed and no plan bought. `CLAUDE.md`, the constitution and the README are updated. After the project owner approves this plan, split the phases into tasks.
