@@ -5,24 +5,37 @@ import type { CardDetailData } from "@/lib/browse/card";
 
 const getSessionUser = vi.fn();
 vi.mock("@/lib/auth-server/session", () => ({ getSessionUser: () => getSessionUser() }));
+const listPortfolios = vi.fn();
+vi.mock("@/lib/db", () => ({ withUser: (_: string, run: () => unknown) => run() }));
+vi.mock("@/lib/portfolio/list", () => ({ listPortfolios: () => listPortfolios() }));
+vi.mock("@/lib/currency-server", () => ({ getCurrency: async () => "USD" }));
+vi.mock("@/components/portfolio/AddHoldingForm", () => ({ AddHoldingForm: () => "the form" }));
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 vi.mock("@/components/auth/SignInPrompt", () => ({ SignInPrompt: () => "sign in" }));
 
-const card = { id: 5, variants: [{ id: 1 }] } as unknown as CardDetailData;
+const card = { id: 5, variants: [{ id: 1, finish: "Normal", language: "en", grade: null }] } as unknown as CardDetailData;
 const show = async () => renderToStaticMarkup(await AddHolding({ card }));
 
-beforeEach(() => getSessionUser.mockReset());
+beforeEach(() => {
+  getSessionUser.mockReset();
+  listPortfolios.mockReset();
+  listPortfolios.mockResolvedValue([{ id: "p1", name: "Main" }]);
+});
 
-describe("the card page's add part while collections are on Supabase (SCRUM-124)", () => {
-  it("tells a signed-in collector that adding is unavailable, with no form", async () => {
+describe("the card page's add part", () => {
+  it("gives a signed-in collector the form", async () => {
     getSessionUser.mockResolvedValue({ id: "u1" });
-    const html = await show();
-    expect(html).toContain(ADD_UNAVAILABLE);
-    expect(html).not.toMatch(/<form|<input|<select|<button/);
+    expect(await show()).toContain("the form");
   });
 
-  it("still asks a signed-out visitor to sign in", async () => {
+  it("says adding is unavailable when the portfolios cannot be read", async () => {
+    getSessionUser.mockResolvedValue({ id: "u1" });
+    listPortfolios.mockRejectedValue(new Error("down"));
+    expect(await show()).toContain(ADD_UNAVAILABLE);
+  });
+
+  it("asks a signed-out visitor to sign in", async () => {
     getSessionUser.mockResolvedValue(null);
     expect(await show()).toBe("sign in");
   });
