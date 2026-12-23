@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useContext, useState, useSyncExternalStore, useTransition } from "react";
 import { quickAdd, type QuickAddResult } from "@/app/cards/[id]/actions";
 import { Dialog } from "@/components/ui/Dialog";
+import { track } from "@/lib/analytics/track";
 import type { CardSummary } from "@/lib/cards/card";
 import { PORTFOLIO_MESSAGES } from "@/lib/portfolio/name";
 import { withReturnPath } from "@/lib/return-path";
@@ -34,7 +35,10 @@ export function AddCardButton({ card }: { card: CardSummary }) {
       try {
         const answer = await quickAdd(card.id, variantId, localToday());
         // By now the card, and this button with it, may be off the page.
-        if (answer.status === "added") announce?.(`Added 1 ${card.name} (${finish}) to ${answer.portfolio}`);
+        if (answer.status === "added") {
+          track({ name: "add" });
+          announce?.(`Added 1 ${card.name} (${finish}) to ${answer.portfolio}`);
+        }
         setResult(answer);
       } catch (error) {
         Sentry.captureException(error);

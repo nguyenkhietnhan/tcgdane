@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type FocusEvent, type KeyboardEvent } from "react";
+import { track } from "@/lib/analytics/track";
 import { cleanQuery, isSearchable, type SearchResult } from "@/lib/search/query";
 import type { Currency } from "@/lib/currency";
 import { addRecent, clearRecent, loadRecent } from "@/lib/search/recent";
@@ -55,7 +56,9 @@ export function SearchBox() {
   else view = { kind: "results", ...answer.found };
 
   function remember(term: string) {
-    if (isSearchable(term)) setRecent(addRecent(term));
+    if (!isSearchable(term)) return;
+    setRecent(addRecent(term));
+    track({ name: "search" });
   }
 
   function onSubmit(event: FormEvent) {

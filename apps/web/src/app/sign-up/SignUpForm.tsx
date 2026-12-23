@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useState, useTransition } from "react";
+import { track } from "@/lib/analytics/track";
 import { MESSAGES, RESEND_COOLDOWN_SECONDS, normalizeEmail } from "@/lib/auth";
 import { withReturnPath } from "@/lib/return-path";
 import { resendVerification, signUp } from "./actions";
@@ -17,6 +18,10 @@ export function SignUpForm({
 }) {
   const [state, action, pending] = useActionState(signUp, IDLE);
   const [resentTo, setResentTo] = useState<string>();
+  // An account was asked for; the address is not recorded.
+  useEffect(() => {
+    if (state.status === "check-email") track({ name: "sign_up" });
+  }, [state.status]);
 
   if (state.status === "check-email") {
     return <CheckEmail email={state.email} />;
