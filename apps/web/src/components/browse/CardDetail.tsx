@@ -42,7 +42,7 @@ export function CardDetail({ card, now, currency = "USD", vndRate = null }: Prop
   return (
     <article className={styles.detail}>
       {card.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- remote catalog image, no loader configured
+        // eslint-disable-next-line @next/next/no-img-element -- our stored copy, served as it is
         <img src={card.imageUrl} alt={card.name} className={styles.detailImage} />
       ) : (
         <span className={styles.detailImage} role="img" aria-label="No image available" />

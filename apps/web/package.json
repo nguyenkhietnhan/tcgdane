@@ -12,6 +12,7 @@
     "test": "vitest run",
     "import:catalog": "node --env-file-if-exists=.env.local scripts/import-catalog.ts",
     "ingest:prices": "node --env-file-if-exists=.env.local scripts/ingest-prices.ts",
+    "copy:images": "node --env-file-if-exists=.env.local scripts/copy-images.ts",
     "backfill:prices": "node --env-file-if-exists=.env.local scripts/backfill-prices.ts",
     "ingest:fx": "node --env-file-if-exists=.env.local scripts/ingest-fx.ts",
     "db:migrate": "node --env-file-if-exists=.env.local --env-file-if-exists=../../.env scripts/db-migrate.ts",
@@ -21,6 +22,7 @@
   },
   "dependencies": {
     "@sentry/nextjs": "^11.26.0",
+    "aws4fetch": "^1.0.20",
     "better-auth": "^1.7.31",
     "next": "16.5.1",
     "nodemailer": "^11.1.0",

@@ -9,7 +9,7 @@ export function CardGrid({ cards }: { cards: SetCard[] }) {
         <li key={card.id}>
           <Link href={`/cards/${card.id}`} className={styles.cardLink}>
             {card.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- remote catalog image, no loader configured
+              // eslint-disable-next-line @next/next/no-img-element -- our stored copy, served as it is
               <img src={card.imageUrl} alt={card.name} loading="lazy" className={styles.cardImage} />
             ) : (
               <span className={styles.cardImage} aria-hidden="true" />

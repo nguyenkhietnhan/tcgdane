@@ -9,6 +9,7 @@ import {
   variantPrice,
 } from "@/lib/browse/history";
 import { type Query, readAsVisitor } from "@/lib/db";
+import { imageSrc } from "@/lib/storage/keys";
 
 export type CardVariant = {
   id: number;
@@ -80,7 +81,7 @@ export function mapCard(row: CardRow, runs: PriceRunRow[] = []): CardDetailData 
     name: row.name,
     number: row.number,
     rarity: row.rarity,
-    imageUrl: row.image_url,
+    imageUrl: imageSrc(row.image_url),
     set: { gameSlug: game.slug, code: set.code, name: set.name },
     variants,
   };
@@ -88,7 +89,7 @@ export function mapCard(row: CardRow, runs: PriceRunRow[] = []): CardDetailData 
 
 // The card with its set, variants, checks and price history as one row. Points are newest first.
 const CARD_SQL = `
-  select p.id, p.name, p.number, p.rarity, p.image_url,
+  select p.id, p.name, p.number, p.rarity, p.image_key as image_url,
     json_build_object('code', s.code, 'name', s.name, 'game', json_build_object('slug', g.slug)) as card_set,
     coalesce((
       select json_agg(json_build_object(
