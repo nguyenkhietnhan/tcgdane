@@ -98,7 +98,7 @@ export default function Home({ searchParams }: { searchParams: SearchParams }) {
           maxLength={100}
           className="h-11 min-w-0 flex-1 rounded-control border border-line bg-soft px-3 text-[15px] text-ink"
         />
-        <button type="submit" className="h-11 cursor-pointer rounded-control border-0 bg-primary px-4 font-semibold text-white">
+        <button type="submit" className="h-11 cursor-pointer rounded-control border-0 bg-primary px-4 font-semibold text-on-primary">
           Search
         </button>
       </form>
