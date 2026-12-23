@@ -4,46 +4,45 @@ A portfolio tracker for Pokémon TCG collectors, modelled on the feature set of 
 
 ## Status
 
-**Move to Vibe Host (planned, draft, 2026-12-21).** The Rails rebuild is dropped. The owner plans to keep Next.js and move it to the MatBao Vibe Host Basic plan, with PostgreSQL and sign-in moved off Supabase. The plan, its open questions for the host and its risks are in [planning/vibehost-migration-plan.md](planning/vibehost-migration-plan.md); no code has changed yet and the 2026-12-24 date no longer applies. Until the move is done, the Next.js and Supabase app described below stays deployed as the fallback, and the Development, Database, Delivery and Error monitoring sections describe that app only.
-
-**Current Next.js app.** Work done so far: Sprint 0. The repo holds the product requirements, sprint plan and backlog, plus a Next.js app with CI (F-01, SCRUM-13), a navigation shell with placeholder pages and Sentry error monitoring (F-04, SCRUM-16), the database schema (F-02, SCRUM-14) and email sign-up with verification (A-01, SCRUM-18) and a script that imports the Pokémon catalog from TCGdex (C-01, SCRUM-21; `npm run import:catalog`). Sign-in, sign-out and password reset (A-02) are built too.
+The app is being rebuilt **locally first**: Next.js on plain PostgreSQL with sign-in in the app, deployed to the MatBao Vibe Host Basic plan last ([local-first plan](planning/tcgdane-local-first-plan.md), [migration plan](planning/vibehost-migration-plan.md); both drafts). On `dev`, sign-up with email verification, sign-in, password reset, account deletion, catalog search and set browsing, daily prices with history charts in USD or VND, and portfolios with cost, gain/loss, a manual price and a dashboard work locally. The older Next.js and Supabase app on `main` stays deployed on Vercel as the fallback.
 
 ## Development
 
-Requires Node.js 24 and npm. The repository is an npm workspace: the web app is in `apps/web/`, and `e2e/web/` holds the Playwright browser tests, and `supabase/`, `planning/`, `specs/` and `scripts/` stay at the root. Run every command from the root; the root scripts forward to the app.
+Requires Node.js 24, npm and Docker. The repository is an npm workspace: the web app is in `apps/web/`, the database in `db/`, and the Playwright browser tests in `e2e/web/`. Run every command from the root; the root scripts forward to the app.
+
+First run:
+
+1. `npm ci`
+2. `npm run db:up` (PostgreSQL 16 and a mail inbox at http://localhost:8025), then `npm run db:reset` (builds the schema from `db/migrations/`)
+3. Copy `apps/web/.env.example` to `apps/web/.env.local` and set `DATABASE_URL`, `JOB_DATABASE_URL`, `APP_URL`, `BETTER_AUTH_SECRET`, `MAIL_HOST` and `MAIL_PORT` (the comments there give the local values). Real secrets are never committed.
+4. `npm run db:seed` for test data, or `npm run import:catalog`, `npm run ingest:fx` and `npm run ingest:prices` for real data
+5. `npm run dev` and open http://localhost:3000. Verification and reset emails arrive in the local inbox.
 
 | Command | What it does |
 |---|---|
-| `npm ci` | Install dependencies |
-| `npm run dev` | Start the dev server at http://localhost:3000 |
-| `npm run build` | Production build |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript check, no output files |
+| `npm run dev` / `npm run build` | Dev server / production build |
+| `npm run lint` / `npm run typecheck` | ESLint / TypeScript check |
 | `npm test` | Vitest, single run. Fails if no tests are found. |
-| `npm run e2e` | Playwright browser tests in `e2e/web` (starts the app itself). Run `npx playwright install chromium` once first. |
+| `npm run test:accounts` | Sign-in and ownership tests on a real, throwaway database |
+| `npm run e2e` | Playwright browser tests (their own throwaway database; starts the app itself). Run `npx playwright install chromium` once first. |
+| `npm run db:test` | Database (pgTAP) tests on a throwaway database |
+| `npm run db:migrate` / `npm run db:psql` / `npm run db:down` | Apply new migrations / SQL prompt / stop the services, keeping the data |
+| `npm run backfill:prices` | Price history since 2024-02-08 (needs 7-Zip; several GB) |
+| `npm run copy:images` | Copy card images and set logos into our storage |
 
-For the local-first build (with Docker running): `npm run db:up` starts PostgreSQL 16 and a mail inbox (http://localhost:8025); with `npm run dev` that is the empty database and the home page. `npm run db:psql` opens a SQL prompt, `npm run db:down` stops both and keeps the data, `npm run db:reset` empties the database and builds the schema from `db/migrations/`, `npm run db:migrate` applies new migrations only, and `npm run db:test` runs the database tests in `db/tests/`. `npm run import:catalog`, `npm run ingest:prices` and `npm run ingest:fx` fill it with real data (set `JOB_DATABASE_URL`), or `npm run db:seed` adds test data; with `DATABASE_URL` set in `apps/web/.env.local` (see `apps/web/.env.example`), sets, cards and search come from this database. Sign-up and sign-in use this database and the mail inbox too (they also need `APP_URL`, `BETTER_AUTH_SECRET`, `MAIL_HOST` and `MAIL_PORT`). Collections still need Supabase, and portfolios and adding a card are unavailable on `dev` until they move.
+## Services
 
-Copy `apps/web/.env.example` to `apps/web/.env.local` for local values. Real secrets are never committed.
-
-## Database
-
-Supabase Postgres. Tables and access rules are SQL migrations in `supabase/migrations/`, with tests in `supabase/tests/database/`. Running them locally needs Docker:
-
-| Command | What it does |
-|---|---|
-| `npx supabase db start` | Start an empty local database and apply all migrations |
-| `npx supabase test db` | Run the database tests |
-| `npx supabase db reset` | Rebuild from empty after changing a migration |
-
-To apply new migrations to the hosted project: `npx supabase login`, `npx supabase link --project-ref <project ref>`, then `npx supabase db push --remote --dry-run` to preview and `npx supabase db push --remote` to apply. Without `--remote`, the command targets the local database.
+- **Database:** PostgreSQL 16. Tables and access rules (row-level security) are SQL migrations in `db/migrations/`, with tests in `db/tests/`.
+- **Sign-in:** Better Auth inside the app: email and password with verification, and Google when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set.
+- **Mail:** SMTP from `MAIL_HOST`/`MAIL_PORT`; locally a Mailpit inbox.
+- **Images:** a storage adapter: a local folder now, Cloudflare R2 (`STORAGE_MODE=r2`) at deploy.
 
 ## Delivery
 
-- GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check and tests, the database tests, and the Playwright browser tests (job `e2e-web`, not a required check until it is stable), on every pull request and push to `main`.
-- Vercel (free plan) deploys `main` to production and gives each pull request a preview address. The Vercel project's Root Directory is `apps/web`, with source files outside the root directory included.
-- Working rule: changes reach `main` through a pull request and are merged only when the checks are green. GitHub's free plan cannot enforce this on a private repository (branch protection and rulesets return a 403 asking for GitHub Pro), so it is a personal rule, not a technical block.
-- Previews are behind Vercel login (Deployment Protection). To check one from the terminal, create a Protection Bypass for Automation secret in Vercel (Project Settings > Deployment Protection), put it in `.env.local` at the repository root (or in `apps/web/.env.local`) as `VERCEL_AUTOMATION_BYPASS_SECRET=...` (ignored by git; a fresh clone needs its own copy), then run `scripts/check-preview.sh [PR number]`. It finds the preview link on the pull request and checks for HTTP 200 and the page title.
+- GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check and tests and the database tests on every pull request and push to `main`; the Playwright tests (job `e2e-web`, not a required check) run on push to `main` and by hand.
+- Vercel (free plan) deploys `main` (the fallback app) and gives each pull request a preview address. The Vercel project's Root Directory is `apps/web`, with source files outside the root directory included. A preview of the new app needs a database, which it does not have yet.
+- Working rule: changes reach `dev` through a pull request and are merged only when the checks are green; the owner updates `main` from `dev`. GitHub's free plan cannot enforce this on a private repository, so it is a personal rule, not a technical block.
+- Previews are behind Vercel login (Deployment Protection). To check one from the terminal, create a Protection Bypass for Automation secret in Vercel (Project Settings > Deployment Protection), put it in `.env.local` at the repository root (or in `apps/web/.env.local`) as `VERCEL_AUTOMATION_BYPASS_SECRET=...` (ignored by git), then run `scripts/check-preview.sh [PR number]`.
 
 ## Error monitoring
 
@@ -52,7 +51,7 @@ Errors in the browser and on the server are sent to Sentry (free plan), labelled
 Setup:
 
 1. Create a Sentry project (platform Next.js) and turn on "Prevent Storing of IP Addresses" in its Security & Privacy settings.
-2. In the Vercel project settings, add the variables below for Preview and Production, then redeploy.
+2. In the host's settings (Vercel: Preview and Production), add the variables below, then redeploy.
 
 | Variable | Needed for |
 |---|---|
@@ -63,26 +62,28 @@ Setup:
 
 - **Users:** collectors in the United States and Vietnam, with prices in USD or VND.
 - **Platform:** responsive web app, English only. iOS and Android come later.
-- **MVP (current app):** email sign-up, Pokémon catalog search and set browsing, daily-updated prices with history charts, portfolios with cost basis and gain/loss, manual price override, a dashboard, and account deletion.
-- **Not in the MVP (current app):** card scanner, trade analyzer, social features, paid plan, other games, Google and Apple sign-in.
+- **MVP:** email sign-up (and Google), Pokémon catalog search and set browsing, daily-updated prices with history charts, portfolios with cost basis and gain/loss, manual price override, a dashboard, and account deletion.
+- **Not in the MVP:** card scanner, trade analyzer, social features, paid plan, other games, Apple sign-in.
 - **Launch after the move (PRD v3 scope):** the same scope plus a home page, Explore with filters, sets with logos, and sign-in with Google or email and password (verified). Apple sign-in comes after launch. English Pokémon only, free for collectors, no data moved from the old app. After launch: watchlist, quick add, trending, sealed products, price alerts, Japanese catalog, email reports, public showcase, AI assistant connector.
 - **Vietnam prices:** US market prices converted to VND. Local prices are entered with the manual override.
 
 ## Stack
 
-**Planned (after the move):** Next.js with Tailwind; PostgreSQL and the app on MatBao Vibe Host (Basic plan), with sign-in in the app (Google, or email and password); Cloudflare in front for DNS, TLS and caching; Cloudflare R2 for images; daily jobs on GitHub Actions; Sentry; web analytics. It depends on answers from the host (plan section 2), and the budget (N7) is still proposed until the owner confirms it.
+**Now (on `dev`):** Next.js, PostgreSQL 16, Better Auth, a local mail inbox, local image storage, daily jobs on GitHub Actions, Sentry.
 
-**Current app:** Next.js on Vercel, Supabase (Postgres and email auth), a scheduled daily price job and Sentry, all on free tiers.
+**At deploy:** the app and database on MatBao Vibe Host (Basic plan), Cloudflare in front, R2 for images, web analytics. It depends on answers from the host (migration plan section 2), and the budget (N7) is still proposed until the owner confirms it.
 
-Both use the card catalog from [TCGdex](https://tcgdex.dev) and prices from [TCGCSV](https://tcgcsv.com), a daily mirror of TCGplayer prices.
+**Fallback (`main`):** Next.js on Vercel with Supabase.
+
+All use the card catalog from [TCGdex](https://tcgdex.dev) and prices from [TCGCSV](https://tcgcsv.com), a daily mirror of TCGplayer prices.
 
 ## Timeline
 
 One person, full time.
 
-**Move to Vibe Host:** no dates yet. It starts with the 7-day trial to answer the host questions, then the phases in [the plan](planning/vibehost-migration-plan.md); the cutover date is set after the tests pass.
+**Rebuild and move:** no dates yet. The phases are in the [local-first plan](planning/tcgdane-local-first-plan.md); the host trial and the cutover come last.
 
-**Current app sprints:**
+**First app sprints:**
 
 | Sprint | Version | Dates | Goal |
 |---|---|---|---|
