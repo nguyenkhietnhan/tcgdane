@@ -1,7 +1,6 @@
 // Alone: these store exchange rates, which other tests expect to be absent.
 import type { Page } from "@playwright/test";
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { daysAgo } from "../../helpers/dates";
 import { withRates } from "../../helpers/rate-seed";
 import { HoldingsPage } from "../../pages/holdings.page";
@@ -21,7 +20,6 @@ async function show(page: Page, currency: "USD" | "VND") {
 }
 
 test.describe("Holding costs", () => {
-  test.skip(!accountConfigured, "Needs the local Supabase");
   // Rates are stored by UTC day, so the browser's purchase date must be the UTC day too.
   test.use({ timezoneId: "UTC" });
 

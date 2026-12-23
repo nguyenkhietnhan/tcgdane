@@ -1,8 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedConfigured } from "../../helpers/browse-seed";
 import { moved, withSearchCards } from "../../helpers/search-price";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-29 TC-011: a previous price of zero shows a dash for the percent", async ({ page }) => {
   await withSearchCards(page, { Free: [moved("Normal", 0, 1)] }, async (search, term, row) => {

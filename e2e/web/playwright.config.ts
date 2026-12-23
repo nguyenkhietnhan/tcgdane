@@ -13,6 +13,8 @@ export default defineConfig({
   testMatch: "**/*.spec.ts",
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
+  // Locally the app is a development server that compiles as it goes; more workers make it time out (SCRUM-132).
+  workers: isCI ? undefined : 2,
   reporter: [["html", { open: "never" }], ["list"]],
   use: {
     baseURL,

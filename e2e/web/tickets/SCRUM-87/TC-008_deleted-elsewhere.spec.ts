@@ -1,8 +1,5 @@
-import { accountConfigured } from "../../helpers/account";
 import { addPortfolios, removePortfolio } from "../../helpers/portfolio-seed";
 import { expect, test } from "../../fixtures/portfolio";
-
-test.skip(!accountConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-87 TC-008: deleting a portfolio that is already gone says so", async ({ account, portfolios }) => {
   const [binder] = await addPortfolios(account.id, ["Binder"]);

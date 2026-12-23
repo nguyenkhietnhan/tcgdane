@@ -1,8 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { removeSets, seedConfigured, seedSets, uniqueTag } from "../../helpers/browse-seed";
+import { removeSets, seedSets, uniqueTag } from "../../helpers/browse-seed";
 import { CardPage } from "../../pages/card.page";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test.describe("card page", () => {
   test("SCRUM-24 TC-001: the card page shows image, name, set, number, rarity and all variants", async ({ page }) => {
@@ -22,6 +20,7 @@ test.describe("card page", () => {
             number: "25",
             rarity: "Rare Holo",
             imageUrl: "https://example.com/card.png",
+            imageKey: `e2e/${tag}/card.png`,
             variants: [{ finish: "Normal" }, { finish: "Holofoil" }, { finish: "Reverse Holofoil" }],
           },
         ],
@@ -34,7 +33,7 @@ test.describe("card page", () => {
       });
 
       await test.step("2. Look at the card details", async () => {
-        await expect(card.image).toHaveAttribute("src", "https://example.com/card.png");
+        await expect(card.image).toHaveAttribute("src", `/media/e2e/${tag}/card.png`);
         await expect(card.setLink).toHaveText(setName);
         await expect(card.main).toContainText("Number");
         await expect(card.main).toContainText("25");

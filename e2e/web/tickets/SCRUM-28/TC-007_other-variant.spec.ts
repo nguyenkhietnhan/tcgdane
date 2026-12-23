@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { seedConfigured } from "../../helpers/browse-seed";
 import { daysAgo } from "../../helpers/dates";
 import { withPriceCard } from "../../helpers/price-card";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 const two = () => [
   { finish: "Holofoil", checks: [{ date: daysAgo(0) }], price: { date: daysAgo(40), usd: 5 } },

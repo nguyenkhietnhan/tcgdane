@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { seedConfigured } from "../../helpers/browse-seed";
 import { moved, withSearchCards } from "../../helpers/search-price";
 import { openMenu } from "../../helpers/menu";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-29 TC-014: a signed-out visitor sees price and change", async ({ page }) => {
   await withSearchCards(page, { Public: [moved("Normal", 10, 12.5)] }, async (search, term, row) => {

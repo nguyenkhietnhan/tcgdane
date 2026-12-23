@@ -1,10 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { accountConfigured, createVerifiedAccount, deleteAccount } from "../../helpers/account";
+import { createVerifiedAccount, deleteAccount } from "../../helpers/account";
 import { openMenu } from "../../helpers/menu";
 import { signInAs } from "../../helpers/sign-in";
 import { TopBarPage } from "../../pages/top-bar.page";
-
-test.skip(!accountConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-27 TC-018: after signing out the browser's last choice applies", async ({ page }) => {
   const account = await createVerifiedAccount("currency-out");

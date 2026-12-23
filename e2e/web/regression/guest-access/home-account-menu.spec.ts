@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { accountConfigured, createVerifiedAccount, deleteAccount, type TestAccount } from "../../helpers/account";
+import { createVerifiedAccount, deleteAccount, type TestAccount } from "../../helpers/account";
 import { openMenu } from "../../helpers/menu";
 import { SignInPage } from "../../pages/sign-in.page";
 
@@ -23,9 +23,6 @@ test.describe("home page account menu", () => {
   });
 
   test.describe("signed in", () => {
-    // Needs a verified account, made through the Supabase admin API; skipped without it.
-    test.skip(!accountConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
-
     let account: TestAccount;
     test.beforeEach(async () => {
       account = await createVerifiedAccount("tc003");

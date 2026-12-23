@@ -9,6 +9,9 @@
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "better-auth": "^1.7.31",
+    "pg": "^8.23.1",
     "typescript": "^5"
   },
   "engines": {

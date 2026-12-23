@@ -1,9 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { removeSets, seedConfigured, seedSets, uniqueTag } from "../../helpers/browse-seed";
+import { removeSets, seedSets, uniqueTag } from "../../helpers/browse-seed";
 import { daysAgo } from "../../helpers/dates";
 import { CardPage } from "../../pages/card.page";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-28 TC-015: no priced variant means no chart", async ({ page }) => {
   const tag = uniqueTag();

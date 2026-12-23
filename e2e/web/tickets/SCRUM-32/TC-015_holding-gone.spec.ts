@@ -1,9 +1,6 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { holdCard } from "../../helpers/holding-seed";
 import { call } from "../../helpers/browse-seed";
-
-test.skip(!accountConfigured, "Needs the local Supabase");
 
 test("SCRUM-32 TC-015: a holding that no longer exists is reported", async ({ cards, form: _signedIn, holdings, main }) => {
   const gone = await cards([{ finish: "Normal" }]);

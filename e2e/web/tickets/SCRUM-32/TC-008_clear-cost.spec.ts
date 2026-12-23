@@ -1,8 +1,5 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { holdCard } from "../../helpers/holding-seed";
-
-test.skip(!accountConfigured, "Needs the local Supabase");
 
 test("SCRUM-32 TC-008: clearing the cost removes it", async ({ cards, form: _signedIn, holdings, main }) => {
   const card = await cards([{ finish: "Normal" }]);

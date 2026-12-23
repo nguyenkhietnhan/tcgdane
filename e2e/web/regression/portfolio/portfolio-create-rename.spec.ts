@@ -1,11 +1,7 @@
-import { accountConfigured } from "../../helpers/account";
 import { addPortfolios } from "../../helpers/portfolio-seed";
 import { expect, test } from "../../fixtures/portfolio";
 
-// Needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY; skipped without them.
 test.describe("portfolio create and rename", () => {
-  test.skip(!accountConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
-
   test("SCRUM-30 TC-001: a new account sees Main marked Default", async ({ portfolios }) => {
     await test.step("1. Open the Portfolio page", async () => {
       await portfolios.goto();

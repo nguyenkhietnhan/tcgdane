@@ -1,9 +1,6 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { holdCard } from "../../helpers/holding-seed";
 import { priced } from "../../helpers/holding-values";
-
-test.skip(!accountConfigured, "Needs the local Supabase");
 
 test("SCRUM-36 TC-006: the form shows the saved price and other edits keep it", async ({
   cards,

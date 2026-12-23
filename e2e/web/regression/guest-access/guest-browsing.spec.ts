@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// A signed-out visitor needs no account and no Supabase for these.
+// A signed-out visitor needs no account and no database rows for these.
 test.describe("guest browsing", () => {
   test("SCRUM-20 TC-001: a guest opens home, Explore and Sets without a sign-in redirect", async ({ page }) => {
     // Precondition: a fresh browser context has no session.
