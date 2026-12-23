@@ -34,9 +34,20 @@ Tested on a PostgreSQL 16 database created in the free trial (probe script run w
 | Q1 | **Pass** `[Observed]` | The default database user is a superuser (`rolsuper`, `rolcreaterole`, `rolbypassrls` all true). Created the roles `anon`, `authenticated`, `service_role` (bypassrls), `app_auth` and a login role, and `grant` between roles worked. `pg_trgm` 1.6 and `pgcrypto` 1.3 installed. RLS with `set_config('app.user_id', ..., true)` returned exactly one row, and a `security definer` function ran. |
 | Q2 | **Yes, but weak security** `[Observed]` | The "External connection" switch gives host `n4.vibehost.one`, port 30000, reachable from a personal machine. There is an IP allow-list, but an empty list accepts any address. The connection is **not encrypted** (no TLS; `sslmode=disable` is required). GitHub Actions uses wide, changing IP ranges, so an allow-list cannot lock it down; with an empty list the `service_role` password crosses the Internet in plain text. Preferred direction: run the price, FX and catalog jobs on the host (Q3), or ask MatBao about TLS. |
 | Q3 | **Unknown** `[Unknown]` | A website must be running on the host before its cron/worker options appear. Check after buying. |
-| Q4 | **Partial** `[Observed]` | PostgreSQL 14, 15 and 16 can be chosen (use 16; the version was 16.16). Node.js: unknown, check when deploying a website. Redis 7.2 is available for later. |
+| Q4 | **Partial** `[Observed]` | PostgreSQL 14, 15 and 16 can be chosen (use 16; the version was 16.16). Redis 7.2 is available for later. Node.js: not chosen in the deploy wizard (see "After buying the plan" below); still to check on the first real deploy. |
 | Q5 | **Partial** `[Observed]` | The database allows at most 100 connections. The Trial plan has 1 GB of storage shared across the account. A database is backed up only when linked to a website. Renewal price and bandwidth: unknown, see the price table under "Upgrade plan". |
 | Q6 | **Unknown** `[Unknown]` | No SMTP setting seen. Ask MatBao whether ports 465/587 are blocked; if they are, use an outside SMTP service. Check after buying. |
+
+### After buying the plan (2026-12-23)
+
+Seen in the dashboard and the "Deploy website" wizard of the owner's account. Nothing was deployed yet.
+
+- **The plan bought is "Vibe Host Plus", not Basic** `[Observed]`: 1 core, 2 GB RAM, 20 GB storage, 10 services, shared by all websites. The price and the renewal price of Plus are not recorded yet; the owner confirms the plan and price (section 1 still says Basic).
+- **Deploy sources** `[Observed]`: upload `.zip/.html/.htm` (max 512 MB), pasted HTML, GitHub (auto deploy on update), Git URL (branch and Git credentials for private repos) and Vercel (project URL and access token). A GitHub or Git URL source needs no zip.
+- **Wizard fields** `[Observed]`: website name, an address `<name>.n4.tinhgon.xyz` (the real domain is added later), CPU (up to 1 core, default 0.3) and RAM (128 MB to 2 GB, default 512 MB; 4 GB is greyed out). Free SSL; a deploy takes 1 to 3 minutes. Each website uses one of the 10 services.
+- **Not in the wizard** `[Observed]`: Node.js version, root directory, build and start commands, environment variables. Environment variables probably sit on the website's page after it exists `[Unknown]`.
+- **Risks** `[Inferred]`: the repo is an npm workspace with the app in `apps/web`, so a build from the repo root may fail if the host cannot set a root directory; a Next.js build may need more than the default 512 MB (try 1 GB).
+- **Still unknown** `[Unknown]`: Node 24 (Q4), cron or worker (Q3), SMTP (Q6), monorepo handling. They are checked on the first deploy of the `dev` branch as a dry run, while SCRUM-145 and SCRUM-146 are worked; the build log and the website page give the answers. Delete the test website afterwards if it is not kept.
 
 Provisional conclusion: Q1 and Q2 do not block Option B, so there is no need to fall back to Option A. Three items remain to confirm after buying a plan: Q3, Q6 and Node 24 (Q4).
 
