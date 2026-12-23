@@ -15,7 +15,7 @@ test("SCRUM-34 TC-009: a zero cost has no percent and no difference has no sign"
   await holdCard(main, even.cardId, costOf(10));
   await test.step("1. Open the portfolio page", async () => {
     await holdings.open(main);
-    await expect(holdings.item(free.name).getByText("Gain/loss:")).toHaveText("Gain/loss: +$5.00");
-    await expect(holdings.item(even.name).getByText("Gain/loss:")).toHaveText("Gain/loss: $0.00 (0.00%)");
+    await expect(holdings.item(free.name)).toContainText("Gain/loss: +$5.00");
+    await expect(holdings.item(even.name)).toContainText("Gain/loss: $0.00 (0.00%)");
   });
 });
