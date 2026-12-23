@@ -2,7 +2,7 @@
 
 import { newestCheck, type PriceCheckRow, type PricePointRow } from "@/lib/browse/history";
 import { readAsVisitor } from "@/lib/db";
-import { rowPrice } from "@/lib/search/price";
+import { cardOffer } from "@/lib/search/price";
 import type { RowPrice } from "@/lib/search/query";
 
 type VariantRow = {
@@ -34,12 +34,14 @@ const POINT_SQL = `
      order by effective_date desc limit 2
   ) p`;
 
+type Offer = ReturnType<typeof cardOffer>;
+
 /**
- * The row price of each card that has one, by card id. Only the two newest points of each
+ * What a card tile shows and adds, by card id (SCRUM-136). Only the two newest points of each
  * variant's chosen source are read: they hold the current price and the one a day earlier.
  * Throws when a read fails.
  */
-export async function loadRowPrices(cardIds: number[]): Promise<Map<number, RowPrice>> {
+export async function loadOffers(cardIds: number[]): Promise<Map<number, Offer>> {
   const { rows, pointRows } = await readAsVisitor(async (query) => {
     const rows = await query<VariantRow>(VARIANT_SQL, [cardIds]);
     const wanted = rows.flatMap((row) => {
@@ -53,20 +55,32 @@ export async function loadRowPrices(cardIds: number[]): Promise<Map<number, RowP
   const points = new Map<number, PricePointRow[]>();
   for (const { id, ...point } of pointRows) points.set(id, [...(points.get(id) ?? []), point]);
 
-  const prices = new Map<number, RowPrice>();
+  const offers = new Map<number, Offer>();
   for (const id of cardIds) {
-    const price = rowPrice(
-      rows
-        .filter((row) => row.product_id === id)
-        .map((row) => ({
-          finish: row.finish,
-          language: row.language,
-          graded: row.grade_company !== null,
-          checks: row.price_check ?? [],
-          points: points.get(row.id) ?? [],
-        })),
+    offers.set(
+      id,
+      cardOffer(
+        rows
+          .filter((row) => Number(row.product_id) === id)
+          .map((row) => ({
+            id: Number(row.id),
+            finish: row.finish,
+            language: row.language,
+            graded: row.grade_company !== null,
+            checks: row.price_check ?? [],
+            points: points.get(row.id) ?? [],
+          })),
+      ),
     );
-    if (price) prices.set(id, price);
+  }
+  return offers;
+}
+
+/** The row price of each card that has one, by card id (P-05). Throws when a read fails. */
+export async function loadRowPrices(cardIds: number[]): Promise<Map<number, RowPrice>> {
+  const prices = new Map<number, RowPrice>();
+  for (const [id, { price }] of await loadOffers(cardIds)) {
+    if (price) prices.set(id, { finish: price.finish, usd: price.usd, previousUsd: price.previousUsd });
   }
   return prices;
 }
