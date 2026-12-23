@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Footer } from "@/components/shell/Footer";
+import shell from "@/components/shell/shell.module.css";
+import { SideNav } from "@/components/shell/SideNav";
 import { TopBar } from "@/components/shell/TopBar";
 import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/site";
 import "./globals.css";
@@ -17,9 +19,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={inter.variable}>
       <body>
-        <TopBar />
-        {children}
-        <Footer />
+        <div className={shell.shell}>
+          <SideNav />
+          <div className={shell.surface}>
+            <TopBar />
+            <div className={shell.content}>{children}</div>
+            <Footer />
+          </div>
+        </div>
       </body>
     </html>
   );
