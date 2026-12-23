@@ -24,7 +24,7 @@ function create() {
     database: authPool(),
     telemetry: { enabled: false },
     // A failed Google return lands on the sign-in page; the library's own error page is closed.
-    onAPIError: { errorURL: `${appUrl()}/sign-in?error=google` },
+    onAPIError: { errorURL: `${appUrl()}/sign-in?google=failed` },
     user: { modelName: "app_user", fields: { emailVerified: "email_verified", ...TIMES } },
     session: {
       fields: { userId: "user_id", expiresAt: "expires_at", ipAddress: "ip_address", userAgent: "user_agent", ...TIMES },
@@ -70,7 +70,8 @@ function create() {
       onPasswordReset: async ({ user }) => markVerified(user.id),
     },
     emailVerification: {
-      sendOnSignUp: true,
+      // The sign-up action sends it, so that it can report a failure.
+      sendOnSignUp: false,
       autoSignInAfterVerification: true,
       expiresIn: HOUR,
       sendVerificationEmail: async ({ user, token }) => {

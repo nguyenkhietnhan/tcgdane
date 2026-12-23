@@ -11,3 +11,11 @@
 - [X] T009 Vitest for the above
 - [X] T010 Docs (`CLAUDE.md`, `apps/web/CLAUDE.md`, `README.md`, `.env.example`)
 - [X] T011 Real run against the local database and inbox; lint, typecheck, test, db:test, build
+
+## Review fixes (round 1)
+
+- [X] T012 Google failure message with its own marker
+- [X] T013 Sign-in limit: proxy's address entry, per-email cap, count before checking
+- [X] T014 Per-client and total limit on sign-up, resend and reset
+- [X] T015 Report a failed verification email at sign-up
+- [X] T016 No localhost links in production

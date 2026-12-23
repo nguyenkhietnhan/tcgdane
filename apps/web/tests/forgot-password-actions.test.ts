@@ -11,6 +11,7 @@ vi.mock("@/lib/auth-server/auth", () => ({
   },
   errorCode: (error: unknown) => (error as { body?: { code?: string } }).body?.code,
 }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@sentry/nextjs", () => ({
   captureException: (...args: unknown[]) => captureException(...args),
 }));

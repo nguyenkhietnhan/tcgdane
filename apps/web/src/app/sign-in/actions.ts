@@ -7,7 +7,7 @@ import { MESSAGES, mapSignInError, normalizeEmail, validateSignIn } from "@/lib/
 import { RETURN_COOKIE, safeReturnPath } from "@/lib/return-path";
 import { errorCode, getAuth } from "@/lib/auth-server/auth";
 import { googleClient } from "@/lib/auth-server/config";
-import { signInBlocked, signInFailed, signInSucceeded } from "@/lib/auth-server/limits";
+import { clientAddress, signInAttempt, signInSucceeded } from "@/lib/auth-server/limits";
 import type { SignInState } from "./state";
 
 export async function signIn(
@@ -24,20 +24,20 @@ export async function signIn(
 
   try {
     const requestHeaders = await headers();
-    const client = requestHeaders.get("x-forwarded-for")?.split(",")[0].trim() || "local";
-    const key = `${email}|${client}`;
-    if (signInBlocked(key)) {
+    const client = clientAddress(requestHeaders);
+    if (!signInAttempt(email, client)) {
       return { status: "error", email, fieldErrors: {}, message: MESSAGES.tooManyAttempts };
     }
     try {
       await getAuth().api.signInEmail({ body: { email, password }, headers: requestHeaders });
-      signInSucceeded(key);
+      signInSucceeded(email, client);
     } catch (error) {
       const mapped = mapSignInError(errorCode(error));
       if (mapped.kind === "unverified") {
+        // The password was right.
+        signInSucceeded(email, client);
         return { status: "unverified", email, message: mapped.message };
       }
-      if (mapped.kind === "invalid-credentials") signInFailed(key);
       // No email, password or provider text goes to monitoring.
       if (mapped.kind === "failed" && mapped.report) {
         Sentry.captureException(new Error("sign-in failed"), {
@@ -82,7 +82,7 @@ export async function signInWithGoogle(formData: FormData) {
       body: {
         provider: "google",
         callbackURL: safeReturnPath(formData.get("next")) ?? "/portfolio",
-        errorCallbackURL: "/sign-in?error=google",
+        errorCallbackURL: "/sign-in?google=failed",
       },
       headers: await headers(),
     });
@@ -92,5 +92,5 @@ export async function signInWithGoogle(formData: FormData) {
       extra: { name: error instanceof Error ? error.name : undefined },
     });
   }
-  redirect(url ?? "/sign-in?error=google");
+  redirect(url ?? "/sign-in?google=failed");
 }

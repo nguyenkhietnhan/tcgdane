@@ -15,6 +15,7 @@ export const MESSAGES = {
   resetSent: "If an account exists for that email, we sent a link to reset the password.",
   resetLinkInvalid: "This reset link is no longer valid. Ask for a new one.",
   longPassword: "Use at most 128 characters.",
+  verifyNotSent: "Your account was created, but the email could not be sent. Sign in to send it again.",
   tooManyAttempts: "Too many attempts. Try again in a few minutes.",
   passwordChanged: "Password changed. Sign in with your new password.",
   googleFailed: "Google sign-in did not work. Try again or use your email.",

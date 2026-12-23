@@ -1,9 +1,10 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
+import { headers } from "next/headers";
 import { MESSAGES, isValidEmail, normalizeEmail, resendWaitMessage } from "@/lib/auth";
 import { errorCode, getAuth } from "@/lib/auth-server/auth";
-import { emailWaitSeconds } from "@/lib/auth-server/limits";
+import { clientAddress, emailWaitSeconds, mailRequestAllowed } from "@/lib/auth-server/limits";
 import type { ResetRequestState } from "./state";
 
 /** The answer is the same whether or not the email has an account. */
@@ -14,6 +15,10 @@ export async function requestReset(
   const email = normalizeEmail(String(formData.get("email") ?? ""));
   if (!isValidEmail(email)) {
     return { status: "error", email, message: MESSAGES.invalidEmail };
+  }
+
+  if (!mailRequestAllowed(clientAddress(await headers()))) {
+    return { status: "error", email, message: MESSAGES.tooManyAttempts };
   }
 
   // The limit counts unknown addresses too, so it tells nothing about who has an account.

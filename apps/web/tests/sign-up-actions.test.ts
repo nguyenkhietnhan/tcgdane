@@ -62,6 +62,22 @@ beforeEach(() => {
 });
 
 describe("signUp", () => {
+  it("says so when the verification email cannot be sent", async () => {
+    signUpCall.mockResolvedValue({});
+    resendCall.mockRejectedValue(apiError("BOOM"));
+    const state = await signUp(IDLE, form("a@b.co", "12345678"));
+    expect(state).toMatchObject({ status: "error", message: expect.stringContaining("could not be sent") });
+    expect(await resendVerification("a@b.co")).not.toHaveProperty("retryAfterSeconds");
+  });
+
+  it("stops one client after 10 sign-ups in 10 minutes", async () => {
+    signUpCall.mockResolvedValue({});
+    for (let i = 0; i < 10; i += 1) await signUp(IDLE, form(`p${i}@b.co`, "12345678"));
+    const state = await signUp(IDLE, form("p10@b.co", "12345678"));
+    expect(state).toMatchObject({ status: "error", message: expect.stringContaining("Too many attempts") });
+    expect(signUpCall).toHaveBeenCalledTimes(10);
+  });
+
   it("asks the user to check their email", async () => {
     signUpCall.mockResolvedValue({});
     const state = await signUp(IDLE, form(" Me@Example.com ", "12345678"));

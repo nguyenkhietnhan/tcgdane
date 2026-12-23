@@ -12,7 +12,7 @@ import {
 } from "@/lib/auth";
 import { errorCode, getAuth } from "@/lib/auth-server/auth";
 import { emailInUse } from "@/lib/auth-server/db";
-import { emailWaitSeconds } from "@/lib/auth-server/limits";
+import { clientAddress, emailWaitSeconds, mailRequestAllowed } from "@/lib/auth-server/limits";
 import {
   RETURN_COOKIE,
   RETURN_COOKIE_MAX_AGE_SECONDS,
@@ -40,12 +40,16 @@ export async function signUp(
   }
 
   try {
+    const requestHeaders = await headers();
+    if (!mailRequestAllowed(clientAddress(requestHeaders))) {
+      return { status: "error", email, fieldErrors: {}, message: MESSAGES.tooManyAttempts };
+    }
     if (await emailInUse(email)) {
       return { status: "error", email, fieldErrors: { email: MESSAGES.emailInUse } };
     }
     try {
       // Email accounts have no name; the menu shows the email.
-      await getAuth().api.signUpEmail({ body: { name: "", email, password }, headers: await headers() });
+      await getAuth().api.signUpEmail({ body: { name: "", email, password }, headers: requestHeaders });
     } catch (error) {
       const mapped = mapAuthError(errorCode(error));
       if (mapped.report) reportUnexpected("sign-up", error);
@@ -56,9 +60,6 @@ export async function signUp(
         message: mapped.field ? undefined : mapped.message,
       };
     }
-    // The verification email just went out, so a resend has to wait.
-    emailWaitSeconds("verify", email);
-
     // The account exists now, so a cookie problem must not turn this into an error.
     try {
       // Keep the page the visitor came from until they open the verification link.
@@ -81,6 +82,15 @@ export async function signUp(
         extra: { name: cookieError instanceof Error ? cookieError.name : undefined },
       });
     }
+    // Sent from here, not by the library on sign-up, which would hide a failure.
+    try {
+      await getAuth().api.sendVerificationEmail({ body: { email } });
+    } catch (error) {
+      reportUnexpected("sign-up email", error);
+      return { status: "error", email, fieldErrors: {}, message: MESSAGES.verifyNotSent };
+    }
+    // The email just went out, so a resend has to wait.
+    emailWaitSeconds("verify", email);
     return { status: "check-email", email };
   } catch (error) {
     Sentry.captureException(new Error("sign-up failed unexpectedly"), {
@@ -93,6 +103,9 @@ export async function signUp(
 export async function resendVerification(emailInput: string): Promise<ResendResult> {
   const email = normalizeEmail(emailInput);
   if (!isValidEmail(email)) return { status: "error", message: MESSAGES.invalidEmail };
+  if (!mailRequestAllowed(clientAddress(await headers()))) {
+    return { status: "error", message: MESSAGES.tooManyAttempts };
+  }
   const wait = emailWaitSeconds("verify", email);
   if (wait) return { status: "error", message: resendWaitMessage(wait), retryAfterSeconds: wait };
   try {

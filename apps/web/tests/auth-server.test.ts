@@ -1,7 +1,13 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/auth/[...all]/route";
-import { emailWaitSeconds, resetLimits, signInBlocked, signInFailed } from "@/lib/auth-server/limits";
+import {
+  clientAddress,
+  emailWaitSeconds,
+  mailRequestAllowed,
+  resetLimits,
+  signInAttempt,
+} from "@/lib/auth-server/limits";
 
 const handler = vi.fn(async () => new Response("ok"));
 let google: object | null = null;
@@ -38,9 +44,25 @@ describe("limits", () => {
     expect(emailWaitSeconds("verify", "a@b.co", 60_000)).toBe(0);
   });
 
-  it("block sign-in after 10 failures for five minutes", () => {
-    for (let i = 0; i < 10; i += 1) signInFailed("k", 0);
-    expect(signInBlocked("k", 1_000)).toBe(true);
-    expect(signInBlocked("k", 5 * 60_000)).toBe(false);
+  it("block sign-in after 10 attempts from one client for five minutes", () => {
+    for (let i = 0; i < 10; i += 1) expect(signInAttempt("a@b.co", "c", 0)).toBe(true);
+    expect(signInAttempt("a@b.co", "c", 1_000)).toBe(false);
+    expect(signInAttempt("a@b.co", "c", 5 * 60_000)).toBe(true);
+  });
+
+  it("hold when the client address changes every time", () => {
+    for (let i = 0; i < 30; i += 1) expect(signInAttempt("a@b.co", `c${i}`, 0)).toBe(true);
+    expect(signInAttempt("a@b.co", "fresh", 0)).toBe(false);
+  });
+
+  it("cap the emails everyone together can ask for", () => {
+    for (let i = 0; i < 200; i += 1) expect(mailRequestAllowed(`c${i}`, 0)).toBe(true);
+    expect(mailRequestAllowed("fresh", 0)).toBe(false);
+    expect(mailRequestAllowed("fresh", 60 * 60_000)).toBe(true);
+  });
+
+  it("use the address the nearest proxy added, not one the client wrote", () => {
+    expect(clientAddress(new Headers({ "x-forwarded-for": "6.6.6.6, 203.0.113.7" }))).toBe("203.0.113.7");
+    expect(clientAddress(new Headers())).toBe("local");
   });
 });

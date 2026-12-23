@@ -13,12 +13,12 @@ type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
 // Reading searchParams is request data, so it sits behind a Suspense boundary.
 async function Form({ searchParams }: { searchParams: SearchParams }) {
-  const { next, reset, error } = await searchParams;
+  const { next, reset, google } = await searchParams;
   const path = safeReturnPath(firstParam(next));
   return (
     <>
       {reset === "1" && <p role="status">{MESSAGES.passwordChanged}</p>}
-      {error === "google" && (
+      {google === "failed" && (
         <p role="alert" className={styles.error}>
           {MESSAGES.googleFailed}
         </p>
