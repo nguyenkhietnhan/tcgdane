@@ -19,6 +19,10 @@ describe("Explore address", () => {
     expect(parseExplore({ page: "0" }).page).toBeNull();
   });
 
+  it("drops the NUL character, which the database rejects", () => {
+    expect(parseExplore({ q: "a\u0000b", rarity: "\u0000" })).toMatchObject({ q: "ab", rarity: "" });
+  });
+
   it("round-trips, leaving defaults out", () => {
     expect(exploreHref(parseExplore({ sort: "newest", view: "grid" }))).toBe("/explore");
     const raw = { q: "pika", set: "4", priced: "1", owned: "no", sort: "name", view: "list", page: "3" };

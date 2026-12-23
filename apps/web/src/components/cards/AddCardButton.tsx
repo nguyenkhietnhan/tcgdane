@@ -2,12 +2,13 @@
 
 import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useContext, useState, useSyncExternalStore, useTransition } from "react";
 import { quickAdd, type QuickAddResult } from "@/app/cards/[id]/actions";
 import { Dialog } from "@/components/ui/Dialog";
 import type { CardSummary } from "@/lib/cards/card";
 import { PORTFOLIO_MESSAGES } from "@/lib/portfolio/name";
 import { withReturnPath } from "@/lib/return-path";
+import { Announce } from "./AddedNotice";
 
 const noSubscription = () => () => {};
 
@@ -23,14 +24,18 @@ export function AddCardButton({ card }: { card: CardSummary }) {
   const ready = useSyncExternalStore(noSubscription, () => true, () => false);
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<QuickAddResult>();
+  const announce = useContext(Announce);
   const { printing } = card;
   if (!printing) return null;
 
-  function add(variantId: number) {
+  function add(variantId: number, finish: string) {
     setResult(undefined);
     startTransition(async () => {
       try {
-        setResult(await quickAdd(card.id, variantId, localToday()));
+        const answer = await quickAdd(card.id, variantId, localToday());
+        // By now the card, and this button with it, may be off the page.
+        if (answer.status === "added") announce?.(`Added 1 ${card.name} (${finish}) to ${answer.portfolio}`);
+        setResult(answer);
       } catch (error) {
         Sentry.captureException(error);
         setResult({ status: "error", message: PORTFOLIO_MESSAGES.failed });
@@ -45,13 +50,13 @@ export function AddCardButton({ card }: { card: CardSummary }) {
         type="button"
         aria-label={`Add ${card.name} to your portfolio`}
         disabled={!ready || pending}
-        onClick={() => add(printing.id)}
+        onClick={() => add(printing.id, printing.finish)}
         className="h-8 w-8 cursor-pointer rounded-control border border-line bg-panel font-sans text-lg text-ink disabled:cursor-not-allowed disabled:opacity-60"
       >
         +
       </button>
       <span role="status" className="text-xs text-ink-muted">
-        {result?.status === "added" ? `Added 1 ${printing.finish} to ${result.portfolio}` : ""}
+        {result?.status === "added" && !announce ? `Added 1 ${printing.finish} to ${result.portfolio}` : ""}
       </span>
       {problem ? (
         <Dialog open title="Add to portfolio" onClose={() => setResult(undefined)}>

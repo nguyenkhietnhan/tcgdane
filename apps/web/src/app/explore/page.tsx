@@ -1,10 +1,12 @@
 import * as Sentry from "@sentry/nextjs";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { NO_RATE_MESSAGE } from "@/components/browse/CardDetail";
 import { Pagination } from "@/components/browse/Pagination";
+import { AddedNotice } from "@/components/cards/AddedNotice";
 import { CardRow } from "@/components/cards/CardRow";
 import { CardTile } from "@/components/cards/CardTile";
 import { Filters } from "@/components/explore/Filters";
@@ -25,16 +27,6 @@ export const metadata: Metadata = { title: `Explore | ${SITE_TITLE}` };
 
 type Props = { searchParams: Promise<RawParams> };
 
-/** Who is looking. A failed check shows the public page, without the collector's filters. */
-async function reader() {
-  try {
-    return await getSessionUser();
-  } catch (error) {
-    Sentry.captureException(error);
-    return null;
-  }
-}
-
 /** Every card with filters, sort and pages (SCRUM-137). Public. A failed read goes to the error boundary. */
 async function Content({ searchParams }: Props) {
   const params = parseExplore(await searchParams);
@@ -42,10 +34,15 @@ async function Content({ searchParams }: Props) {
   // The session, the currency and the age of a price are all judged at request time.
   await connection();
   const now = new Date();
-  const user = await reader();
+  // Outside any try (SCRUM-49): a failed check goes to the error boundary, not to the guest view.
+  const user = await getSessionUser();
   const [options, mine, currency] = await Promise.all([loadOptions(), user ? loadOwned(user.id) : null, getCurrency()]);
   const { cards, total } = await searchExplore(params, mine?.owned ?? null);
-  if (cards.length === 0 && params.page > 1) notFound();
+  if (cards.length === 0 && params.page > 1) {
+    // Under an ownership filter the last card of a page can leave it by being added.
+    if (params.owned) redirect(exploreHref(params, 1));
+    notFound();
+  }
 
   let vndRate: number | null = null;
   if (currency === "VND") {
@@ -57,6 +54,8 @@ async function Content({ searchParams }: Props) {
   }
   const props = { now, currency, vndRate };
   const view = (name: "grid" | "list") => exploreHref({ ...params, view: name });
+  // A return path is limited to 200 characters; a longer one comes back to plain Explore.
+  const here = exploreHref(params);
 
   return (
     <div className="flex flex-col gap-5">
@@ -64,7 +63,7 @@ async function Content({ searchParams }: Props) {
       <Filters key={exploreHref(params, 1)} params={params} options={options} signedIn={user !== null} />
       {user === null ? (
         <p className="text-sm text-ink-muted">
-          <Link href={withReturnPath("/sign-in", "/explore")} className="underline">
+          <Link href={withReturnPath("/sign-in", here.length <= 200 ? here : "/explore")} className="underline">
             Sign in
           </Link>{" "}
           to filter by what you own.
@@ -83,7 +82,10 @@ async function Content({ searchParams }: Props) {
           current={view(params.view)}
         />
       </div>
-      {currency === "VND" ? <p className="text-sm text-ink-muted">{CONVERTED_NOTE}</p> : null}
+      {currency === "VND" ? (
+        <p className="text-sm text-ink-muted">{vndRate === null ? NO_RATE_MESSAGE : CONVERTED_NOTE}</p>
+      ) : null}
+      <AddedNotice active={params.owned === "no"}>
       {cards.length === 0 ? (
         <EmptyState
           title="No cards found"
@@ -111,6 +113,7 @@ async function Content({ searchParams }: Props) {
           ))}
         </ul>
       )}
+      </AddedNotice>
       <Pagination basePath={exploreHref(params, 1)} page={params.page} pages={totalPages(total)} />
     </div>
   );

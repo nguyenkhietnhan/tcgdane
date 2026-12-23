@@ -30,7 +30,8 @@ export type RawParams = Record<string, string | string[] | undefined>;
 export function parseExplore(raw: RawParams): ExploreParams {
   const one = (name: string) => {
     const value = raw[name];
-    return typeof value === "string" ? value : "";
+    // PostgreSQL rejects NUL in text.
+    return typeof value === "string" ? value.replaceAll("\0", "") : "";
   };
   const set = /^[1-9][0-9]{0,11}$/.test(one("set")) ? Number(one("set")) : null;
   return {

@@ -24,6 +24,7 @@ test.describe("Explore", () => {
     cardName = `Ex${tag} 01`;
     const cards = numberedCards(`Ex${tag}`, 26);
     cards[0].variants = [{ finish: "Normal" }];
+    cards[1].variants = [{ finish: "Normal" }];
     seed = await seedSets(tag, [{ slug: "x", name: setName, releaseDate: "2000-01-01", cards }]);
   });
   test.afterEach(async () => {
@@ -75,6 +76,15 @@ test.describe("Explore", () => {
       await expect(count(page)).toHaveText("1 card");
       await page.getByRole("navigation", { name: "View" }).getByRole("link", { name: "List" }).click();
       await expect(page.getByText("Qty 1")).toBeVisible();
+
+      // Under "Not owned" the added card leaves the list, and the page still says it was added.
+      await page.getByLabel("Owned").selectOption("no");
+      const second = cardName.replace(/01$/, "02");
+      await page.getByLabel("Name or number").fill(second);
+      await page.getByRole("button", { name: "Apply" }).click();
+      await page.getByRole("button", { name: `Add ${second} to your portfolio` }).click();
+      await expect(page.getByText(`Added 1 ${second} (Normal) to Main`)).toBeVisible();
+      await expect(count(page)).toHaveText("0 cards");
     } finally {
       // Before the cards are removed: a held variant cannot be deleted.
       await deleteAccount(account);
