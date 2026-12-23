@@ -17,6 +17,7 @@
     "ingest:fx": "node --env-file-if-exists=.env.local scripts/ingest-fx.ts",
     "db:migrate": "node --env-file-if-exists=.env.local --env-file-if-exists=../../.env scripts/db-migrate.ts",
     "db:test": "node --env-file-if-exists=../../.env scripts/db-test.ts",
+    "test:accounts": "node --env-file-if-exists=../../.env scripts/test-accounts.ts",
     "db:seed": "node --env-file-if-exists=../../.env scripts/db-seed.ts",
     "time:search": "node --env-file-if-exists=.env.local --env-file-if-exists=../../.env scripts/time-search.ts"
   },

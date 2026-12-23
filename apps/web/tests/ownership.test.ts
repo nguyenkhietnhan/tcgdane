@@ -1,6 +1,5 @@
 // Ownership on a real database (SCRUM-125): the app's own login, two verified collectors.
-// Runs only when both addresses are set, against a local database with cards and prices:
-//   OWNERSHIP_DATABASE_URL (login tcgdane_app) and OWNERSHIP_ADMIN_URL (to make the accounts).
+// Run with `npm run test:accounts`; skipped without a database. It makes the card and price it uses.
 
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -10,11 +9,12 @@ import { deleteHolding, type Target, updateHolding } from "@/lib/portfolio/chang
 import { listDashboardHoldings } from "@/lib/portfolio/dashboard-data";
 import { listHoldings } from "@/lib/portfolio/holdings";
 import { listPortfolios } from "@/lib/portfolio/list";
+import { testDatabase } from "./database";
 
-const appUrl = process.env.OWNERSHIP_DATABASE_URL;
-const adminUrl = process.env.OWNERSHIP_ADMIN_URL;
+const database = testDatabase();
+const GAME = `ownership-${crypto.randomUUID()}`;
 
-describe.skipIf(!appUrl || !adminUrl)("collectors are separated", () => {
+describe.skipIf(!database)("collectors are separated", () => {
   let admin: pg.Client;
   let anna = "";
   let ben = "";
@@ -22,8 +22,8 @@ describe.skipIf(!appUrl || !adminUrl)("collectors are separated", () => {
   let target: Target;
 
   beforeAll(async () => {
-    vi.stubEnv("DATABASE_URL", appUrl!);
-    admin = new pg.Client({ connectionString: adminUrl });
+    vi.stubEnv("DATABASE_URL", database!.app);
+    admin = new pg.Client({ connectionString: database!.admin });
     await admin.connect();
     const account = async () =>
       (
@@ -33,13 +33,31 @@ describe.skipIf(!appUrl || !adminUrl)("collectors are separated", () => {
       ).rows[0].id as string;
     anna = await account();
     ben = await account();
-    variantId = Number(
-      (await admin.query("select variant_id from public.price_check order by variant_id limit 1")).rows[0].variant_id,
+    const made = await admin.query(
+      `with g as (insert into public.game (slug, name) values ($1, 'Test') returning id),
+            s as (insert into public.card_set (game_id, code, name) select id, 't', 'Test' from g returning id),
+            p as (insert into public.product (set_id, key, type, name) select id, 't-1', 'card', 'Testmon' from s returning id)
+       insert into public.variant (product_id, finish) select id, 'Normal' from p returning id`,
+      [GAME],
     );
+    variantId = Number(made.rows[0].id);
+    // The source name is the game's, so removing it below touches no real run.
+    await admin.query("insert into public.price_point values ($1, $2, current_date, 12.5)", [variantId, GAME]);
+    await admin.query("insert into public.price_check values ($1, $2, current_date)", [variantId, GAME]);
+    await admin.query("insert into public.price_run values ($1, current_date)", [GAME]);
   });
 
   afterAll(async () => {
     await admin.query("delete from public.app_user where id = any($1::uuid[])", [[anna, ben]]);
+    await admin.query("delete from public.price_run where source = $1", [GAME]);
+    for (const [table, key] of [
+      ["variant", "product_id in (select p.id from public.product p join public.card_set s on s.id = p.set_id join public.game g on g.id = s.game_id where g.slug = $1)"],
+      ["product", "set_id in (select s.id from public.card_set s join public.game g on g.id = s.game_id where g.slug = $1)"],
+      ["card_set", "game_id in (select id from public.game where slug = $1)"],
+      ["game", "slug = $1"],
+    ]) {
+      await admin.query(`delete from public.${table} where ${key}`, [GAME]);
+    }
     await admin.end();
   });
 
@@ -73,6 +91,19 @@ describe.skipIf(!appUrl || !adminUrl)("collectors are separated", () => {
       addHolding(q, { portfolioId: target.portfolioId, variantId, condition: "NM", quantity: 1, purchaseDate: "2026-01-10", cost: null }),
     );
     expect(added.status).toBe("gone");
+  });
+
+  it("lets another collector neither rename nor delete the portfolio", async () => {
+    const renamed = await withUser(ben, (q) =>
+      q("update public.portfolio set name = 'Mine' where id = $1 returning id", [target.portfolioId]),
+    );
+    expect(renamed).toEqual([]);
+    const [deleted] = await withUser(ben, (q) =>
+      q<{ result: { status: string } }>("select public.delete_portfolio($1, 100) as result", [target.portfolioId]),
+    );
+    expect(deleted.result.status).toBe("gone");
+    const [main] = await withUser(anna, listPortfolios);
+    expect(main).toMatchObject({ id: target.portfolioId, name: "Main", holdings: 1 });
   });
 
   it("leaves no identity behind on the connection", async () => {
