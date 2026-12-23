@@ -207,12 +207,12 @@ select is((select column_default from information_schema.columns
 select is(
   (select bool_or(has_function_privilege(r, f, 'execute'))
      from unnest(array['anon', 'authenticated']) r,
-          unnest(array['public.import_catalog_set(text, text, date)',
+          unnest(array['public.import_catalog_set(text, text, date, text)',
                        'public.import_catalog_card(jsonb)']) f),
   false, 'visitors and collectors cannot run the import functions');
 select is(
   (select bool_and(has_function_privilege('service_role', f, 'execute'))
-     from unnest(array['public.import_catalog_set(text, text, date)',
+     from unnest(array['public.import_catalog_set(text, text, date, text)',
                        'public.import_catalog_card(jsonb)']) f),
   true, 'the service role can run them');
 
