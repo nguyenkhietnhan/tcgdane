@@ -10,6 +10,11 @@ describe("job database errors", () => {
     expect(safeError(new AggregateError([], "")).message).toBe("database connection failed (no code)");
   });
 
+  it("keep only the code of any fatal server error", () => {
+    const pooler = Object.assign(new Error("Tenant or user jobs.secret not found"), { code: "XX000", severity: "FATAL" });
+    expect(safeError(pooler).message).toBe("database connection failed (XX000)");
+  });
+
   it("keep the message of a statement error", () => {
     const sql = Object.assign(new Error("permission denied for table fx_rate"), { code: "42501", severity: "ERROR" });
     expect(safeError(sql).message).toBe("permission denied for table fx_rate");
@@ -20,6 +25,11 @@ describe("openJobDatabase", () => {
   it("refuses an unencrypted server on another computer", () => {
     expect(() => openJobDatabase("postgres://u:p@db.example.com:5432/d")).toThrow("sslmode=verify-full");
     expect(() => openJobDatabase("nonsense")).toThrow("not a database address");
+  });
+
+  it("refuses parameters that would get round the check", () => {
+    expect(() => openJobDatabase("postgres://u:p@localhost/d?host=db.example.com")).toThrow("not as a parameter");
+    expect(() => openJobDatabase("postgres://u:p@db.example.com/d?sslmode=verify-full&sslmode=disable")).toThrow("sslmode");
   });
 
   it("accepts this computer, and a verified server elsewhere", async () => {

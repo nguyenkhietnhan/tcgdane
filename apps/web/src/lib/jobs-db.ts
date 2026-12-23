@@ -14,7 +14,13 @@ function checkAddress(url: string): void {
   } catch {
     throw new Error("JOB_DATABASE_URL is not a database address");
   }
-  if (!THIS_COMPUTER.includes(address.hostname) && address.searchParams.get("sslmode") !== "verify-full") {
+  // The database library lets these replace the host that is checked here.
+  if (address.searchParams.has("host") || address.searchParams.has("hostaddr")) {
+    throw new Error("JOB_DATABASE_URL must name the server before the database, not as a parameter");
+  }
+  // It takes the last sslmode, so there may be only one.
+  const modes = address.searchParams.getAll("sslmode");
+  if (!THIS_COMPUTER.includes(address.hostname) && !(modes.length === 1 && modes[0] === "verify-full")) {
     throw new Error("JOB_DATABASE_URL needs sslmode=verify-full for a server on another computer");
   }
 }
@@ -26,7 +32,8 @@ function checkAddress(url: string): void {
 export function safeError(error: unknown): Error {
   const { code, severity, message } = (error ?? {}) as { code?: unknown; severity?: unknown; message?: unknown };
   // Server classes about connecting: 08 connection, 28 login, 3D database, 53 resources, 57 shutdown.
-  if (typeof severity === "string" && typeof code === "string" && !/^(08|28|3D|53|57P)/.test(code)) {
+  // FATAL and PANIC end the connection; their text (a pooler's too) may name the host or login.
+  if (severity === "ERROR" && typeof code === "string" && !/^(08|28|3D|53|57P)/.test(code)) {
     return new Error(String(message));
   }
   return new Error(`database connection failed (${typeof code === "string" ? code : "no code"})`);

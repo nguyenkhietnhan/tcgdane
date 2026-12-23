@@ -12,3 +12,8 @@
 - [X] T007 Connection errors reduced to their code
 - [X] T008 Verified encryption required for another computer
 - [X] T009 Query timeout and keepalive
+
+## Review fixes (round 2)
+
+- [X] T010 No parameter gets round the address check
+- [X] T011 Fatal server errors reduced to their code
