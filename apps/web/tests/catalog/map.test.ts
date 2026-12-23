@@ -21,6 +21,7 @@ describe("set mapping", () => {
       code: "base1",
       name: "Base Set",
       releaseDate: "1999-01-09",
+      era: "Base",
     });
   });
 

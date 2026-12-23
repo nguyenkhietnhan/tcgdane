@@ -6,6 +6,8 @@ export type SetRow = {
   code: string;
   name: string;
   releaseDate: string | null;
+  /** The source's series name, or null. */
+  era: string | null;
 };
 
 export type VariantRow = {
@@ -38,6 +40,7 @@ export function mapSet(set: SetDetail): SetRow {
     code: set.id,
     name: set.name,
     releaseDate: set.releaseDate ? set.releaseDate : null,
+    era: set.serie?.name?.trim() || null,
   };
 }
 
