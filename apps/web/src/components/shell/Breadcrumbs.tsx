@@ -11,7 +11,7 @@ export function Breadcrumbs() {
     <nav aria-label="Breadcrumb" className={styles.crumbs}>
       <ol>
         {crumbsFor(usePathname()).map(({ label, href }) => (
-          <li key={label}>{href ? <Link href={href}>{label}</Link> : <span aria-current="page">{label}</span>}</li>
+          <li key={href ?? "page"}>{href ? <Link href={href}>{label}</Link> : <span aria-current="page">{label}</span>}</li>
         ))}
       </ol>
     </nav>
