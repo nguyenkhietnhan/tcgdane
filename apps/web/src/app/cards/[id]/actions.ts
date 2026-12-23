@@ -17,7 +17,9 @@ import {
   HOLDING_MESSAGES,
   parseHolding,
 } from "@/lib/portfolio/holding";
+import { listPortfolios } from "@/lib/portfolio/list";
 import { PORTFOLIO_MESSAGES } from "@/lib/portfolio/name";
+import { quickAddInput } from "@/lib/portfolio/quick-add";
 import { withReturnPath } from "@/lib/return-path";
 
 export type AddHoldingResult =
@@ -110,4 +112,30 @@ async function add(
     default:
       return notSaved();
   }
+}
+
+export type QuickAddResult =
+  | { status: "added"; portfolio: string }
+  | { status: "signed_out" }
+  | { status: "no_portfolio" }
+  | { status: "error"; message: string };
+
+/** The tile's `+`: adds one copy to the collector's default portfolio (SCRUM-136). */
+export async function quickAdd(cardId: number, variantId: number, today: string): Promise<QuickAddResult> {
+  let portfolio;
+  try {
+    const user = await getSessionUser();
+    if (!user) return { status: "signed_out" };
+    [portfolio] = await withUser(user.id, listPortfolios);
+  } catch (error) {
+    Sentry.captureException(error);
+    return { status: "error", message: PORTFOLIO_MESSAGES.failed };
+  }
+  if (!portfolio?.isDefault) return { status: "no_portfolio" };
+
+  // The same action as the add form, so verification, ownership and merging are its own (D19).
+  const result = await addHolding(cardId, quickAddInput(portfolio.id, variantId, today));
+  if (result.status !== "error") return { status: "added", portfolio: portfolio.name };
+  const message = result.message ?? Object.values(result.errors ?? {})[0];
+  return { status: "error", message: message ?? PORTFOLIO_MESSAGES.failed };
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { shownRarity } from "@/lib/cards/card";
 import type { SetCard } from "@/lib/browse/queries";
 import styles from "./browse.module.css";
 
@@ -16,7 +17,7 @@ export function CardGrid({ cards }: { cards: SetCard[] }) {
             )}
             <span className={styles.cardName}>{card.name}</span>
             <span className={styles.meta}>
-              {[card.number ? `#${card.number}` : null, card.rarity].filter(Boolean).join(" · ")}
+              {[card.number ? `#${card.number}` : null, shownRarity(card.rarity)].filter(Boolean).join(" · ")}
             </span>
           </Link>
         </li>
