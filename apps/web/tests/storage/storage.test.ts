@@ -18,7 +18,7 @@ describe("storage keys", () => {
   });
 
   it("never names a file outside the folder", () => {
-    for (const key of ["../a", "a/../b", "a//b", "/a", "a\\b", ""]) expect(isSafeKey(key)).toBe(false);
+    for (const key of ["../a", "a/../b", "a//b", "/a", "a\\b", "", "a".repeat(201)]) expect(isSafeKey(key)).toBe(false);
   });
 
   it("builds the public address, or none without a copy", () => {

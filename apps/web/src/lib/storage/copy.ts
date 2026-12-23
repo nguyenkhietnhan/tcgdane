@@ -86,7 +86,15 @@ export async function copyImages({
       }
       if (task.key !== key) await save(task, key);
     } catch (error) {
-      summary.failures.push({ what, reason: error instanceof Error ? error.message : String(error) });
+      const reason = error instanceof Error ? error.message : String(error);
+      summary.failures.push({ what, reason });
+      // The address changed and the new image is not copied: the old picture may be the wrong one.
+      const changed = task.sourceUrl !== null && task.key !== null && task.key !== keyFor(task.sourceUrl);
+      if (changed) {
+        await save(task, null).catch(() => {
+          summary.failures.push({ what, reason: "the old copy could not be removed from the record" });
+        });
+      }
     }
     if ((index + 1) % 200 === 0) log(`${index + 1} of ${tasks.length} images`);
   }

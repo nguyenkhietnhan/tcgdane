@@ -2,10 +2,10 @@
 // scripts load this file.
 
 /** One part of a key. No part may be "." or "..", so a key never leaves the storage folder. */
-const PART = /^(?!\.{1,2}$)[A-Za-z0-9._-]+$/;
+const PART = /^(?!\.{1,2}$)[A-Za-z0-9._-]{1,200}$/;
 
 export function isSafeKey(key: string): boolean {
-  return key.split("/").every((part) => PART.test(part));
+  return key.length <= 500 && key.split("/").every((part) => PART.test(part));
 }
 
 /** The only place images are copied from (D18). */

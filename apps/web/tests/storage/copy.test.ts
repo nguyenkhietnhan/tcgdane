@@ -46,6 +46,13 @@ describe("copyImages", () => {
     expect(save.mock.calls[0][1]).toBeNull();
   });
 
+  it("drops the old copy when the new address cannot be copied", async () => {
+    const { storage, save, download } = fakes();
+    download.mockRejectedValueOnce(new Error("HTTP 500"));
+    await copyImages({ tasks: [task(1, source("b"), "tcgdex/en/a.webp")], storage, save, download });
+    expect(save.mock.calls.map(([, key]) => key)).toEqual([null]);
+  });
+
   it("lists a failure and goes on", async () => {
     const { storage, save, download } = fakes();
     download.mockRejectedValueOnce(new Error("HTTP 500"));
