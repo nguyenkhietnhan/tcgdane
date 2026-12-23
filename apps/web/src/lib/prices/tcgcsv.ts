@@ -16,6 +16,20 @@ export type TcgcsvOptions = PacedOptions & {
 type RawGroup = { groupId?: unknown; name?: unknown };
 type RawPrice = { productId?: unknown; subTypeName?: unknown; marketPrice?: unknown };
 
+/** The rows of a prices answer, live or archived. A row without a product or finish is left out. */
+export function toPriceRows(rows: unknown[]): PriceRow[] {
+  return (rows as RawPrice[]).flatMap((row): PriceRow[] => {
+    if (!Number.isInteger(row?.productId) || typeof row.subTypeName !== "string") return [];
+    return [
+      {
+        productId: row.productId as number,
+        finish: row.subTypeName,
+        marketPriceUsd: typeof row.marketPrice === "number" ? row.marketPrice : null,
+      },
+    ];
+  });
+}
+
 export function createTcgcsvSource(options: TcgcsvOptions = {}): PriceSource {
   const get = createPacedGet(
     options.baseUrl ?? TCGCSV_BASE_URL,
@@ -55,16 +69,7 @@ export function createTcgcsvSource(options: TcgcsvOptions = {}): PriceSource {
 
     async getPrices(groupId) {
       const rows = await results<RawPrice>(`tcgplayer/${POKEMON}/${groupId}/prices`);
-      return rows.flatMap((row): PriceRow[] => {
-        if (!Number.isInteger(row.productId) || typeof row.subTypeName !== "string") return [];
-        return [
-          {
-            productId: row.productId as number,
-            finish: row.subTypeName,
-            marketPriceUsd: typeof row.marketPrice === "number" ? row.marketPrice : null,
-          },
-        ];
-      });
+      return toPriceRows(rows);
     },
   };
 }
