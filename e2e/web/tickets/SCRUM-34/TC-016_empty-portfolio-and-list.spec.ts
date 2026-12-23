@@ -16,6 +16,8 @@ test("SCRUM-34 TC-016: an empty portfolio and the portfolio list show no values"
   await test.step("2. Open /portfolio", async () => {
     await page.goto("/portfolio");
     await expect(holdings.main.getByRole("link", { name: "Main", exact: true })).toBeVisible();
-    await expect(holdings.main).not.toContainText(/value|gain/i);
+    // The table has a Value column (SCRUM-141); an empty collection states no figure in it.
+    await expect(holdings.main).not.toContainText(/total value|gain/i);
+    await expect(holdings.main.getByTestId("portfolio-row")).not.toContainText(/[$₫]/);
   });
 });

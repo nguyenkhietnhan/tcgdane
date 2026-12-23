@@ -16,8 +16,8 @@ export function collectionFigures(byId: [string, Holding[]][], currency: Currenc
     const missing = worth.lines.filter((line) => line.value === null).length;
     unpriced += missing;
     figures[id] = {
-      // A collection with cards but no price at all has no value to state.
-      value: holdings.length > 0 && missing === holdings.length ? "\u2014" : money(worth.total),
+      // An empty collection, or one with no price at all, has no value to state (SCRUM-34).
+      value: missing === holdings.length ? "\u2014" : money(worth.total),
       gain: worth.gain && formatGain(worth.gain, currency),
     };
   }

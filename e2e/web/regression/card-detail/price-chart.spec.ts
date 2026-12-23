@@ -62,7 +62,7 @@ test.describe("card page price chart", () => {
         for (const [key, points] of [["1W", 8], ["All", 11]] as const) {
           await card.pickRange(key);
           await expect(card.chartDrawing).toBeVisible();
-          await expect(card.chartLine).toHaveAttribute("points", new RegExp(`^(\S+ ){${points - 1}}\S+$`));
+          await expect(card.chartLine).toHaveAttribute("points", new RegExp(`^(\\S+ ){${points - 1}}\\S+$`));
         }
       });
       await test.step("3. Pick 3M", async () => {

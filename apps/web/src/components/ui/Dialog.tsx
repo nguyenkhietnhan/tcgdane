@@ -22,6 +22,10 @@ export function Dialog({ open, title, onClose, children, actions }: Props) {
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
+    // Next keeps a page you have left, hidden. A modal dialog left open there would block the page shown.
+    return () => {
+      if (dialog.open) dialog.close();
+    };
   }, [open]);
 
   return (
@@ -29,8 +33,9 @@ export function Dialog({ open, title, onClose, children, actions }: Props) {
       ref={ref}
       aria-labelledby={titleId}
       // The browser also reports a close that the owner asked for; that one is not news to them.
+      // A close reported after the dialog was opened again is old news too.
       onClose={() => {
-        if (open) onClose();
+        if (open && !ref.current?.open) onClose();
       }}
       className="m-auto w-105 max-w-[calc(100%-2rem)] rounded-panel border border-line-panel bg-panel p-6 text-ink backdrop:bg-black/40"
     >
