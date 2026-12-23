@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   // (e2e/web/run-e2e.mjs) sets this to give its own app a separate folder. Unset: the usual ".next".
   distDir: process.env.NEXT_DIST_DIR || ".next",
   /* config options here */
+  // Tailwind (SCRUM-134), as the bundled CSS guide sets it up.
+  turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"] } } },
   cacheComponents: true,
   partialPrefetching: true,
   // A set code is unique only within a game, so a set address names the game (SCRUM-52). The old
