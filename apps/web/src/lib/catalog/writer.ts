@@ -1,6 +1,6 @@
 // Writes catalog rows through the two database functions (contracts/database-function.md).
 
-import { createClient } from "@supabase/supabase-js";
+import type { Query } from "../jobs-db.ts";
 import type { CardRow, SetRow } from "./map.ts";
 
 export type Outcome = "added" | "updated" | "unchanged";
@@ -15,34 +15,24 @@ function isOutcome(value: unknown): value is Outcome {
   return value === "added" || value === "updated" || value === "unchanged";
 }
 
-/** `url` and `serviceRoleKey` are server-only; the key skips all access rules. */
-export function createSupabaseWriter(
-  url: string,
-  serviceRoleKey: string,
-  fetchFn?: typeof fetch,
-): CatalogWriter {
-  const client = createClient(url, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    ...(fetchFn && { global: { fetch: fetchFn } }),
-  });
-
-  async function call(name: string, args: Record<string, unknown>): Promise<Outcome> {
-    const { data, error } = await client.rpc(name, args);
-    if (error) throw new Error(error.message);
-    if (!isOutcome(data)) throw new Error(`${name} returned an unexpected value`);
-    return data;
+/** `query` runs as `service_role`, which alone may call the two functions. */
+export function createPgWriter(query: Query): CatalogWriter {
+  async function call(name: string, sql: string, values: unknown[]): Promise<Outcome> {
+    const [row] = await query<{ result: unknown }>(sql, values);
+    if (!isOutcome(row?.result)) throw new Error(`${name} returned an unexpected value`);
+    return row.result;
   }
 
   return {
     writeSet: (row) =>
-      call("import_catalog_set", {
-        p_code: row.code,
-        p_name: row.name,
-        p_release_date: row.releaseDate,
-      }),
+      call("import_catalog_set", "select public.import_catalog_set($1, $2, $3) as result", [
+        row.code,
+        row.name,
+        row.releaseDate,
+      ]),
     writeCard: (row) =>
-      call("import_catalog_card", {
-        p_card: {
+      call("import_catalog_card", "select public.import_catalog_card($1::jsonb) as result", [
+        JSON.stringify({
           set_code: row.setCode,
           key: row.key,
           name: row.name,
@@ -56,7 +46,7 @@ export function createSupabaseWriter(
             tcgplayer_id_from_price: variant.productIdFromPrice ?? false,
             rejected_tcgplayer_product_ids: variant.rejectedProductIds ?? [],
           })),
-        },
-      }),
+        }),
+      ]),
   };
 }

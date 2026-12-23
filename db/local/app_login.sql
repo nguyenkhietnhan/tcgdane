@@ -12,3 +12,14 @@ end;
 $$;
 
 grant anon, authenticated, app_auth to tcgdane_app;
+
+-- The data jobs' login (SCRUM-128): nothing until it switches to service_role.
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'tcgdane_jobs') then
+    create role tcgdane_jobs login noinherit password 'tcgdane';
+  end if;
+end;
+$$;
+
+grant service_role to tcgdane_jobs;

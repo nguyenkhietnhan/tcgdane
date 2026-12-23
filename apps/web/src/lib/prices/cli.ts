@@ -6,7 +6,7 @@ export const EXIT_DONE = 0;
 export const EXIT_FAILED = 1;
 export const EXIT_USAGE = 2;
 
-export const REQUIRED_SETTINGS = ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"] as const;
+export const REQUIRED_SETTINGS = ["JOB_DATABASE_URL"] as const;
 
 export function missingSettings(env: Record<string, string | undefined>): string[] {
   return REQUIRED_SETTINGS.filter((name) => !env[name]);

@@ -3,7 +3,8 @@
 
 import { createCurrencyApiSource } from "../src/lib/fx/currency-api.ts";
 import { runFxIngest } from "../src/lib/fx/ingest.ts";
-import { createSupabaseFxStore } from "../src/lib/fx/store.ts";
+import { createPgFxStore } from "../src/lib/fx/store.ts";
+import { jobSecrets, openJobDatabase } from "../src/lib/jobs-db.ts";
 import {
   EXIT_DONE,
   EXIT_FAILED,
@@ -12,8 +13,8 @@ import {
   redact,
 } from "../src/lib/prices/cli.ts";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+const url = process.env.JOB_DATABASE_URL ?? "";
+const secrets = url ? jobSecrets(url) : [];
 
 async function main(): Promise<number> {
   if (process.argv.length > 2) {
@@ -26,15 +27,18 @@ async function main(): Promise<number> {
     return EXIT_USAGE;
   }
 
-  const summary = await runFxIngest({
-    source: createCurrencyApiSource(),
-    store: createSupabaseFxStore(url, key),
-  });
+  const database = openJobDatabase(url);
+  let summary;
+  try {
+    summary = await runFxIngest({ source: createCurrencyApiSource(), store: createPgFxStore(database.query) });
+  } finally {
+    await database.close();
+  }
   console.log(
     `Latest rate date: ${summary.latestDate}. Added ${summary.added}, stored ${summary.stored}, days not at source ${summary.skipped}`,
   );
   for (const { what, reason } of summary.failures) {
-    console.error(redact(`Failed ${what}: ${reason}`, [url, key]));
+    console.error(redact(`Failed ${what}: ${reason}`, secrets));
   }
   return summary.failures.length > 0 || summary.stored === 0 ? EXIT_FAILED : EXIT_DONE;
 }
@@ -44,7 +48,7 @@ main().then(
     process.exitCode = code;
   },
   (error) => {
-    console.error(redact(error instanceof Error ? error.message : String(error), [url, key]));
+    console.error(redact(error instanceof Error ? error.message : String(error), secrets));
     process.exitCode = EXIT_FAILED;
   },
 );
