@@ -87,6 +87,8 @@ export async function runBackfill({
       const state = await archive.fetch(date);
       if (state === "missing") {
         summary.missing++;
+        // The source answered, so earlier failures were not in a row with later ones.
+        failedInARow = 0;
         continue;
       }
       if (state === "downloaded") summary.downloaded++;

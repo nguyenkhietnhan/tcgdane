@@ -63,6 +63,18 @@ describe("runBackfill", () => {
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
+  it("does not count failures with a missing day between them as in a row", async () => {
+    const { store, archive } = fakes({
+      fetch: async (date) => (["2024-02-29", "2024-03-02"].includes(date) ? "missing" : "held"),
+      read: async () => {
+        throw new Error("bad file");
+      },
+    });
+    const summary = await runBackfill({ dates, store, archive });
+    expect(summary).toMatchObject({ stopped: false, missing: 2 });
+    expect(summary.failures).toHaveLength(3);
+  });
+
   it("refuses an empty catalog before asking the source", async () => {
     const fetch = vi.fn();
     const { archive, store } = fakes({ fetch });

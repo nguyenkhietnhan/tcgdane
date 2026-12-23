@@ -69,8 +69,9 @@ export function createTcgcsvArchive(
     async read(date) {
       // The archive is data from outside: it is unpacked into a new folder of its own.
       const into = await mkdtemp(join(tmpdir(), "tcgdane-archive-"));
+      const file = join(directory, name(date));
       try {
-        await extract(join(directory, name(date)), into, `${date}/${POKEMON}/*`);
+        await extract(file, into, `${date}/${POKEMON}/*`);
         const root = join(into, date, POKEMON);
         const groups = (await readdir(root)).filter((entry) => /^[0-9]+$/.test(entry));
         if (groups.length === 0) throw new SourceError(`${name(date)}: no price files`);
@@ -85,7 +86,12 @@ export function createTcgcsvArchive(
           }
           rows.push(...toPriceRows(answer.results));
         }
+        if (rows.length === 0) throw new SourceError(`${name(date)}: no price rows`);
         return rows;
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        // Kept, not fetched again by itself: the tool may be at fault, and a day is asked for once.
+        throw new Error(`${reason} (if only this day fails, delete ${file} so it is downloaded again)`);
       } finally {
         await rm(into, { recursive: true, force: true });
       }

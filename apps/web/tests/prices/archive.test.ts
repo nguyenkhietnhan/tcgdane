@@ -58,6 +58,11 @@ describe("TCGCSV archive", () => {
     expect(rows).toEqual([{ productId: 5, finish: "Normal", marketPriceUsd: 1.5 }]);
   });
 
+  it("fails a day with no price rows and names the file", async () => {
+    const read = make(answering(200), unpacking('{"success":true,"results":[]}')).read(DATE);
+    await expect(read).rejects.toThrow(/no price rows.*delete .*prices-2024-02-08/);
+  });
+
   it("refuses unexpected content", async () => {
     await expect(make(answering(200), unpacking('{"success":false}')).read(DATE)).rejects.toThrow("unexpected content");
   });
