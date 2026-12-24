@@ -11,7 +11,7 @@ const captureException = vi.fn();
 vi.mock("@sentry/nextjs", () => ({ captureException }));
 vi.mock("../src/lib/auth-server/limits.ts", () => ({ mailSendAllowed: () => true }));
 
-const { reportMailFailure, sendMail } = await import("../src/lib/auth-server/mail.ts");
+const { reportMailFailure, sendAlreadyVerifiedMail, sendMail } = await import("../src/lib/auth-server/mail.ts");
 
 const TIMEOUTS = { connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000 };
 const send = () => sendMail("collector@example.com", "Subject", "Intro", "http://localhost/link");
@@ -28,6 +28,16 @@ describe("sendMail", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.clearAllMocks();
+  });
+
+  it("tells a verified account so, without calling its link one-time (SCRUM-157)", async () => {
+    await send();
+    await sendAlreadyVerifiedMail("collector@example.com", "http://localhost/sign-in");
+    const [verify, already] = sendMailMock.mock.calls.map((call) => call[0]);
+    expect(verify.text).toContain("The link works once");
+    expect(already.subject).toBe("Your email is already verified");
+    expect(already.text).toContain("http://localhost/sign-in");
+    expect(already.text).not.toContain("works once");
   });
 
   it("sends plainly, from the local sender, when no user is set", async () => {

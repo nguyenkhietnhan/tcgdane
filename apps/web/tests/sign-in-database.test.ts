@@ -4,6 +4,7 @@
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { errorCode, getAuth } from "@/lib/auth-server/auth";
+import { verifiedEmail } from "@/lib/auth-server/db";
 import { testDatabase } from "./database";
 
 const links: string[] = [];
@@ -50,8 +51,14 @@ describe.skipIf(!database)("sign-in with email and password", () => {
     expect(refused).toBe("EMAIL_NOT_VERIFIED");
   });
 
+  it("finds only a verified account for a resend (SCRUM-157)", async () => {
+    expect(await verifiedEmail(email)).toBeNull();
+    expect(await verifiedEmail("nobody@example.com")).toBeNull();
+  });
+
   it("signs in once the link is opened, and only with the password", async () => {
     await getAuth().api.verifyEmail({ query: { token: token() } });
+    expect(await verifiedEmail(email.toUpperCase())).toBe(email);
     const signedIn = await signIn(password);
     expect(signedIn.status).toBe(200);
     session = signedIn.headers.getSetCookie().map((cookie) => cookie.split(";")[0]).join("; ");

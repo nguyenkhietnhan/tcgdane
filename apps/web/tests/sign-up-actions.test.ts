@@ -4,6 +4,9 @@ const signUpCall = vi.fn();
 const emailInUse = vi.fn();
 const resendCall = vi.fn();
 const captureException = vi.fn();
+const verifiedEmail = vi.fn();
+const alreadyVerifiedMail = vi.fn();
+const reportMailFailure = vi.fn();
 // Set by a test to make the client itself fail, like a network error would.
 let clientFails = false;
 
@@ -14,7 +17,14 @@ vi.mock("@/lib/auth-server/auth", () => ({
   },
   errorCode: (error: unknown) => (error as { body?: { code?: string } }).body?.code,
 }));
-vi.mock("@/lib/auth-server/db", () => ({ emailInUse: (email: string) => emailInUse(email) }));
+vi.mock("@/lib/auth-server/db", () => ({
+  emailInUse: (email: string) => emailInUse(email),
+  verifiedEmail: (email: string) => verifiedEmail(email),
+}));
+vi.mock("@/lib/auth-server/mail", () => ({
+  sendAlreadyVerifiedMail: (...args: unknown[]) => alreadyVerifiedMail(...args),
+  reportMailFailure: (error: unknown) => reportMailFailure(error),
+}));
 vi.mock("@sentry/nextjs", () => ({
   captureException: (...args: unknown[]) => captureException(...args),
 }));
@@ -54,6 +64,10 @@ beforeEach(() => {
   emailInUse.mockResolvedValue(false);
   resetLimits();
   resendCall.mockReset();
+  verifiedEmail.mockReset();
+  verifiedEmail.mockResolvedValue(null);
+  alreadyVerifiedMail.mockReset();
+  reportMailFailure.mockReset();
   captureException.mockReset();
   cookieSet.mockReset();
   cookieDelete.mockReset();
@@ -153,6 +167,56 @@ describe("resendVerification", () => {
       status: "error",
       message: "Something went wrong. Try again.",
     });
+  });
+});
+
+describe("resendVerification for a verified account (SCRUM-157)", () => {
+  beforeEach(() => verifiedEmail.mockResolvedValue("Collector@example.com"));
+
+  it("emails the stored address a sign-in link instead of asking the library", async () => {
+    expect(await resendVerification(" collector@EXAMPLE.com ")).toEqual({ status: "sent" });
+    expect(verifiedEmail).toHaveBeenCalledWith("collector@example.com");
+    expect(alreadyVerifiedMail).toHaveBeenCalledExactlyOnceWith(
+      "Collector@example.com",
+      "http://localhost:3000/sign-in",
+    );
+    expect(resendCall).not.toHaveBeenCalled();
+  });
+
+  it("takes at least as long as the library's answer, sent or failed", async () => {
+    let started = Date.now();
+    await resendVerification("a@example.com");
+    expect(Date.now() - started).toBeGreaterThanOrEqual(490);
+    alreadyVerifiedMail.mockRejectedValue(new Error("refused"));
+    started = Date.now();
+    await resendVerification("b@example.com");
+    expect(Date.now() - started).toBeGreaterThanOrEqual(490);
+  });
+
+  it("reports a failed send and answers like a failed verification email", async () => {
+    const failure = new Error("secret@example.com refused");
+    alreadyVerifiedMail.mockRejectedValue(failure);
+    expect(await resendVerification("secret@example.com")).toEqual({
+      status: "error",
+      message: "Something went wrong. Try again.",
+    });
+    expect(reportMailFailure).toHaveBeenCalledWith(failure);
+    expect(JSON.stringify(captureException.mock.calls)).not.toContain("secret@example.com");
+  });
+
+  it("sends one email a minute to an address", async () => {
+    await resendVerification("a@example.com");
+    expect(await resendVerification("a@example.com")).toMatchObject({ retryAfterSeconds: 60 });
+    expect(alreadyVerifiedMail).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops one client after 10 requests", async () => {
+    alreadyVerifiedMail.mockResolvedValue(undefined);
+    await Promise.all(Array.from({ length: 10 }, (_, i) => resendVerification(`p${i}@example.com`)));
+    expect(await resendVerification("p10@example.com")).toMatchObject({
+      message: expect.stringContaining("Too many attempts"),
+    });
+    expect(alreadyVerifiedMail).toHaveBeenCalledTimes(10);
   });
 });
 

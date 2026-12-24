@@ -21,6 +21,18 @@ export async function emailInUse(email: string): Promise<boolean> {
   return Boolean(rowCount);
 }
 
+/**
+ * The stored address of a verified account, else null. The library answers a resend for one with
+ * success and sends nothing (SCRUM-157).
+ */
+export async function verifiedEmail(email: string): Promise<string | null> {
+  const { rows } = await authPool().query<{ email: string }>(
+    "select email from public.app_user where lower(email) = lower($1) and email_verified",
+    [email],
+  );
+  return rows[0]?.email ?? null;
+}
+
 export async function resetTokenIsLive(token: string): Promise<boolean> {
   const { rowCount } = await authPool().query(
     "select 1 from public.verification where identifier = $1 and expires_at > now()",
