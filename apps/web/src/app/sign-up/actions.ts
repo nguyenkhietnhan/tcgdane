@@ -22,7 +22,7 @@ import {
 } from "@/lib/return-path";
 import type { ResendResult, SignUpState } from "./state";
 
-/** The library's own minimum for a signed-out resend, so the time taken does not tell the cases apart. */
+/** The library's own minimum for a signed-out resend. As there, a slow or failed send can still differ. */
 const RESEND_MINIMUM_MS = 500;
 
 async function sendAlreadyVerified(email: string): Promise<void> {
