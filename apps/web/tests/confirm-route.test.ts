@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/auth/confirm/route";
 
 const verifyEmail = vi.fn();
@@ -104,5 +104,40 @@ describe("GET /auth/confirm return path", () => {
 
   it("does not use the saved path for a reset link", async () => {
     expect(location(await call("?token=abc&type=recovery", "%2Fexplore"))).toBe("/reset-password");
+  });
+});
+
+describe("GET /auth/confirm behind a proxy", () => {
+  // The server sees its own internal address, never the public one.
+  async function redirectOf(query: string, returnTo?: string) {
+    const headers: Record<string, string> = returnTo ? { cookie: `return-to=${returnTo}` } : {};
+    const response = await GET(new NextRequest(`http://0.0.0.0:3000/auth/confirm${query}`, { headers }));
+    return response.headers.get("location");
+  }
+
+  beforeEach(() => {
+    vi.stubEnv("AUTH_URL", "");
+    vi.stubEnv("APP_URL", "https://tcg.example.com/");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("redirects to the public address after verification", async () => {
+    expect(await redirectOf("?token=abc&type=signup", "%2Fportfolio")).toBe("https://tcg.example.com/portfolio");
+    expect(await redirectOf("?token=abc&type=signup")).toBe("https://tcg.example.com/?verified=1");
+  });
+
+  it("redirects a reset link to the public address", async () => {
+    expect(await redirectOf("?token=abc&type=recovery")).toBe("https://tcg.example.com/reset-password");
+  });
+
+  it("redirects failed links to the public address", async () => {
+    expect(await redirectOf("?type=signup")).toBe("https://tcg.example.com/sign-up?error=link");
+    resetTokenIsLive.mockResolvedValue(false);
+    expect(await redirectOf("?token=abc&type=recovery")).toBe("https://tcg.example.com/forgot-password?error=link");
+  });
+
+  it("prefers AUTH_URL over APP_URL", async () => {
+    vi.stubEnv("AUTH_URL", "https://auth.example.com");
+    expect(await redirectOf("?token=abc&type=recovery")).toBe("https://auth.example.com/reset-password");
   });
 });

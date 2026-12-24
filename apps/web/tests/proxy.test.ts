@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getSession = vi.fn();
 vi.mock("@/lib/auth-server/auth", () => ({ getAuth: () => ({ api: { getSession } }) }));
@@ -78,5 +78,20 @@ describe("proxy session", () => {
   it("lets pages load when the check fails", async () => {
     getSession.mockRejectedValue(new Error("database down"));
     expect((await call("/sign-in")).headers.get("location")).toBeNull();
+  });
+});
+
+describe("proxy behind a reverse proxy", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("redirects to the public address, not the internal one", async () => {
+    vi.stubEnv("AUTH_URL", "");
+    vi.stubEnv("APP_URL", "https://tcg.example.com");
+    getSession.mockResolvedValue(answer({ id: "u" }));
+    const headers = { cookie: "better-auth.session_token=s" };
+    for (const [path, target] of [["/sign-in?next=%2Fexplore", "/explore"], ["/forgot-password", "/portfolio"]]) {
+      const response = await proxy(new NextRequest(`http://0.0.0.0:3000${path}`, { headers }));
+      expect(response.headers.get("location")).toBe(`https://tcg.example.com${target}`);
+    }
   });
 });
