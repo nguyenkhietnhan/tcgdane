@@ -1,6 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth-server/auth";
+import { appUrl } from "@/lib/auth-server/config";
 import { safeReturnPath } from "@/lib/return-path";
 
 /** Pages a signed-in user has no use for. */
@@ -23,7 +24,8 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next();
   if (signedIn && SIGNED_OUT_ONLY.includes(request.nextUrl.pathname)) {
     const next = safeReturnPath(request.nextUrl.searchParams.get("next"));
-    response = NextResponse.redirect(new URL(next ?? "/portfolio", request.url));
+    // Not request.url: behind a proxy that is the internal address.
+    response = NextResponse.redirect(new URL(next ?? "/portfolio", appUrl()));
   }
   for (const cookie of cookies) response.headers.append("set-cookie", cookie);
   return response;
