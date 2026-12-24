@@ -67,7 +67,7 @@ Words in `<angle brackets>` are yours to fill in.
    | `MAIL_PASSWORD` | the Resend API key |
    | `MAIL_FROM` | `TCG Dane <onboarding@resend.dev>` |
 
-3. Deploy (or redeploy after setting the variables). From the repository root the build is `npm ci` then `npm run build`, and the start is `npm start`. Node must be 24.
+3. Deploy (or redeploy after setting the variables). From the repository root the build is `npm ci` then `npm run build`, and the start is `npm start`. Node must be 24: the build log must show Node 24 and no `EBADENGINE` warning (`.nvmrc` declares it, at the root and in `apps/web`).
 
 ## 4. Check
 
