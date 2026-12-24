@@ -71,7 +71,7 @@ Setup:
 
 **Now (on `dev`):** Next.js, PostgreSQL 16, Better Auth, a local mail inbox, local image storage, daily jobs on GitHub Actions, Sentry.
 
-**At deploy:** the app and database on MatBao Vibe Host (Basic plan), Cloudflare in front, R2 for images, web analytics. It depends on answers from the host (migration plan section 2), and the budget (N7) is still proposed until the owner confirms it.
+**At deploy:** the app and database on MatBao Vibe Host (Plus plan), Cloudflare in front, R2 for images, web analytics. It depends on answers from the host (migration plan section 2), (Q3, Q6 and Node 24 are still open). The budget (N7) is confirmed.
 
 **Fallback (`main`):** Next.js on Vercel with Supabase.
 

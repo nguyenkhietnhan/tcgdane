@@ -20,12 +20,12 @@ Claims about the reference products are tagged **[Observed]** or **[Inferred]**.
 | N3 | Stack | Next.js with Tailwind, PostgreSQL, Cloudflare in front for DNS, TLS and caching, R2 for images, GitHub Actions for daily jobs, Sentry, web analytics. Replaces Rails | Confirmed |
 | N4 | Launch date | No fixed date. Set after the migration tests pass (v2 said 2026-12-24) | Confirmed |
 | N5 | Sign-in | Google, Apple, or email. Replaces D16. Launch with Google and email; Apple is added later | Confirmed |
-| N6 | Hosting | MatBao Vibe Host, Basic plan (5 apps or databases at once, 2 cores, 4 GB, 10 GB shared storage). Promo 119,200 VND a month excluding VAT until 2026-12-31 for 3 months or more; renewal price not stated on the page. 7-day free trial first. Replaces the MatBao Cloud Server of v2 | Proposed |
-| N7 | Budget | A monthly hosting fee as in N6, plus a sending service for emails if the host has none. Apple's yearly membership is decided when Apple sign-in is built. Replaces D12 | Proposed |
+| N6 | Hosting | MatBao Vibe Host **Plus** (1 core, 2 GB RAM, 20 GB storage, 10 services, shared by all websites), bought by the owner; price and renewal price not recorded. Replaces the MatBao Cloud Server of v2 | Confirmed (2026-12-24) |
+| N7 | Budget | The hosting fee of N6 plus a free email tier (Resend first). Apple's yearly membership is decided when Apple sign-in is built. Replaces D12 | Confirmed (2026-12-24) |
 | N8 | Launch games | Pokémon English only (keeps D2) | Confirmed |
 | N9 | Email sign-up | Email and password, with verification | Confirmed |
 | N10 | Existing user data | Not moved. Supabase passwords cannot be carried over | Confirmed |
-| N11 | Database and sign-in | Both move from Supabase onto the host (option B in the migration plan). If the host does not allow database roles and row-level security, or outside access for the daily jobs, fall back to option A: keep Supabase and move only the web app | Proposed |
+| N11 | Database and sign-in | Both move from Supabase onto the host (option B in the migration plan). If the host does not allow database roles and row-level security, or outside access for the daily jobs, fall back to option A: keep Supabase and move only the web app | Confirmed (2026-12-24) |
 
 **Kept from v1:** markets US and Vietnam in USD and VND (D1), web only (D3), English UI (D13), manual price override for Vietnam (D15), TCGCSV prices and TCGdex catalog (D18), money rules (D19).
 
@@ -124,6 +124,6 @@ In this order: watchlist, quick add from search, trending, sealed products, pric
 
 ## 8. Open questions
 
-1. **Host answers:** Q1 to Q6 of `planning/vibehost-migration-plan.md`. N6, N7 and N11 stay Proposed until the trial answers them and the owner confirms.
+1. **Host answers:** Q1 to Q6 of `planning/vibehost-migration-plan.md`. N6, N7 and N11 were confirmed on 2026-12-24 (SCRUM-145); Q3, Q6 and Node 24 are still open.
 2. **Existing user data:** none is kept (N10). The owner has accepted this.
 3. **Mock sign-in UI:** the owner will provide it before the sign-in work starts. Until then a plain layout is used.

@@ -40,6 +40,9 @@ describe("local environment (SCRUM-122)", () => {
       "GOOGLE_CLIENT_SECRET",
       "MAIL_HOST",
       "MAIL_PORT",
+      "MAIL_USER",
+      "MAIL_PASSWORD",
+      "MAIL_FROM",
       "STORAGE_MODE",
       "STORAGE_URL",
     ];
