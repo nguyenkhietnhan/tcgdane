@@ -51,6 +51,28 @@ Seen in the dashboard and the "Deploy website" wizard of the owner's account. No
 
 Provisional conclusion: Q1 and Q2 do not block Option B, so there is no need to fall back to Option A. Three items remain to confirm after buying a plan: Q3, Q6 and Node 24 (Q4).
 
+### Decisions of 2026-12-24 (SCRUM-145)
+
+Given by the project owner.
+
+- **Plan:** Vibe Host Plus is confirmed (replaces Basic in section 1). Its price and renewal price are not recorded yet `[Unknown]`.
+- **Database and sign-in** both move to the host; Q1 passed.
+- **Daily jobs:** on the host if it has cron or a worker (Q3). If not, ask MatBao to enable TLS and run them from GitHub Actions. If neither works, use a free-tier managed PostgreSQL with TLS. Note for C-01: the jobs refuse a database that is not on `localhost` without `sslmode=verify-full`, so running them on the host against an internal address needs a change.
+- **Email:** Resend first, on its free tier: 3,000 a month, 100 a day, 3 domains; `smtp.resend.com`, ports 25, 465, 587, 2465, 2587 `[Observed]` on resend.com on 2026-12-24. A verified domain is needed to send to anyone but the account owner; it is needed before the cutover.
+
+### Q1-Q6 as of 2026-12-24
+
+| # | Mark | Answer |
+|---|---|---|
+| Q1 | `[Observed]` | Pass. |
+| Q2 | `[Observed]` | Outside access works, without TLS. |
+| Q3 | `[Unknown]` | Seen only once a website exists. |
+| Q4 | `[Observed]` PostgreSQL 16; `[Unknown]` Node 24 | Node is not chosen in the deploy wizard. |
+| Q5 | `[Observed]` 100 connections; `[Unknown]` price, renewal price, bandwidth | |
+| Q6 | `[Unknown]` | Whether the host lets the app reach ports 465 and 587. |
+
+The dry run that answers the rest is in `planning/vibehost-dry-run-steps.md`. A root `npm ci`, `npm run build` and `npm start` work on a clean copy with no local settings `[Observed]`.
+
 ## 3. Work to do
 
 | Phase | Work | Notes |
