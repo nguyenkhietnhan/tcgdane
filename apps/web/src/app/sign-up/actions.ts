@@ -11,14 +11,31 @@ import {
   validateSignUp,
 } from "@/lib/auth";
 import { errorCode, getAuth } from "@/lib/auth-server/auth";
-import { emailInUse } from "@/lib/auth-server/db";
+import { appUrl } from "@/lib/auth-server/config";
+import { emailInUse, verifiedEmail } from "@/lib/auth-server/db";
 import { clientAddress, emailWaitSeconds, mailRequestAllowed } from "@/lib/auth-server/limits";
+import { reportMailFailure, sendAlreadyVerifiedMail } from "@/lib/auth-server/mail";
 import {
   RETURN_COOKIE,
   RETURN_COOKIE_MAX_AGE_SECONDS,
   safeReturnPath,
 } from "@/lib/return-path";
 import type { ResendResult, SignUpState } from "./state";
+
+/** The library's own minimum for a signed-out resend, so the time taken does not tell the cases apart. */
+const RESEND_MINIMUM_MS = 500;
+
+async function sendAlreadyVerified(email: string): Promise<void> {
+  const minimum = new Promise((resolve) => setTimeout(resolve, RESEND_MINIMUM_MS));
+  try {
+    await sendAlreadyVerifiedMail(email, `${appUrl()}/sign-in`);
+  } catch (error) {
+    reportMailFailure(error);
+    throw error;
+  } finally {
+    await minimum;
+  }
+}
 
 /** Report an unexpected failure without the email, the password or the provider's text. */
 function reportUnexpected(where: string, error: unknown) {
@@ -109,7 +126,9 @@ export async function resendVerification(emailInput: string): Promise<ResendResu
   const wait = emailWaitSeconds("verify", email);
   if (wait) return { status: "error", message: resendWaitMessage(wait), retryAfterSeconds: wait };
   try {
-    await getAuth().api.sendVerificationEmail({ body: { email } });
+    const verified = await verifiedEmail(email);
+    if (verified) await sendAlreadyVerified(verified);
+    else await getAuth().api.sendVerificationEmail({ body: { email } });
     return { status: "sent" };
   } catch (error) {
     reportUnexpected("resend", error);
