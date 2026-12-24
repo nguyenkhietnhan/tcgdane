@@ -17,6 +17,11 @@
 - [X] T007 [US3] Record answers and decisions in `planning/vibehost-migration-plan.md`
 - [X] T008 [P] [US3] Confirm N6, N7, N11 in `planning/tcgdane-prd-v3.md`
 
+## Review fixes (round 1)
+
+- [X] T012 Send the reset mail after the response (`apps/web/src/lib/auth-server/auth.ts`)
+- [X] T013 Set SMTP timeouts, refuse a password without a user, report the error code (`apps/web/src/lib/auth-server/mail.ts`, `apps/web/tests/mail.test.ts`)
+
 ## Manual (owner, after the merge into `dev`)
 
 - [ ] T009 Create the Resend account and API key

@@ -2,6 +2,7 @@
 
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
+import { after } from "next/server";
 import { appUrl, googleClient } from "./config.ts";
 import { authPool, claimUnverifiedAccount, markVerified } from "./db.ts";
 import { reportMailFailure, sendMail } from "./mail.ts";
@@ -11,6 +12,15 @@ const TIMES = { createdAt: "created_at", updatedAt: "updated_at" } as const;
 
 function confirmLink(type: "signup" | "recovery", token: string): string {
   return `${appUrl()}/auth/confirm?type=${type}&token=${encodeURIComponent(token)}`;
+}
+
+/** Runs the task once the response is sent; outside a request (scripts, tests), now. */
+async function afterResponse(task: () => Promise<void>): Promise<void> {
+  try {
+    after(task);
+  } catch {
+    await task();
+  }
 }
 
 function create() {
@@ -59,12 +69,15 @@ function create() {
       resetPasswordTokenExpiresIn: HOUR,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, token }) => {
-        // Forgot-password answers the same for every address, so a failed send is only reported.
-        try {
-          await sendMail(user.email, "Reset your password", "Choose a new password:", confirmLink("recovery", token));
-        } catch (error) {
-          reportMailFailure(error);
-        }
+        // Forgot-password answers the same for every address, so a failed send is only reported,
+        // and it is sent after the answer: the time it takes must not show who has an account.
+        await afterResponse(async () => {
+          try {
+            await sendMail(user.email, "Reset your password", "Choose a new password:", confirmLink("recovery", token));
+          } catch (error) {
+            reportMailFailure(error);
+          }
+        });
       },
       // Opening the emailed link proved the address.
       onPasswordReset: async ({ user }) => markVerified(user.id),

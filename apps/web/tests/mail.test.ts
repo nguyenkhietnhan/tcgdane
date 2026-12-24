@@ -7,11 +7,13 @@ const createTransport = vi.fn((options: object) => {
 });
 
 vi.mock("nodemailer", () => ({ default: { createTransport } }));
-vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
+const captureException = vi.fn();
+vi.mock("@sentry/nextjs", () => ({ captureException }));
 vi.mock("../src/lib/auth-server/limits.ts", () => ({ mailSendAllowed: () => true }));
 
-const { sendMail } = await import("../src/lib/auth-server/mail.ts");
+const { reportMailFailure, sendMail } = await import("../src/lib/auth-server/mail.ts");
 
+const TIMEOUTS = { connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000 };
 const send = () => sendMail("collector@example.com", "Subject", "Intro", "http://localhost/link");
 
 describe("sendMail", () => {
@@ -30,7 +32,7 @@ describe("sendMail", () => {
 
   it("sends plainly, from the local sender, when no user is set", async () => {
     await send();
-    expect(createTransport).toHaveBeenCalledWith({ host: "smtp.example.com", port: 1025, secure: false });
+    expect(createTransport).toHaveBeenCalledWith({ host: "smtp.example.com", port: 1025, secure: false, ...TIMEOUTS });
     expect(sendMailMock.mock.calls[0][0].from).toBe("TCG Dane <no-reply@tcgdane.local>");
   });
 
@@ -50,6 +52,7 @@ describe("sendMail", () => {
       port: Number(port),
       auth: { user: "resend", pass: "test-key" },
       ...security,
+      ...TIMEOUTS,
     });
     expect(sendMailMock.mock.calls[0][0].from).toBe("TCG Dane <hello@example.com>");
   });
@@ -67,5 +70,28 @@ describe("sendMail", () => {
     vi.stubEnv(missing, "");
     await expect(send()).rejects.toThrow(`${missing} is not set`);
     expect(createTransport).not.toHaveBeenCalled();
+  });
+
+  it("refuses a password without a user", async () => {
+    vi.stubEnv("MAIL_PASSWORD", "test-key");
+    await expect(send()).rejects.toThrow("MAIL_USER is not set");
+    expect(createTransport).not.toHaveBeenCalled();
+  });
+
+  it("reports the code and status of a failed send, never the server's text", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    reportMailFailure(Object.assign(new Error("535 collector@example.com"), { code: "EAUTH", responseCode: 535 }));
+    const detail = { name: "Error", code: "EAUTH", responseCode: 535, setting: undefined };
+    expect(log).toHaveBeenCalledWith("sign-in email failed", detail);
+    expect(captureException.mock.calls[0][1]).toEqual({ extra: detail });
+    log.mockRestore();
+  });
+
+  it("names the missing setting in the report", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("MAIL_USER", "resend");
+    reportMailFailure(await send().catch((error: unknown) => error));
+    expect(log.mock.calls[0][1]).toMatchObject({ setting: "MAIL_PASSWORD is not set" });
+    log.mockRestore();
   });
 });

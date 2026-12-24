@@ -73,7 +73,7 @@ Words in `<angle brackets>` are yours to fill in.
 
 1. The home page shows cards with prices, and `/sets` lists sets. (A page that loads with an error message means the database is not reached.) Card images are missing: they are not copied until R2 (SCRUM-147).
 2. Sign up with your Resend account's address. The verification mail should arrive; open its link.
-3. No mail? Change `MAIL_PORT` to `587`, redeploy and try again; then `2465`, then `2587`.
+3. No mail? Look in the website's log for `sign-in email failed`: it names a missing setting, or gives the code (`EAUTH` wrong key; `ETIMEDOUT` or `ESOCKET` port or connection). For a connection code, change `MAIL_PORT` to `587`, redeploy and try again; then `2465`, then `2587`.
 
 ## 5. Send back
 
