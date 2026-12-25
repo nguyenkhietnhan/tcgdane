@@ -73,6 +73,20 @@ Given by the project owner.
 
 The dry run that answers the rest is in `planning/vibehost-dry-run-steps.md`. A root `npm ci`, `npm run build` and `npm start` work on a clean copy with no local settings `[Observed]`.
 
+### First deploy and decisions of 2026-12-25 (SCRUM-146)
+
+Read from the owner's dashboard. All `[Observed]`.
+
+- **Q3:** no cron or background worker on the website's pages or in the menu (the templates page was not opened).
+- **Build:** the host detects the subfolder `apps/web` and builds only that. It found no lock file (versions not pinned) and used Node 22.19.0. SCRUM-158 added `apps/web/.nvmrc` and SCRUM-146 added `apps/web/package-lock.json`; whether the next build uses them is `[Unknown]` until the redeploy.
+- **Database:** has an internal address for websites on the host. Outside access is a switch with an IP list, without TLS. Daily backups can be restored and downloaded from the dashboard; a restore is not tried yet.
+- **Q6:** the dry-run site sent mail through Resend on port 465 (SCRUM-155).
+
+Decided by the owner:
+
+- **Daily jobs:** GitHub Actions calls a protected HTTPS address in the app, which runs the price and rate job over the internal database address. This replaces "GitHub Actions with TLS" of 2026-12-24. The web app therefore holds the jobs login; only that job uses it. A plain connection is allowed to one host only (`JOB_DATABASE_PLAIN_HOST`).
+- **Deploy:** the owner runs `planning/vibehost-deploy-steps.md`. Restore date and steps: not done yet.
+
 ## 3. Work to do
 
 | Phase | Work | Notes |

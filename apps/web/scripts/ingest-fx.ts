@@ -1,6 +1,7 @@
 // Daily exchange rate job (SCRUM-27). Run: npm run ingest:fx
 // Exit status: 0 done, 1 something failed, 2 arguments given or a setting missing.
 
+import { fxRunFailed } from "../src/lib/fx/cli.ts";
 import { createCurrencyApiSource } from "../src/lib/fx/currency-api.ts";
 import { runFxIngest } from "../src/lib/fx/ingest.ts";
 import { createPgFxStore } from "../src/lib/fx/store.ts";
@@ -40,7 +41,7 @@ async function main(): Promise<number> {
   for (const { what, reason } of summary.failures) {
     console.error(redact(`Failed ${what}: ${reason}`, secrets));
   }
-  return summary.failures.length > 0 || summary.stored === 0 ? EXIT_FAILED : EXIT_DONE;
+  return fxRunFailed(summary) ? EXIT_FAILED : EXIT_DONE;
 }
 
 main().then(
