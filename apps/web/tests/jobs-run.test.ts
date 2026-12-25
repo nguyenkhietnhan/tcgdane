@@ -19,6 +19,7 @@ describe("the trigger secret", () => {
     expect(refusal(secret, secret)).toBe(401);
     expect(refusal(`Bearer ${"t".repeat(32)}`, secret)).toBe(401);
     expect(refusal(`Bearer ${secret}`, secret)).toBeNull();
+    expect(refusal(`Bearer ${secret}`, `${secret} \n`)).toBeNull();
   });
 });
 

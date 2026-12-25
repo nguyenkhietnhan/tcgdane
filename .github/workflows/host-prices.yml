@@ -30,10 +30,16 @@ jobs:
           SECRET: ${{ secrets.HOST_JOB_TRIGGER_SECRET }}
         run: |
           set -euo pipefail
-          if [ -z "$APP_URL" ] || [ -z "$SECRET" ]; then
-            echo "::warning::HOST_APP_URL or HOST_JOB_TRIGGER_SECRET is not set; nothing was called."
+          if [ -z "$APP_URL" ] && [ -z "$SECRET" ]; then
+            echo "::warning::HOST_APP_URL and HOST_JOB_TRIGGER_SECRET are not set; nothing was called."
             exit 0
           fi
+          if [ -z "$APP_URL" ] || [ -z "$SECRET" ]; then
+            echo "::error::Only one of HOST_APP_URL and HOST_JOB_TRIGGER_SECRET is set; nothing was called."
+            exit 1
+          fi
+          # A pasted space or newline is not part of the secret.
+          SECRET="$(printf '%s' "$SECRET" | tr -d '[:space:]')"
           case "$APP_URL" in
             https://*|http://localhost:*) ;;
             *) echo "::error::HOST_APP_URL must start with https://"; exit 1 ;;
@@ -51,7 +57,14 @@ jobs:
             node -e 'try { const s = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(s[process.argv[1]] ?? "") } catch { console.log("") }' "$1" < "$body"
           }
 
-          code="$(call POST)"
+          # A proxy error or a slow start is tried again; a repeat joins the run already going (409).
+          for attempt in 1 2 3 4 5; do
+            code="$(call POST)"
+            case "$code" in
+              000|5??) sleep "${POLL_SECONDS:-30}" ;;
+              *) break ;;
+            esac
+          done
           if [ "$code" != "202" ] && [ "$code" != "409" ]; then
             echo "::error::The run was not accepted (HTTP $code)."
             exit 1
@@ -65,8 +78,9 @@ jobs:
           deadline=$((SECONDS + ${WAIT_SECONDS:-1800}))
           while [ "$SECONDS" -lt "$deadline" ]; do
             sleep "${POLL_SECONDS:-30}"
-            # A single failed check is not a failed run.
+            # A single failed check, or a page that is not the job's answer, is not a failed run.
             [ "$(call GET)" = "200" ] || continue
+            [ -n "$(field state)" ] || continue
             if [ "$(field runId)" != "$run" ]; then
               echo "::error::The run's result was lost: the app restarted."
               exit 1
