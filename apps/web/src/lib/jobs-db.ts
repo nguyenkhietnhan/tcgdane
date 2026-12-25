@@ -6,8 +6,12 @@ export type Query = <R extends object>(text: string, values?: unknown[]) => Prom
 
 const THIS_COMPUTER = ["localhost", "127.0.0.1", "[::1]"];
 
-/** A server on another computer must be reached encrypted and verified. */
-function checkAddress(url: string): void {
+/**
+ * A server on another computer must be reached encrypted and verified. The one exception is the
+ * host named in JOB_DATABASE_PLAIN_HOST: a database on the web host's private network, which offers
+ * no TLS (SCRUM-146). The name must match exactly.
+ */
+function checkAddress(url: string, plainHost = process.env.JOB_DATABASE_PLAIN_HOST): void {
   let address: URL;
   try {
     address = new URL(url);
@@ -20,7 +24,8 @@ function checkAddress(url: string): void {
   }
   // It takes the last sslmode, so there may be only one.
   const modes = address.searchParams.getAll("sslmode");
-  if (!THIS_COMPUTER.includes(address.hostname) && !(modes.length === 1 && modes[0] === "verify-full")) {
+  const trusted = THIS_COMPUTER.includes(address.hostname) || (!!plainHost && address.hostname === plainHost);
+  if (!trusted && !(modes.length === 1 && modes[0] === "verify-full")) {
     throw new Error("JOB_DATABASE_URL needs sslmode=verify-full for a server on another computer");
   }
 }

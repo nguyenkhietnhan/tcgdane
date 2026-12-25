@@ -20,6 +20,7 @@ Rules for the move:
 
 Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (Vitest, single run), `npm run e2e` (Playwright browser tests in `e2e/web`; first run `npx playwright install chromium`, and `npm run db:up`).
 
+- After a dependency change also run `npm run lock:web` (SCRUM-146): the web host builds `apps/web` alone and installs from `apps/web/package-lock.json`, which npm workspaces ignore. A test fails when it falls behind.
 - One Vitest file: `npm test -- tests/nav.test.ts` (the path is relative to `apps/web`).
 - One Playwright folder or file: `npm run e2e -w @tcgdane/e2e-web -- tickets/SCRUM-30` (use this form to pass flags).
 - Type check of the browser tests: `npm run typecheck -w @tcgdane/e2e-web` (neither `npm run typecheck` nor CI's type check covers them).

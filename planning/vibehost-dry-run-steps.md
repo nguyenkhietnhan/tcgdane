@@ -4,6 +4,8 @@ Run the commands in **PowerShell 7** from the repository root, on an up-to-date 
 
 Words in `<angle brackets>` are yours to fill in.
 
+For the real deploy use `vibehost-deploy-steps.md`. The host turned out to build only `apps/web`, not the repository root.
+
 ## 1. Mail account
 
 1. Create a free account at resend.com and an API key with sending access.

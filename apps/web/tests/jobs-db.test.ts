@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { openJobDatabase, safeError } from "../src/lib/jobs-db.ts";
 
 describe("job database errors", () => {
@@ -35,5 +35,18 @@ describe("openJobDatabase", () => {
   it("accepts this computer, and a verified server elsewhere", async () => {
     await openJobDatabase("postgres://u:p@127.0.0.1:5432/d").close();
     await openJobDatabase("postgres://u:p@db.example.com:5432/d?sslmode=verify-full").close();
+  });
+
+  describe("with a named plain host", () => {
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("accepts that host without TLS, and no other", async () => {
+      vi.stubEnv("JOB_DATABASE_PLAIN_HOST", "db-internal");
+      await openJobDatabase("postgres://u:p@db-internal:5432/d").close();
+      for (const host of ["db.example.com", "db-internal.example.com", "other-db-internal", "db"]) {
+        expect(() => openJobDatabase(`postgres://u:p@${host}:5432/d`), host).toThrow("sslmode=verify-full");
+      }
+      expect(() => openJobDatabase("postgres://u:p@db-internal/d?host=db.example.com")).toThrow("not as a parameter");
+    });
   });
 });
