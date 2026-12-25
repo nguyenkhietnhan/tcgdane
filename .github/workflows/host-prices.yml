@@ -1,0 +1,94 @@
+# The daily price and rate run on the web host (SCRUM-146). The host has no cron and its database
+# takes no TLS from outside, so this asks the app to run the job itself and waits for the result.
+# It needs no checkout, so it can sit on `main` beside the fallback app's `prices.yml`. GitHub runs
+# schedules from the default branch only. Secrets: HOST_APP_URL (the app's https address) and
+# HOST_JOB_TRIGGER_SECRET (the app's JOB_TRIGGER_SECRET). The log is public: print neither.
+name: Host prices
+
+on:
+  schedule:
+    # After TCGCSV publishes (about 20:00 UTC) and after the fallback's own run at 21:30.
+    - cron: "30 22 * * *"
+  # Only for the first run or to retry a failed one: TCGCSV asks for one full sync a day.
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: host-prices
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: run
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Run the job on the host
+        env:
+          APP_URL: ${{ secrets.HOST_APP_URL }}
+          SECRET: ${{ secrets.HOST_JOB_TRIGGER_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$APP_URL" ] && [ -z "$SECRET" ]; then
+            echo "::warning::HOST_APP_URL and HOST_JOB_TRIGGER_SECRET are not set; nothing was called."
+            exit 0
+          fi
+          if [ -z "$APP_URL" ] || [ -z "$SECRET" ]; then
+            echo "::error::Only one of HOST_APP_URL and HOST_JOB_TRIGGER_SECRET is set; nothing was called."
+            exit 1
+          fi
+          # A pasted space or newline is not part of the secret.
+          SECRET="$(printf '%s' "$SECRET" | tr -d '[:space:]')"
+          case "$APP_URL" in
+            https://*|http://localhost:*) ;;
+            *) echo "::error::HOST_APP_URL must start with https://"; exit 1 ;;
+          esac
+          url="${APP_URL%/}/api/jobs/daily"
+          body="$(mktemp)"
+
+          # Prints the status code; the answer goes to $body. The secret is passed on stdin, so it
+          # is not in the process list.
+          call() {
+            printf 'header = "Authorization: Bearer %s"\n' "$SECRET" |
+              curl --silent --max-time 60 --config - --request "$1" --output "$body" --write-out '%{http_code}' "$url" || true
+          }
+          field() {
+            node -e 'try { const s = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(s[process.argv[1]] ?? "") } catch { console.log("") }' "$1" < "$body"
+          }
+
+          # A proxy error or a slow start is tried again; a repeat joins the run already going (409).
+          for attempt in 1 2 3 4 5; do
+            code="$(call POST)"
+            case "$code" in
+              000|5??) sleep "${POLL_SECONDS:-30}" ;;
+              *) break ;;
+            esac
+          done
+          if [ "$code" != "202" ] && [ "$code" != "409" ]; then
+            echo "::error::The run was not accepted (HTTP $code)."
+            exit 1
+          fi
+          run="$(field runId)"
+          if [ -z "$run" ]; then
+            echo "::error::The answer names no run."
+            exit 1
+          fi
+
+          deadline=$((SECONDS + ${WAIT_SECONDS:-1800}))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            sleep "${POLL_SECONDS:-30}"
+            # A single failed check, or a page that is not the job's answer, is not a failed run.
+            [ "$(call GET)" = "200" ] || continue
+            [ -n "$(field state)" ] || continue
+            if [ "$(field runId)" != "$run" ]; then
+              echo "::error::The run's result was lost: the app restarted."
+              exit 1
+            fi
+            case "$(field state)" in
+              succeeded) cat "$body"; echo; exit 0 ;;
+              failed) cat "$body"; echo; echo "::error::The run failed; the app's log says why."; exit 1 ;;
+            esac
+          done
+          echo "::error::The run did not finish in time."
+          exit 1
