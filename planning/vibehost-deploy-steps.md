@@ -21,6 +21,8 @@ Do **not** set `DATABASE_ADMIN_URL` on the website. Google, Sentry and storage (
 
 ## 2. Redeploy
 
+If the host database already holds data and `dev` has a new file in `db/migrations`, apply it first (step 3, points 2 and 3, then turn external connection off again): the new code expects the new tables. Since SCRUM-162 the priced cards need `latest_price`, which fills itself from the price tables, also during the data load.
+
 Press **Triển khai lại**, then open the build log (**Lịch sử triển khai** > **Nhật ký**). It must show:
 
 - Node 24 and no `EBADENGINE` warning;

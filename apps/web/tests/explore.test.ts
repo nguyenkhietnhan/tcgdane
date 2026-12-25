@@ -53,6 +53,12 @@ describe("Explore query", () => {
     expect(query({ sort: "price-desc" }).text).toContain("priced.usd desc nulls last");
   });
 
+  it("reads the kept prices, never the price history", () => {
+    const { text } = query({ sort: "price-desc" });
+    expect(text).toContain("public.latest_price");
+    expect(text).not.toMatch(/price_point|price_check/);
+  });
+
   it("filters by the collector's cards only when there is a collector", () => {
     const raw = { owned: "no", manual: "1" };
     expect(query(raw).values).toEqual([0]);
