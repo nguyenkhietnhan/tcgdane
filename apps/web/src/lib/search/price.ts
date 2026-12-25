@@ -1,6 +1,13 @@
 // What a search result row says about price (P-05). Runs on the server and in the browser.
 
-import { currentUsd, dailySeries, type PriceCheckRow, type PricePointRow, variantPrice } from "@/lib/browse/history";
+import {
+  currentUsd,
+  previousUsd,
+  type PriceCheckRow,
+  type PricePointRow,
+  type PriceRunRow,
+  variantPrice,
+} from "@/lib/browse/history";
 import type { Currency } from "@/lib/currency";
 import { formatUsd, formatVnd, usdToVnd } from "@/lib/money";
 import type { RowPrice } from "@/lib/search/query";
@@ -12,6 +19,8 @@ export type PricedVariant = {
   checks: PriceCheckRow[];
   /** At least the two newest points of the source checked most recently. */
   points: PricePointRow[];
+  /** The chosen source's first recorded run and whether the previous day is one (SCRUM-150). */
+  runs?: PriceRunRow[];
 };
 
 const FINISH_ORDER = ["Normal", "Holofoil", "Reverse Holofoil"];
@@ -44,7 +53,7 @@ export function cardOffer(variants: (PricedVariant & { id: number })[]): {
 } {
   const ordered = [...variants].sort(byRowOrder);
   for (const variant of ordered) {
-    const price = variantPrice(variant.checks, variant.points);
+    const price = variantPrice(variant.checks, variant.points, variant.runs);
     if (!price) continue;
     const row = rowPrice([variant])!;
     return { price: { ...row, checkedOn: price.end }, printing: { id: variant.id, finish: variant.finish } };
@@ -56,10 +65,9 @@ export function cardOffer(variants: (PricedVariant & { id: number })[]): {
 /** The first variant in row order that has a price, or null when none has one. */
 export function rowPrice(variants: PricedVariant[]): RowPrice | null {
   for (const variant of [...variants].sort(byRowOrder)) {
-    const price = variantPrice(variant.checks, variant.points);
+    const price = variantPrice(variant.checks, variant.points, variant.runs);
     if (!price) continue;
-    const day = dailySeries(price, 1);
-    return { finish: variant.finish, usd: currentUsd(price), previousUsd: day ? day[0].usd : null };
+    return { finish: variant.finish, usd: currentUsd(price), previousUsd: previousUsd(price) };
   }
   return null;
 }
