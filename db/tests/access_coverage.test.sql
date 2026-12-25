@@ -10,7 +10,7 @@ select plan(6);
 -- Tables anyone may read. A new table is treated as private unless added here.
 create temporary table public_read (name name primary key);
 insert into public_read values
-  ('game'), ('card_set'), ('product'), ('variant'), ('price_point'), ('price_check'), ('fx_rate'), ('price_run');
+  ('game'), ('card_set'), ('product'), ('variant'), ('price_point'), ('price_check'), ('fx_rate'), ('price_run'), ('latest_price');
 
 create temporary view public_relation as
   select c.oid, c.relname as name, c.relkind, c.relrowsecurity

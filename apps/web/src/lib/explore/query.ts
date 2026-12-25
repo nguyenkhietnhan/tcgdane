@@ -6,16 +6,11 @@ import type { ExploreParams } from "./params";
 /** The collector's own card ids, read under row-level security; null for a guest. */
 export type Owned = { ids: number[]; manualIds: number[] } | null;
 
-/** The price of the printing a tile shows: the first in row order that has one (lib/search/price.ts). */
+/** The price of the printing a tile shows: the first in row order that has one (lib/search/price.ts). latest_price is kept by the database (SCRUM-162). */
 const PRICED = `with priced as materialized (
-  select distinct on (v.product_id) v.product_id, pp.market_price_usd as usd
+  select distinct on (v.product_id) v.product_id, l.market_price_usd as usd
     from public.variant v
-    cross join lateral (
-      select c.source from public.price_check c
-       where c.variant_id = v.id order by c.last_checked_on desc, c.source limit 1) c
-    cross join lateral (
-      select market_price_usd from public.price_point
-       where variant_id = v.id and source = c.source order by effective_date desc limit 1) pp
+    join public.latest_price l on l.variant_id = v.id
    order by v.product_id, (v.language <> 'en'), v.language,
      coalesce(array_position(array['Normal', 'Holofoil', 'Reverse Holofoil'], v.finish), 4), v.finish,
      (v.grade_company is not null)
