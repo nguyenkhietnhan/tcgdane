@@ -102,3 +102,16 @@ export function checkedDays(price: VariantPrice, series: PricePoint[]): boolean[
   const known = new Set([...checked.dates, ...price.points.map((p) => p.date), price.end]);
   return series.map((day) => day.date < checked.since || known.has(day.date));
 }
+
+/** The day before a date. */
+export const previousDay = (date: string) => addDays(date, -1);
+
+/**
+ * The price one day before the last checked date, for the one-day change. Null when the history
+ * does not reach that day or the day was never checked (SCRUM-150): the price carried to it may be
+ * months old.
+ */
+export function previousUsd(price: VariantPrice): number | null {
+  const series = dailySeries(price, 1);
+  return series && checkedDays(price, series)[0] ? series[0].usd : null;
+}

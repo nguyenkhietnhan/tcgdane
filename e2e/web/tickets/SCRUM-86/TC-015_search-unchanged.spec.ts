@@ -12,7 +12,8 @@ test("SCRUM-86 TC-015: search result prices do not change", async ({ page }) => 
         await expect(row("Missed").getByTestId("row-price")).toHaveText("$5.00");
       });
       await test.step("2. Look at the one-day change", async () => {
-        await expect(row("Missed").getByTestId("row-change")).toHaveText("$0.00 (0.00%)");
+        // Yesterday of the last check was never recorded, so there is no one-day change (SCRUM-150).
+        await expect(row("Missed").getByTestId("row-change")).toHaveText("\u2014");
       });
     });
   });

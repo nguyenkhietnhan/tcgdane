@@ -1,6 +1,12 @@
 // Reads the prices of the cards in one search answer (P-05).
 
-import { newestCheck, type PriceCheckRow, type PricePointRow } from "@/lib/browse/history";
+import {
+  newestCheck,
+  previousDay,
+  type PriceCheckRow,
+  type PricePointRow,
+  type PriceRunRow,
+} from "@/lib/browse/history";
 import { readAsVisitor } from "@/lib/db";
 import { cardOffer } from "@/lib/search/price";
 import type { RowPrice } from "@/lib/search/query";
@@ -34,6 +40,12 @@ const POINT_SQL = `
      order by effective_date desc limit 2
   ) p`;
 
+// Each source's first recorded run day, and which of the days asked about are recorded (SCRUM-150).
+const RUN_SQL = `
+  select source, min(data_date) as data_date from public.price_run where source = any($1) group by source
+  union
+  select source, data_date from public.price_run where source = any($1) and data_date = any($2::date[])`;
+
 type Offer = ReturnType<typeof cardOffer>;
 
 /**
@@ -42,14 +54,18 @@ type Offer = ReturnType<typeof cardOffer>;
  * Throws when a read fails.
  */
 export async function loadOffers(cardIds: number[]): Promise<Map<number, Offer>> {
-  const { rows, pointRows } = await readAsVisitor(async (query) => {
+  const { rows, pointRows, runs } = await readAsVisitor(async (query) => {
     const rows = await query<VariantRow>(VARIANT_SQL, [cardIds]);
     const wanted = rows.flatMap((row) => {
-      const source = newestCheck(row.price_check ?? [])?.source;
-      return source ? [{ id: row.id, source }] : [];
+      const check = newestCheck(row.price_check ?? []);
+      return check ? [{ id: row.id, source: check.source, previous: previousDay(check.last_checked_on) }] : [];
     });
     const pointRows = await query<PointRow>(POINT_SQL, [wanted.map((w) => w.id), wanted.map((w) => w.source)]);
-    return { rows, pointRows };
+    const runs = await query<PriceRunRow>(RUN_SQL, [
+      [...new Set(wanted.map((w) => w.source))],
+      [...new Set(wanted.map((w) => w.previous))],
+    ]);
+    return { rows, pointRows, runs };
   });
 
   const points = new Map<number, PricePointRow[]>();
@@ -69,6 +85,7 @@ export async function loadOffers(cardIds: number[]): Promise<Map<number, Offer>>
             graded: row.grade_company !== null,
             checks: row.price_check ?? [],
             points: points.get(row.id) ?? [],
+            runs,
           })),
       ),
     );
