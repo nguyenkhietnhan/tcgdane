@@ -22,7 +22,11 @@ export type BackfillStore = {
   listVariants(): Promise<VariantToPrice[]>;
   /** One day, one transaction. Returns the number of price points added. */
   writeDay(source: string, date: string, prices: VariantPrice[]): Promise<number>;
+  /** Replaces one variant's history from the source. Returns the number of price points kept. */
+  rebuild(source: string, variantId: number, prices: DayPrice[]): Promise<number>;
 };
+
+export type DayPrice = { date: string; priceUsd: number };
 
 export type BackfillSummary = {
   processed: number;
@@ -43,6 +47,14 @@ export function createBackfillStore(query: Query): BackfillStore {
         [source, date, JSON.stringify(prices.map(({ variantId, priceUsd }) => ({ variant_id: variantId, price: priceUsd })))],
       );
       if (typeof row?.added !== "number") throw new Error("backfill_prices returned an unexpected value");
+      return row.added;
+    },
+    async rebuild(source, variantId, prices) {
+      const [row] = await query<{ added: unknown }>(
+        "select public.rebuild_price_history($1, $2, $3::jsonb) as added",
+        [source, variantId, JSON.stringify(prices.map(({ date, priceUsd }) => ({ date, price: priceUsd })))],
+      );
+      if (typeof row?.added !== "number") throw new Error("rebuild_price_history returned an unexpected value");
       return row.added;
     },
   };
@@ -106,5 +118,63 @@ export async function runBackfill({
     }
     if ((index + 1) % 30 === 0) log(`${date}: ${index + 1} of ${dates.length} days, ${summary.added} points added`);
   }
+  return summary;
+}
+
+export type RebuildSummary = {
+  processed: number;
+  downloaded: number;
+  missing: number;
+  /** Days the corrected product had a price. */
+  pricedDays: number;
+  /** Price points the variant now has from this source. */
+  points: number;
+};
+
+/**
+ * Replaces one variant's history, after its product ID was corrected (SCRUM-148). Every day is
+ * read before anything is removed, and the first day that fails ends the run with nothing changed.
+ */
+export async function rebuildVariant({
+  variantId,
+  dates,
+  archive,
+  store,
+  log = () => {},
+}: {
+  variantId: number;
+  dates: string[];
+  archive: Archive;
+  store: BackfillStore;
+  log?: (line: string) => void;
+}): Promise<RebuildSummary> {
+  const variant = (await store.listVariants()).find((candidate) => candidate.id === variantId);
+  if (!variant) throw new Error(`variant ${variantId} is not a variant the price job prices`);
+  if (variant.tcgplayerProductId === null) throw new Error(`variant ${variantId} has no TCGplayer product ID`);
+
+  const summary: RebuildSummary = { processed: 0, downloaded: 0, missing: 0, pricedDays: 0, points: 0 };
+  const prices: DayPrice[] = [];
+  for (const [index, date] of dates.entries()) {
+    try {
+      const state = await archive.fetch(date);
+      if (state === "missing") {
+        summary.missing++;
+      } else {
+        if (state === "downloaded") summary.downloaded++;
+        const rows = (await archive.read(date)).filter((row) => row.productId === variant.tcgplayerProductId);
+        const [price] = matchPrices([variant], rows).prices;
+        if (price) prices.push({ date, priceUsd: price.priceUsd });
+        summary.processed++;
+      }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`${date}: ${reason}. Nothing was changed.`);
+    }
+    if ((index + 1) % 30 === 0) log(`${date}: ${index + 1} of ${dates.length} days read`);
+  }
+  if (summary.processed === 0) throw new Error("no day has an archive. Nothing was changed.");
+
+  summary.pricedDays = prices.length;
+  summary.points = await store.rebuild("tcgcsv", variantId, prices);
   return summary;
 }
