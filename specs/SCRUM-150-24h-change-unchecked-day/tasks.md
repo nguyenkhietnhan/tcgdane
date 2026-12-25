@@ -11,3 +11,7 @@
 - [X] T004 [P] Update `apps/web/CLAUDE.md`
 - [X] T005 Run `npm test`, `npm run lint`, `npm run typecheck`
 - [X] T006 On the local database, read one page of offers (the new query runs as a visitor). The full backfill leaves no unchecked day on the cards read, so the dash itself is covered by the tests only
+
+## Review fixes (round 1)
+
+- [X] T007 Expect the dash in `e2e/web/tickets/SCRUM-86/TC-015_search-unchanged.spec.ts`, and give the seeded search cards their own source in `e2e/web/helpers/search-price.ts`
