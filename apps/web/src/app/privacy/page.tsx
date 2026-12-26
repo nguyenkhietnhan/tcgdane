@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { ContactLink, LegalPage } from "@/components/legal/LegalPage";
-import { LEGAL_UPDATED, SITE_TITLE } from "@/lib/site";
+import { PRIVACY_UPDATED, SITE_TITLE } from "@/lib/site";
 
 export const metadata: Metadata = { title: `Privacy policy | ${SITE_TITLE}` };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated={LEGAL_UPDATED}>
+    <LegalPage title="Privacy policy" updated={PRIVACY_UPDATED}>
       <p>
         <strong>Who is responsible.</strong> TCGdane, Vietnam, <ContactLink />.
       </p>
@@ -19,13 +19,28 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Your collection:</strong> the portfolios, cards, quantities, conditions, purchase
-          dates, costs, manual prices and watched cards you enter, and your currency choice (USD or
-          VND).
+          dates, costs, manual prices and watched cards you enter.
         </li>
         <li>
           <strong>Sign-in session:</strong> a cookie that keeps you signed in, and a short-lived
-          cookie during password reset. We do not store your IP address or browser details in the
+          cookie during password reset. If you use Google sign-in, another short-lived cookie is
+          used while you sign in. We do not store your IP address or browser details in the
           session.
+        </li>
+        <li>
+          <strong>Currency choice:</strong> the currency you pick (USD or VND) is kept in a cookie
+          in your browser for up to one year. If you are signed in, it is also saved with your
+          account.
+        </li>
+        <li>
+          <strong>Return page:</strong> if a page asks you to sign in and you create an account with
+          email, a cookie remembers that page for up to one hour, so we can take you back after you
+          verify your email in the same browser.
+        </li>
+        <li>
+          <strong>Recent searches:</strong> your latest 10 searches are saved in your browser so we
+          can show them again. They are not saved with your account, and they stay there until you
+          choose Clear in the search box or clear your browser data.
         </li>
         <li>
           <strong>Emails:</strong> we send only the mails the service needs: verify your email,

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactLink, LegalPage } from "@/components/legal/LegalPage";
-import { LEGAL_UPDATED, SITE_TITLE } from "@/lib/site";
+import { TERMS_UPDATED, SITE_TITLE } from "@/lib/site";
 
 export const metadata: Metadata = { title: `Terms of use | ${SITE_TITLE}` };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of use" updated={LEGAL_UPDATED}>
+    <LegalPage title="Terms of use" updated={TERMS_UPDATED}>
       <h2>1. Who we are</h2>
       <p>
         TCG Dane (&quot;we&quot;, &quot;the service&quot;) is run by TCGdane in Vietnam. Write to us

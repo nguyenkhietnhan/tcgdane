@@ -1,6 +1,7 @@
 # Legal text draft (SCRUM-154)
 
 **Status:** Approved as is by the owner on 2026-12-26. Not legal advice. Built in SCRUM-154 on 2026-12-26 (the pages leave out this header and the notes); the **[CHECK]** items below stay open until a Vietnamese lawyer has read the text and the owner settles them before public launch.
+**Privacy wording on browser storage:** approved by the owner on 2026-12-26 (SCRUM-164).
 **Operator:** TCGdane, Vietnam. **Contact and takedown address:** contact@tcgdane.com
 
 Items marked **[CHECK]** are facts or choices the owner must confirm or change.
@@ -44,8 +45,11 @@ Items marked **[CHECK]** are facts or choices the owner must confirm or change.
 **What we collect**
 
 - **Account:** your email address, a display name if one is given, and your password stored only as a hash (not readable). If you sign in with Google, we receive your Google account identifier, name, email and picture URL from Google. **[CHECK: which of these are stored]**
-- **Your collection:** the portfolios, cards, quantities, conditions, purchase dates, costs, manual prices and watched cards you enter, and your currency choice (USD or VND).
-- **Sign-in session:** a cookie that keeps you signed in, and a short-lived cookie during password reset. We do not store your IP address or browser details in the session.
+- **Your collection:** the portfolios, cards, quantities, conditions, purchase dates, costs, manual prices and watched cards you enter.
+- **Sign-in session:** a cookie that keeps you signed in, and a short-lived cookie during password reset. If you use Google sign-in, another short-lived cookie is used while you sign in. We do not store your IP address or browser details in the session.
+- **Currency choice:** the currency you pick (USD or VND) is kept in a cookie in your browser for up to one year. If you are signed in, it is also saved with your account.
+- **Return page:** if a page asks you to sign in and you create an account with email, a cookie remembers that page for up to one hour, so we can take you back after you verify your email in the same browser.
+- **Recent searches:** your latest 10 searches are saved in your browser so we can show them again. They are not saved with your account, and they stay there until you choose Clear in the search box or clear your browser data.
 - **Emails:** we send only the mails the service needs: verify your email, reset your password, and a notice if you ask to verify an already verified address.
 - **Errors and usage:** we use an error monitor (Sentry) that receives technical error reports without personal data, and basic analytics of page views and actions without search text, ids or other personal data. **[CHECK: name the analytics vendor chosen at deploy]**
 
