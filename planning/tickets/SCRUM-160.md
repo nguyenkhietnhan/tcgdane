@@ -3,7 +3,7 @@
 - **Jira:** https://nguyenkhietnhanit.atlassian.net/browse/SCRUM-160
 - **Story ID:** No matching story (task found in SCRUM-146)
 - **Analyzed:** 2026-12-26
-- **Verdict:** Not ready (owner's decision and host access)
+- **Verdict:** Decided by the owner on 2026-12-26 (see section 9)
 
 ## 1. What the ticket asks for
 
@@ -44,3 +44,9 @@ None found. The constitution (line 113) requires a downloadable backup, a copy o
 ## 8. Verdict
 
 Not ready. Needed: your answer to question 1. The steps can then be written; the restore is yours to run. Not urgent: the ticket says it is needed once real people sign up. The automatic gate was not run for the same reason.
+
+## 9. Owner decision (2026-12-26)
+
+The owner accepted question 1: weekly, on their own computer in an encrypted folder, kept for 8 weeks. Recorded in `planning/decisions/D21-database-backups.md`. Criterion 1 is met. Criterion 2 is a weekly manual download (no password is stored anywhere). Criterion 3, the restore test, stays with the owner and needs a copy from the host.
+
+- Open: the privacy text (SCRUM-154) must say old copies keep deleted accounts' data for up to 8 weeks.
