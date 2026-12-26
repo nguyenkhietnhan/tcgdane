@@ -13,7 +13,7 @@
 | TC-002 | Actions send their name only | P1 | US1-2 | none |
 | TC-003 | Nothing sent without a website ID | P1 | US1-3 | none |
 | TC-004 | Visitor address behind Cloudflare | P1 | US2-1 | none |
-| TC-005 | Cloudflare header ignored when off | P1 | US2-2 | none |
+| TC-005 | Cloudflare header ignored without the secret | P1 | US2-2 | none |
 | TC-006 | Page works when analytics fails | P2 | US1-4 | none |
 | TC-007 | Privacy page names Umami | P2 | US1-5, FR-005 | none |
 | TC-008 | Error environment label | P2 | US3-1, US3-2 | none |
@@ -83,13 +83,13 @@
 
 **Expected Result (overall):** Each has its own limit.
 
-### TC-005: Cloudflare header ignored when off
+### TC-005: Cloudflare header ignored without the secret
 
 - **Priority:** P1
 - **Labels:** none
 - **Label reason:** needs build or server settings the browser suite does not set; not regression-labelled, unit tests cover the code.
 - **Source:** US2-2
-- **Objective:** Cloudflare header ignored when off.
+- **Objective:** Cloudflare header ignored without the secret.
 - **Preconditions:** No secret, or a wrong one
 
 | Step | Action | Data | Expected Result |
@@ -165,7 +165,7 @@
 - **Label reason:** needs build or server settings the browser suite does not set; not regression-labelled, unit tests cover the code.
 - **Source:** US2-3, Edge case
 - **Objective:** Missing Cloudflare header falls back.
-- **Preconditions:** Setting on
+- **Preconditions:** Secret set and sent
 
 | Step | Action | Data | Expected Result |
 |---|---|---|---|

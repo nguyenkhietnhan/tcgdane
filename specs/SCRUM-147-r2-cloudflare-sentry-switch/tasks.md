@@ -30,3 +30,9 @@
 - [X] T011 Trust CF-Connecting-IP only with the Cloudflare secret header (limits.ts, tests, steps)
 - [X] T012 Accept only IP addresses from that header
 - [X] T013 Update the comment in lib/analytics/track.ts
+
+## Review fixes (round 2)
+
+- [X] T014 Log a warning when a Cloudflare request lacks the secret, and check it in the steps
+- [X] T015 Limit the header rule to the app's hostnames
+- [X] T016 Reword the spec's on/off scenarios

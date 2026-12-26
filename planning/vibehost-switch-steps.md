@@ -56,12 +56,12 @@ Cloudflare can proxy only names of your own zone, so the trial does not use the 
 
 1. Add `test.tcgdane.com` as a domain of the host website, and in Cloudflare DNS add the record the host asks for. Start with **DNS only** until the host shows its certificate, then turn the proxy **on**.
 2. Cloudflare > SSL/TLS: mode **Full (strict)**. Changing it applies to the whole zone; check `tcgdane.com` still opens.
-3. Make a random value: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. In Cloudflare > Rules > Transform Rules > **Modify request header**, set the header `x-origin-secret` to it (static value) for all incoming requests; this sets over anything a visitor sends.
+3. Make a random value: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. In Cloudflare > Rules > Transform Rules > **Modify request header**, set the header `x-origin-secret` to it (static value) only when **Hostname** is `test.tcgdane.com` or `app.tcgdane.com` (a custom filter, so that no other site of the zone receives the secret). It replaces anything a visitor sends.
 4. Set `CF_ORIGIN_SECRET` to the same value, `APP_URL` and `AUTH_URL` to `https://test.tcgdane.com`, `MAIL_FROM` to an address on `tcgdane.com` (for example `noreply@tcgdane.com`), and redeploy.
 5. Check:
    - no redirect loop; home, `/sets`, `/explore` and a card page open, with images from `images.tcgdane.com`;
    - sign up with an address that is **not** your Resend account's, open the link, sign in;
-   - five or more wrong passwords on one device do not block sign-in on a second network (such as mobile data);
+   - enter one wrong password, then read the website's log: it must **not** say `CF_ORIGIN_SECRET is set, but a request from Cloudflare did not carry it` (if it does, the value or the rule is wrong; fix it, redeploy and try again);
    - Umami shows the page views, a search, an add and a sign-up; if nothing arrives, tell us;
    - a Sentry error, if any appears, is labelled `production`.
 
@@ -79,7 +79,7 @@ Without the secret the app counts Cloudflare's own address, so many visitors wou
 
 `HOST_APP_URL` in GitHub may keep the `n4.tinhgon.xyz` address. Remove `test.tcgdane.com` afterwards.
 
-**Rollback:** put the `app` record back to what you noted, with the proxy as it was. Do not remove the Vercel project or the Supabase database.
+**Rollback:** put the `app` record back to what you noted, with the proxy as it was, and take `app.tcgdane.com` out of the Cloudflare header rule. Do not remove the Vercel project or the Supabase database.
 
 ## 6. Measure
 

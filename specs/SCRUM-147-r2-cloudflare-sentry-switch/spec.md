@@ -31,8 +31,8 @@ The owner sees which pages are viewed and how often people search, add a card an
 **Acceptance Scenarios**:
 
 1. **Given** the secret is set and the request carries it with the visitor's address, **Then** limits use that address.
-2. **Given** the setting is off, **Then** a visitor-sent `CF-Connecting-IP` is ignored and behaviour is unchanged.
-3. **Given** the setting is on and the header is missing or empty, **Then** the address used today is used.
+2. **Given** no secret is set, or the request carries none or a wrong one, **Then** a visitor-sent `CF-Connecting-IP` is ignored and behaviour is unchanged.
+3. **Given** the request carries the secret and the header is missing or not an IP address, **Then** the address used today is used.
 
 ### User Story 3 - Errors from the host are labelled as production (Priority: P2)
 
@@ -72,7 +72,7 @@ The owner sees which pages are viewed and how often people search, add a card an
 
 - **SC-001**: With analytics on, 100% of sent events contain only the FR-002 fields.
 - **SC-002**: With analytics off, no analytics request is made.
-- **SC-003**: Two visitors behind one edge address are limited separately when the setting is on.
+- **SC-003**: Two visitors behind one edge address are limited separately when the requests carry the secret.
 - **SC-004**: The owner can follow the switch and undo it without asking for further steps.
 
 ## Assumptions

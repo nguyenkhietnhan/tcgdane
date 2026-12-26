@@ -95,6 +95,16 @@ describe("limits", () => {
     expect(clientAddress(from({ ...visitor, "x-origin-secret": "" }), { CF_ORIGIN_SECRET: " " })).toBe("203.0.113.7");
   });
 
+  it("warn once when the secret is set and a Cloudflare request lacks it", async () => {
+    vi.resetModules();
+    const fresh = await import("@/lib/auth-server/limits");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    fresh.clientAddress(from(visitor), env);
+    fresh.clientAddress(from(visitor), env);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   it.each(["", " ", "*", "198.51.100.4, 1.2.3.4", "not-an-address"])("ignore a visitor address of %j", (value) => {
     const headers = from({ "cf-connecting-ip": value, "x-origin-secret": env.CF_ORIGIN_SECRET });
     expect(clientAddress(headers, env)).toBe("203.0.113.7");

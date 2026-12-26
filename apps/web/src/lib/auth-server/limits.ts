@@ -85,6 +85,8 @@ export function mailSendAllowed(now = Date.now()): boolean {
   return true;
 }
 
+let warned = false;
+
 /** True when the request carries the secret that our Cloudflare rule adds. */
 function cameThroughCloudflare(headers: Headers, secret: string | undefined): boolean {
   const expected = Buffer.from(secret?.trim() ?? "");
@@ -102,6 +104,10 @@ export function clientAddress(headers: Headers, env: Record<string, string | und
   if (cameThroughCloudflare(headers, env.CF_ORIGIN_SECRET)) {
     const visitor = headers.get("cf-connecting-ip")?.trim() ?? "";
     if (isIP(visitor)) return visitor;
+  } else if (env.CF_ORIGIN_SECRET && headers.has("cf-connecting-ip") && !warned) {
+    // Once a run: a wrong value or a missing rule would otherwise go unnoticed.
+    warned = true;
+    console.warn("CF_ORIGIN_SECRET is set, but a request from Cloudflare did not carry it");
   }
   return headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
 }
