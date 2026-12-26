@@ -104,7 +104,7 @@ export function clientAddress(headers: Headers, env: Record<string, string | und
   if (cameThroughCloudflare(headers, env.CF_ORIGIN_SECRET)) {
     const visitor = headers.get("cf-connecting-ip")?.trim() ?? "";
     if (isIP(visitor)) return visitor;
-  } else if (env.CF_ORIGIN_SECRET && headers.has("cf-connecting-ip") && !warned) {
+  } else if (env.CF_ORIGIN_SECRET?.trim() && headers.has("cf-connecting-ip") && !warned) {
     // Once a run: a wrong value or a missing rule would otherwise go unnoticed.
     warned = true;
     console.warn("CF_ORIGIN_SECRET is set, but a request from Cloudflare did not carry it");
