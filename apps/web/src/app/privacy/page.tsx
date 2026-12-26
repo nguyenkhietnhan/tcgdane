@@ -49,7 +49,9 @@ export default function PrivacyPage() {
         <li>
           <strong>Errors and usage:</strong> we use an error monitor (Sentry) that receives
           technical error reports without personal data, and basic analytics of page views and
-          actions without search text, ids or other personal data.
+          actions without search text, ids or other personal data. The analytics provider is Umami: it
+          sets no cookie, and like any web service it receives your IP address and browser name with
+          each request.
         </li>
       </ul>
       <p>
@@ -62,7 +64,7 @@ export default function PrivacyPage() {
       </p>
       <p>
         <strong>Who handles it for us:</strong> our web host (MatBao, Vietnam), Cloudflare (network
-        and image storage), Sentry (error reports), the analytics vendor, Google (only if you choose
+        and image storage), Sentry (error reports), Umami (analytics), Google (only if you choose
         Google sign-in), and our email sender. Your data may be processed in the countries where
         these providers operate.
       </p>

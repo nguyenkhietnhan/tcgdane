@@ -51,13 +51,13 @@ Items marked **[CHECK]** are facts or choices the owner must confirm or change.
 - **Return page:** if a page asks you to sign in and you create an account with email, a cookie remembers that page for up to one hour, so we can take you back after you verify your email in the same browser.
 - **Recent searches:** your latest 10 searches are saved in your browser so we can show them again. They are not saved with your account, and they stay there until you choose Clear in the search box or clear your browser data.
 - **Emails:** we send only the mails the service needs: verify your email, reset your password, and a notice if you ask to verify an already verified address.
-- **Errors and usage:** we use an error monitor (Sentry) that receives technical error reports without personal data, and basic analytics of page views and actions without search text, ids or other personal data. **[CHECK: name the analytics vendor chosen at deploy]**
+- **Errors and usage:** we use an error monitor (Sentry) that receives technical error reports without personal data, and basic analytics of page views and actions without search text, ids or other personal data. The analytics provider is Umami: it sets no cookie, and like any web service it receives your IP address and browser name with each request.
 
 We do **not** sell your data, show ads, or share your collection with other users.
 
 **Why we use it:** to run your account, show and value your collection, keep the service secure and fix errors.
 
-**Who handles it for us:** our web host (MatBao, Vietnam), Cloudflare (network and image storage), Sentry (error reports), the analytics vendor, Google (only if you choose Google sign-in), and our email sender. **[CHECK: final list at deploy]** Your data may be processed in the countries where these providers operate.
+**Who handles it for us:** our web host (MatBao, Vietnam), Cloudflare (network and image storage), Sentry (error reports), Umami (analytics), Google (only if you choose Google sign-in), and our email sender. **[CHECK: final list at deploy]** Your data may be processed in the countries where these providers operate.
 
 **How long we keep it:** while your account exists.
 

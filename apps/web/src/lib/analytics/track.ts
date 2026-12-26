@@ -1,8 +1,8 @@
 /**
- * The one place page views and key actions are recorded (SCRUM-143). No vendor yet: the one chosen at
- * deploy provides `window.tcgAnalytics`; until then nothing is sent. Nothing personal goes through:
- * a page view carries the path with ids taken out and no query, and the actions carry no data.
- */
+ * The one place page views and key actions are recorded (SCRUM-143). umami.ts provides
+ * `window.tcgAnalytics` when a website ID is set (SCRUM-147); without it nothing is sent. Nothing
+ * personal goes through: a page view carries the path with ids taken out and no query, and the
+ * actions carry no data. */
 
 export type AnalyticsEvent =
   | { name: "page_view"; path: string }
