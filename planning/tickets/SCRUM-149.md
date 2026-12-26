@@ -3,7 +3,7 @@
 - **Jira:** https://nguyenkhietnhanit.atlassian.net/browse/SCRUM-149
 - **Story ID:** No matching story (task found in SCRUM-130)
 - **Analyzed:** 2026-12-26
-- **Verdict:** Not ready (only the owner can do this work)
+- **Verdict:** Decided by the owner on 2026-12-26 (see section 9)
 
 ## 1. What the ticket asks for
 
@@ -51,3 +51,11 @@ After the decision, record it as `planning/decisions/D20-card-images.md`.
 ## 8. Verdict
 
 Not ready. The smallest step: the owner reads the terms and states the decision; recording it then takes a few minutes. The automatic gate was not run, since the ticket's own definition of done can only be met by the owner.
+
+## 9. Owner decision (2026-12-26)
+
+The owner read the terms (the page itself, not a mirror) and decided: copy and show **both card images and set logos** from our own storage. Recorded in `planning/decisions/D20-card-images.md`. Criterion 2 does not apply, since the answer is yes.
+
+- TCGdex's terms say the images are "licensed by The Pokémon Company" and give no reuse right; the decision is an accepted risk.
+- Set logos are the sets' own, trademarked logos, so their risk is higher than the card images'.
+- No code change. Open safeguards: a footer non-affiliation line crediting TCGdex, fast removal on request, and a written answer from terms@tcgdex.net.
