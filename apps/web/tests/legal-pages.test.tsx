@@ -24,6 +24,13 @@ describe("legal pages (SCRUM-154)", () => {
     expect(pages.privacy).toContain("26 December 2026");
   });
 
+  it("names what is kept in the browser (SCRUM-164)", () => {
+    for (const item of ["Currency choice:", "Return page:", "Recent searches:", "Google sign-in, another short-lived cookie"]) {
+      expect(pages.privacy).toContain(item);
+    }
+    expect(pages.privacy).toContain("watched cards you enter.</li>");
+  });
+
   it("states that prices are third-party estimates and links to the takedown page", () => {
     expect(pages.terms).toContain("Prices come from third parties");
     expect(pages.terms).toContain("They are estimates");
