@@ -19,6 +19,9 @@ const PAGES: Record<string, string> = {
   "reset-password": "Reset password",
   "sign-in": "Sign in",
   "sign-up": "Sign up",
+  terms: "Terms of use",
+  privacy: "Privacy policy",
+  takedown: "Takedown and contact",
 };
 
 /**
