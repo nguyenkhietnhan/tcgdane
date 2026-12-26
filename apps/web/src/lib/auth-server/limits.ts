@@ -84,9 +84,13 @@ export function mailSendAllowed(now = Date.now()): boolean {
 
 /**
  * The address the nearest proxy added: the last entry, since a client can write the earlier ones.
- * Check it again when the host is chosen.
+ * Behind Cloudflare that is an edge address shared by many visitors, so TRUST_CF_CONNECTING_IP=1
+ * takes Cloudflare's header instead. Off by default: a client that reaches the host directly can
+ * write that header (the per-email limits still hold).
  */
-export function clientAddress(headers: Headers): string {
+export function clientAddress(headers: Headers, env: Record<string, string | undefined> = process.env): string {
+  const visitor = env.TRUST_CF_CONNECTING_IP === "1" ? headers.get("cf-connecting-ip")?.trim() : "";
+  if (visitor) return visitor;
   return headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
 }
 

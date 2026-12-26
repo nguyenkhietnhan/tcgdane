@@ -81,4 +81,19 @@ describe("limits", () => {
     expect(clientAddress(new Headers({ "x-forwarded-for": "6.6.6.6, 203.0.113.7" }))).toBe("203.0.113.7");
     expect(clientAddress(new Headers())).toBe("local");
   });
+
+  it("use Cloudflare's visitor address only when it is turned on", () => {
+    const headers = new Headers({ "cf-connecting-ip": "198.51.100.4", "x-forwarded-for": "203.0.113.7" });
+    expect(clientAddress(headers, { TRUST_CF_CONNECTING_IP: "1" })).toBe("198.51.100.4");
+    expect(clientAddress(headers, {})).toBe("203.0.113.7");
+    expect(clientAddress(headers, { TRUST_CF_CONNECTING_IP: "0" })).toBe("203.0.113.7");
+  });
+
+  it("fall back when Cloudflare's header is missing or empty", () => {
+    const on = { TRUST_CF_CONNECTING_IP: "1" };
+    expect(clientAddress(new Headers({ "x-forwarded-for": "203.0.113.7" }), on)).toBe("203.0.113.7");
+    expect(clientAddress(new Headers({ "cf-connecting-ip": " ", "x-forwarded-for": "203.0.113.7" }), on)).toBe(
+      "203.0.113.7",
+    );
+  });
 });
