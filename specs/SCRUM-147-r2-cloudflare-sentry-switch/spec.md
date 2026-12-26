@@ -30,7 +30,7 @@ The owner sees which pages are viewed and how often people search, add a card an
 
 **Acceptance Scenarios**:
 
-1. **Given** the setting is on and Cloudflare sends the visitor's address, **Then** limits use that address.
+1. **Given** the secret is set and the request carries it with the visitor's address, **Then** limits use that address.
 2. **Given** the setting is off, **Then** a visitor-sent `CF-Connecting-IP` is ignored and behaviour is unchanged.
 3. **Given** the setting is on and the header is missing or empty, **Then** the address used today is used.
 
@@ -51,7 +51,7 @@ The owner sees which pages are viewed and how often people search, add a card an
 ### Edge Cases
 
 - A website ID with surrounding spaces or an empty value.
-- A client that reaches the host without Cloudflare can send a false visitor address; per-email limits still apply.
+- A client that reaches the host without Cloudflare has no secret, so its own visitor header is ignored.
 - Mail records must be untouched by the DNS change.
 
 ## Requirements
@@ -63,7 +63,7 @@ The owner sees which pages are viewed and how often people search, add a card an
 - **FR-003**: No third-party script and no cookie MUST be added for analytics.
 - **FR-004**: A failure to send MUST NOT affect the page.
 - **FR-005**: The privacy page and the legal text draft MUST name Umami and say that it receives the IP address and browser name with each request and sets no cookie.
-- **FR-006**: Sign-in, sign-up, verification and reset limits MUST use `CF-Connecting-IP` only when a setting enables it; otherwise the current rule.
+- **FR-006**: Sign-in, sign-up, verification and reset limits MUST use `CF-Connecting-IP` only for a request that carries the secret header our Cloudflare rule adds (`CF_ORIGIN_SECRET`), and only when it is an IP address; otherwise the current rule.
 - **FR-007**: A setting MUST set the error reports' environment label; unset keeps today's value.
 - **FR-008**: New setting names MUST be listed in the example environment file, without values.
 - **FR-009**: The owner steps MUST be written in `planning/`.

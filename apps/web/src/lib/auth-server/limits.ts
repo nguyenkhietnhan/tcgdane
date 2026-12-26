@@ -1,6 +1,9 @@
 // Limits the app keeps itself: the library's limiter does not see calls made by server actions.
 // In memory, so they reset when the server restarts.
 
+import { timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
+
 const EMAIL_WAIT_MS = 60_000;
 const SIGN_IN_WINDOW_MS = 5 * 60_000;
 const SIGN_IN_FAILURES = 10;
@@ -82,15 +85,24 @@ export function mailSendAllowed(now = Date.now()): boolean {
   return true;
 }
 
+/** True when the request carries the secret that our Cloudflare rule adds. */
+function cameThroughCloudflare(headers: Headers, secret: string | undefined): boolean {
+  const expected = Buffer.from(secret?.trim() ?? "");
+  const sent = Buffer.from(headers.get("x-origin-secret") ?? "");
+  return expected.length > 0 && sent.length === expected.length && timingSafeEqual(sent, expected);
+}
+
 /**
  * The address the nearest proxy added: the last entry, since a client can write the earlier ones.
- * Behind Cloudflare that is an edge address shared by many visitors, so TRUST_CF_CONNECTING_IP=1
- * takes Cloudflare's header instead. Off by default: a client that reaches the host directly can
- * write that header (the per-email limits still hold).
+ * Behind Cloudflare that is an edge address shared by many visitors, so a request that carries the
+ * CF_ORIGIN_SECRET header is counted by Cloudflare's CF-Connecting-IP instead. Without the secret
+ * anyone who reaches the host directly could write that header.
  */
 export function clientAddress(headers: Headers, env: Record<string, string | undefined> = process.env): string {
-  const visitor = env.TRUST_CF_CONNECTING_IP === "1" ? headers.get("cf-connecting-ip")?.trim() : "";
-  if (visitor) return visitor;
+  if (cameThroughCloudflare(headers, env.CF_ORIGIN_SECRET)) {
+    const visitor = headers.get("cf-connecting-ip")?.trim() ?? "";
+    if (isIP(visitor)) return visitor;
+  }
   return headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
 }
 

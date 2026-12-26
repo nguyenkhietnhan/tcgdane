@@ -82,18 +82,21 @@ describe("limits", () => {
     expect(clientAddress(new Headers())).toBe("local");
   });
 
-  it("use Cloudflare's visitor address only when it is turned on", () => {
-    const headers = new Headers({ "cf-connecting-ip": "198.51.100.4", "x-forwarded-for": "203.0.113.7" });
-    expect(clientAddress(headers, { TRUST_CF_CONNECTING_IP: "1" })).toBe("198.51.100.4");
-    expect(clientAddress(headers, {})).toBe("203.0.113.7");
-    expect(clientAddress(headers, { TRUST_CF_CONNECTING_IP: "0" })).toBe("203.0.113.7");
+  const env = { CF_ORIGIN_SECRET: "s3cret-from-cloudflare" };
+  const from = (extra: Record<string, string>) => new Headers({ "x-forwarded-for": "203.0.113.7", ...extra });
+  const visitor = { "cf-connecting-ip": "198.51.100.4" };
+
+  it("use Cloudflare's visitor address only with the secret its rule adds", () => {
+    const secret = { "x-origin-secret": env.CF_ORIGIN_SECRET };
+    expect(clientAddress(from({ ...visitor, ...secret }), env)).toBe("198.51.100.4");
+    expect(clientAddress(from(visitor), env)).toBe("203.0.113.7");
+    expect(clientAddress(from({ ...visitor, "x-origin-secret": "guess" }), env)).toBe("203.0.113.7");
+    expect(clientAddress(from({ ...visitor, ...secret }), {})).toBe("203.0.113.7");
+    expect(clientAddress(from({ ...visitor, "x-origin-secret": "" }), { CF_ORIGIN_SECRET: " " })).toBe("203.0.113.7");
   });
 
-  it("fall back when Cloudflare's header is missing or empty", () => {
-    const on = { TRUST_CF_CONNECTING_IP: "1" };
-    expect(clientAddress(new Headers({ "x-forwarded-for": "203.0.113.7" }), on)).toBe("203.0.113.7");
-    expect(clientAddress(new Headers({ "cf-connecting-ip": " ", "x-forwarded-for": "203.0.113.7" }), on)).toBe(
-      "203.0.113.7",
-    );
+  it.each(["", " ", "*", "198.51.100.4, 1.2.3.4", "not-an-address"])("ignore a visitor address of %j", (value) => {
+    const headers = from({ "cf-connecting-ip": value, "x-origin-secret": env.CF_ORIGIN_SECRET });
+    expect(clientAddress(headers, env)).toBe("203.0.113.7");
   });
 });

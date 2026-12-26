@@ -8,7 +8,7 @@ An Umami sender behind the existing analytics wrapper, an `APP_ENV` label, an op
 
 ## Technical Context
 
-TypeScript, Next.js 16, Vitest; no new dependency, no database change. New settings: `NEXT_PUBLIC_UMAMI_WEBSITE_ID` and `APP_ENV` (read at build), `TRUST_CF_CONNECTING_IP` (read at run time).
+TypeScript, Next.js 16, Vitest; no new dependency, no database change. New settings: `NEXT_PUBLIC_UMAMI_WEBSITE_ID` and `APP_ENV` (read at build), `CF_ORIGIN_SECRET` (read at run time).
 
 ## Constitution Check
 

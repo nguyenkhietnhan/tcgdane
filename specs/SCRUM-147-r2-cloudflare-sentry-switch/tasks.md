@@ -24,3 +24,9 @@
 ## Check
 
 - [X] T010 Lint, type check, tests
+
+## Review fixes (round 1)
+
+- [X] T011 Trust CF-Connecting-IP only with the Cloudflare secret header (limits.ts, tests, steps)
+- [X] T012 Accept only IP addresses from that header
+- [X] T013 Update the comment in lib/analytics/track.ts

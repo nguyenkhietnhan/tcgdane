@@ -46,7 +46,7 @@ Website page > **Cấu hình** > **Biến môi trường**:
 | `NEXT_PUBLIC_SENTRY_DSN` | the DSN (check it is not a placeholder) |
 | `APP_ENV` | `production` |
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | the Website ID |
-| `TRUST_CF_CONNECTING_IP` | leave unset until step 4 |
+| `CF_ORIGIN_SECRET` | leave unset until step 4 |
 
 Press **Triển khai lại**. The `NEXT_PUBLIC_*` names, `APP_ENV` and `STORAGE_URL` are read during the build, so every change of them needs a redeploy.
 
@@ -56,15 +56,16 @@ Cloudflare can proxy only names of your own zone, so the trial does not use the 
 
 1. Add `test.tcgdane.com` as a domain of the host website, and in Cloudflare DNS add the record the host asks for. Start with **DNS only** until the host shows its certificate, then turn the proxy **on**.
 2. Cloudflare > SSL/TLS: mode **Full (strict)**. Changing it applies to the whole zone; check `tcgdane.com` still opens.
-3. Set `TRUST_CF_CONNECTING_IP=1`, `APP_URL` and `AUTH_URL` to `https://test.tcgdane.com`, `MAIL_FROM` to an address on `tcgdane.com` (for example `noreply@tcgdane.com`), and redeploy.
-4. Check:
+3. Make a random value: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. In Cloudflare > Rules > Transform Rules > **Modify request header**, set the header `x-origin-secret` to it (static value) for all incoming requests; this sets over anything a visitor sends.
+4. Set `CF_ORIGIN_SECRET` to the same value, `APP_URL` and `AUTH_URL` to `https://test.tcgdane.com`, `MAIL_FROM` to an address on `tcgdane.com` (for example `noreply@tcgdane.com`), and redeploy.
+5. Check:
    - no redirect loop; home, `/sets`, `/explore` and a card page open, with images from `images.tcgdane.com`;
    - sign up with an address that is **not** your Resend account's, open the link, sign in;
    - five or more wrong passwords on one device do not block sign-in on a second network (such as mobile data);
    - Umami shows the page views, a search, an add and a sign-up; if nothing arrives, tell us;
    - a Sentry error, if any appears, is labelled `production`.
 
-`TRUST_CF_CONNECTING_IP=1` is only safe behind the proxy: someone who reaches the host address directly can send a false visitor address. The per-email limits still apply. Remove the setting if you ever turn the proxy off.
+Without the secret the app counts Cloudflare's own address, so many visitors would share one limit. If you turn the proxy off, remove `CF_ORIGIN_SECRET`.
 
 ## 5. Switch `app.tcgdane.com`
 

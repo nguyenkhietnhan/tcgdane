@@ -75,7 +75,7 @@
 - **Label reason:** needs build or server settings the browser suite does not set; not regression-labelled, unit tests cover the code.
 - **Source:** US2-1
 - **Objective:** Visitor address behind Cloudflare.
-- **Preconditions:** `TRUST_CF_CONNECTING_IP=1`
+- **Preconditions:** `CF_ORIGIN_SECRET` set and sent
 
 | Step | Action | Data | Expected Result |
 |---|---|---|---|
@@ -90,7 +90,7 @@
 - **Label reason:** needs build or server settings the browser suite does not set; not regression-labelled, unit tests cover the code.
 - **Source:** US2-2
 - **Objective:** Cloudflare header ignored when off.
-- **Preconditions:** Setting unset
+- **Preconditions:** No secret, or a wrong one
 
 | Step | Action | Data | Expected Result |
 |---|---|---|---|
