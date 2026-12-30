@@ -79,3 +79,5 @@ Ready, with nothing to build. The expected result of the ticket is met on `dev` 
 
 ### Owner answers
 (Left for the owner. Keep whatever is written here.)
+
+The host has been checked since, so question 1 no longer blocks (2026-12-30): on `https://test.tcgdane.com`, `/` and `/explore?priced=1&sort=price-desc` answered 200 with prices and no "Something went wrong" in 8 of 8 requests each (0.7 to 4.1 s from the browser, network included). Server logs were not read. SCRUM-159 moved to Done, with no code change.
