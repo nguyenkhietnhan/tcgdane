@@ -81,4 +81,32 @@ describe("limits", () => {
     expect(clientAddress(new Headers({ "x-forwarded-for": "6.6.6.6, 203.0.113.7" }))).toBe("203.0.113.7");
     expect(clientAddress(new Headers())).toBe("local");
   });
+
+  const env = { CF_ORIGIN_SECRET: "s3cret-from-cloudflare" };
+  const from = (extra: Record<string, string>) => new Headers({ "x-forwarded-for": "203.0.113.7", ...extra });
+  const visitor = { "cf-connecting-ip": "198.51.100.4" };
+
+  it("use Cloudflare's visitor address only with the secret its rule adds", () => {
+    const secret = { "x-origin-secret": env.CF_ORIGIN_SECRET };
+    expect(clientAddress(from({ ...visitor, ...secret }), env)).toBe("198.51.100.4");
+    expect(clientAddress(from(visitor), env)).toBe("203.0.113.7");
+    expect(clientAddress(from({ ...visitor, "x-origin-secret": "guess" }), env)).toBe("203.0.113.7");
+    expect(clientAddress(from({ ...visitor, ...secret }), {})).toBe("203.0.113.7");
+    expect(clientAddress(from({ ...visitor, "x-origin-secret": "" }), { CF_ORIGIN_SECRET: " " })).toBe("203.0.113.7");
+  });
+
+  it("warn once when the secret is set and a Cloudflare request lacks it", async () => {
+    vi.resetModules();
+    const fresh = await import("@/lib/auth-server/limits");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    fresh.clientAddress(from(visitor), env);
+    fresh.clientAddress(from(visitor), env);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it.each(["", " ", "*", "198.51.100.4, 1.2.3.4", "not-an-address"])("ignore a visitor address of %j", (value) => {
+    const headers = from({ "cf-connecting-ip": value, "x-origin-secret": env.CF_ORIGIN_SECRET });
+    expect(clientAddress(headers, env)).toBe("203.0.113.7");
+  });
 });

@@ -250,3 +250,14 @@
   font-size: 0.8rem;
   color: var(--ink-muted);
 }
+
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0;
+}
+
+.footerLinks a {
+  text-decoration: underline;
+}

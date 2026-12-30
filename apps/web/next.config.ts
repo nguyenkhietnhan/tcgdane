@@ -13,11 +13,15 @@ const nextConfig: NextConfig = {
   // A set code is unique only within a game, so a set address names the game (SCRUM-52). The old
   // address without a game goes to Pokémon, the only game at launch. Temporary: the default may change.
   async redirects() {
-    return [{ source: "/sets/:code", destination: "/sets/pokemon/:code", permanent: false }];
+    return [
+      { source: "/sets/:code", destination: "/sets/pokemon/:code", permanent: false },
+      // The takedown page is also the contact page (SCRUM-154).
+      { source: "/contact", destination: "/takedown", permanent: false },
+    ];
   },
   env: {
-    // "production" or "preview" on Vercel. Used to label error reports.
-    NEXT_PUBLIC_APP_ENV: process.env.VERCEL_ENV || "development",
+    // Labels error reports. APP_ENV on the web host; "production" or "preview" on Vercel.
+    NEXT_PUBLIC_APP_ENV: process.env.APP_ENV || process.env.VERCEL_ENV || "development",
     // The build version, set by scripts/build.ts (SCRUM-67). Empty for a local build.
     NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION || "",
   },
