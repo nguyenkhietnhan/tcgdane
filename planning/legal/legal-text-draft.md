@@ -2,6 +2,7 @@
 
 **Status:** Approved as is by the owner on 2026-12-26. Not legal advice. Built in SCRUM-154 on 2026-12-26 (the pages leave out this header and the notes); the **[CHECK]** items below stay open until a Vietnamese lawyer has read the text and the owner settles them before public launch.
 **Privacy wording on browser storage:** approved by the owner on 2026-12-26 (SCRUM-164).
+**Privacy wording on Google tokens, the email sender and reply times (SCRUM-167):** waiting for the owner's approval.
 **Operator:** TCGdane, Vietnam. **Contact and takedown address:** contact@tcgdane.com
 
 Items marked **[CHECK]** are facts or choices the owner must confirm or change.
@@ -44,7 +45,7 @@ Items marked **[CHECK]** are facts or choices the owner must confirm or change.
 
 **What we collect**
 
-- **Account:** your email address, a display name if one is given, and your password stored only as a hash (not readable). If you sign in with Google, we receive your Google account identifier, name, email and picture URL from Google. **[CHECK: which of these are stored]**
+- **Account:** your email address, a display name if one is given, and your password stored only as a hash (not readable). If you sign in with Google, we receive and store your Google account identifier, name, email and picture URL, and the access and identity tokens that Google issues for the sign-in.
 - **Your collection:** the portfolios, cards, quantities, conditions, purchase dates, costs, manual prices and watched cards you enter.
 - **Sign-in session:** a cookie that keeps you signed in, and a short-lived cookie during password reset. If you use Google sign-in, another short-lived cookie is used while you sign in. We do not store your IP address or browser details in the session.
 - **Currency choice:** the currency you pick (USD or VND) is kept in a cookie in your browser for up to one year. If you are signed in, it is also saved with your account.
@@ -57,13 +58,13 @@ We do **not** sell your data, show ads, or share your collection with other user
 
 **Why we use it:** to run your account, show and value your collection, keep the service secure and fix errors.
 
-**Who handles it for us:** our web host (MatBao, Vietnam), Cloudflare (network and image storage), Sentry (error reports), Umami (analytics), Google (only if you choose Google sign-in), and our email sender. **[CHECK: final list at deploy]** Your data may be processed in the countries where these providers operate.
+**Who handles it for us:** our web host (MatBao, Vietnam), Cloudflare (network and image storage), Sentry (error reports), Umami (analytics), Google (only if you choose Google sign-in), and Resend (email sending). **[CHECK: final list at deploy]** Your data may be processed in the countries where these providers operate.
 
 **How long we keep it:** while your account exists.
 
 **Deleting your account:** on the Account page you can delete your account. This removes your account, portfolios, holdings and watched cards from the live service straight away. **We also keep backup copies of the database for up to 8 weeks. Those copies still contain the data of deleted accounts until they expire, and we do not restore deleted accounts from them.** After that, the data is gone.
 
-**Your rights:** you can ask us at contact@tcgdane.com to see, correct or delete your data, and we will answer. Account deletion is also self-service. **[CHECK: add a reply time, for example 30 days; check Vietnam's personal data law (Decree 13/2023, and the Personal Data Protection Law) with a lawyer]**
+**Your rights:** you can ask us at contact@tcgdane.com to see, correct or delete your data, to withdraw your consent, or to restrict or object to how we use it. We reply within 2 working days. We then complete a request to see or correct your data within 10 days, to withdraw consent, restrict or object within 15 days, and to delete your data within 20 days. If a request is complex, we may extend that time once, by no more than the same number of days, and we tell you why. You can also delete your account yourself. **[CHECK with a lawyer: Law 91/2025/QH15 on personal data protection and Decree 356/2025/ND-CP]**
 
 **Children:** the service is not meant for children under 16. **[CHECK age]**
 

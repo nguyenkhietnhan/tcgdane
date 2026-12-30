@@ -14,8 +14,9 @@ export default function PrivacyPage() {
       <ul>
         <li>
           <strong>Account:</strong> your email address, a display name if one is given, and your
-          password stored only as a hash (not readable). If you sign in with Google, we receive your
-          Google account identifier, name, email and picture URL from Google.
+          password stored only as a hash (not readable). If you sign in with Google, we receive and
+          store your Google account identifier, name, email and picture URL, and the access and
+          identity tokens that Google issues for the sign-in.
         </li>
         <li>
           <strong>Your collection:</strong> the portfolios, cards, quantities, conditions, purchase
@@ -65,8 +66,8 @@ export default function PrivacyPage() {
       <p>
         <strong>Who handles it for us:</strong> our web host (MatBao, Vietnam), Cloudflare (network
         and image storage), Sentry (error reports), Umami (analytics), Google (only if you choose
-        Google sign-in), and our email sender. Your data may be processed in the countries where
-        these providers operate.
+        Google sign-in), and Resend (email sending). Your data may be processed in the countries
+        where these providers operate.
       </p>
       <p>
         <strong>How long we keep it:</strong> while your account exists.
@@ -84,7 +85,11 @@ export default function PrivacyPage() {
       </p>
       <p>
         <strong>Your rights:</strong> you can ask us at <ContactLink /> to see, correct or delete
-        your data, and we will answer. Account deletion is also self-service.
+        your data, to withdraw your consent, or to restrict or object to how we use it. We reply
+        within 2 working days. We then complete a request to see or correct your data within 10
+        days, to withdraw consent, restrict or object within 15 days, and to delete your data
+        within 20 days. If a request is complex, we may extend that time once, by no more than the
+        same number of days, and we tell you why. You can also delete your account yourself.
       </p>
       <p>
         <strong>Children:</strong> the service is not meant for children under 16.
