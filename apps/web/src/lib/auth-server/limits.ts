@@ -1,6 +1,9 @@
 // Limits the app keeps itself: the library's limiter does not see calls made by server actions.
 // In memory, so they reset when the server restarts.
 
+import { timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
+
 const EMAIL_WAIT_MS = 60_000;
 const SIGN_IN_WINDOW_MS = 5 * 60_000;
 const SIGN_IN_FAILURES = 10;
@@ -82,11 +85,30 @@ export function mailSendAllowed(now = Date.now()): boolean {
   return true;
 }
 
+let warned = false;
+
+/** True when the request carries the secret that our Cloudflare rule adds. */
+function cameThroughCloudflare(headers: Headers, secret: string | undefined): boolean {
+  const expected = Buffer.from(secret?.trim() ?? "");
+  const sent = Buffer.from(headers.get("x-origin-secret") ?? "");
+  return expected.length > 0 && sent.length === expected.length && timingSafeEqual(sent, expected);
+}
+
 /**
  * The address the nearest proxy added: the last entry, since a client can write the earlier ones.
- * Check it again when the host is chosen.
+ * Behind Cloudflare that is an edge address shared by many visitors, so a request that carries the
+ * CF_ORIGIN_SECRET header is counted by Cloudflare's CF-Connecting-IP instead. Without the secret
+ * anyone who reaches the host directly could write that header.
  */
-export function clientAddress(headers: Headers): string {
+export function clientAddress(headers: Headers, env: Record<string, string | undefined> = process.env): string {
+  if (cameThroughCloudflare(headers, env.CF_ORIGIN_SECRET)) {
+    const visitor = headers.get("cf-connecting-ip")?.trim() ?? "";
+    if (isIP(visitor)) return visitor;
+  } else if (env.CF_ORIGIN_SECRET?.trim() && headers.has("cf-connecting-ip") && !warned) {
+    // Once a run: a wrong value or a missing rule would otherwise go unnoticed.
+    warned = true;
+    console.warn("CF_ORIGIN_SECRET is set, but a request from Cloudflare did not carry it");
+  }
   return headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
 }
 

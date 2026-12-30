@@ -33,6 +33,24 @@ describe("rowPrice", () => {
     expect(rowPrice([variant({ points })])).toMatchObject({ usd: 4, previousUsd: 4 });
   });
 
+  it.each([
+    ["no change after a day nobody checked", ["2026-12-01"], null],
+    ["a change when the previous day is a recorded run", ["2026-12-01", "2026-12-15"], 10],
+    ["a change for a day before recording started", ["2026-12-16"], 10],
+  ])("gives %s", (_name, dates, previousUsd) => {
+    const runs = dates.map((data_date) => ({ source: "tcgcsv", data_date }));
+    expect(rowPrice([variant({ runs })])).toEqual({ finish: "Normal", usd: 12.5, previousUsd });
+  });
+
+  it("compares with a price saved on the previous day, recorded or not", () => {
+    const points = [
+      { source: "tcgcsv", effective_date: "2026-12-15", market_price_usd: 8 },
+      { source: "tcgcsv", effective_date: "2026-12-16", market_price_usd: 12.5 },
+    ];
+    const runs = [{ source: "tcgcsv", data_date: "2026-12-01" }];
+    expect(rowPrice([variant({ points, runs })])).toMatchObject({ previousUsd: 8 });
+  });
+
   it("has no previous price with less than a day of history", () => {
     expect(rowPrice([variant({ usd: [3] })])).toMatchObject({ usd: 3, previousUsd: null });
   });
@@ -100,10 +118,24 @@ describe("loadRowPrices", () => {
       { id: 11, source: "tcgcsv", effective_date: "2026-12-16", market_price_usd: 12.5 },
       { id: 11, source: "tcgcsv", effective_date: "2026-12-10", market_price_usd: 10 },
     ];
-    query.mockResolvedValueOnce(rows).mockResolvedValueOnce(points);
+    query.mockResolvedValueOnce(rows).mockResolvedValueOnce(points).mockResolvedValueOnce([]);
     const prices = await loadRowPrices([1, 2]);
     expect([...prices]).toEqual([[1, { finish: "Normal", usd: 12.5, previousUsd: 10 }]]);
     expect(query).toHaveBeenNthCalledWith(2, expect.stringContaining("limit 2"), [[11], ["tcgcsv"]]);
+  });
+
+  it("gives no change when the day before the last check was never recorded", async () => {
+    const points = [
+      { id: 11, source: "tcgcsv", effective_date: "2026-12-16", market_price_usd: 12.5 },
+      { id: 11, source: "tcgcsv", effective_date: "2026-12-10", market_price_usd: 10 },
+    ];
+    query
+      .mockResolvedValueOnce(rows)
+      .mockResolvedValueOnce(points)
+      .mockResolvedValueOnce([{ source: "tcgcsv", data_date: "2026-12-01" }]);
+    const prices = await loadRowPrices([1]);
+    expect(prices.get(1)).toEqual({ finish: "Normal", usd: 12.5, previousUsd: null });
+    expect(query).toHaveBeenNthCalledWith(3, expect.stringContaining("price_run"), [["tcgcsv"], ["2026-12-15"]]);
   });
 
   it("throws when a read fails", async () => {

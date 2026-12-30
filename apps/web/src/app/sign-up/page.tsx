@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { googleClient } from "@/lib/auth-server/config";
@@ -30,6 +31,9 @@ export default function SignUpPage({ searchParams }: { searchParams: SearchParam
       <Suspense fallback={null}>
         <Form searchParams={searchParams} />
       </Suspense>
+      <p className={styles.hint}>
+        <Link href="/terms">Terms of use</Link> · <Link href="/privacy">Privacy policy</Link>
+      </p>
     </main>
   );
 }

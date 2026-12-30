@@ -2,7 +2,7 @@
 
 import { type ReactNode, useId, useState } from "react";
 import { formatDataDate } from "@/lib/browse/freshness";
-import { currentUsd, dailySeries, type VariantPrice } from "@/lib/browse/history";
+import { currentUsd, previousUsd, type VariantPrice } from "@/lib/browse/history";
 import type { Currency } from "@/lib/currency";
 import { DASH, describeRowPrice } from "@/lib/search/price";
 import { PriceChart } from "./PriceChart";
@@ -44,9 +44,8 @@ const MARK = { up: "\u25B2 ", down: "\u25BC ", flat: "" };
 function describe(printing: Printing, currency: Currency, vndRate: number | null) {
   const { price } = printing;
   if (!price) return describeRowPrice(null, currency, vndRate);
-  const day = dailySeries(price, 1);
   return describeRowPrice(
-    { finish: printing.name, usd: currentUsd(price), previousUsd: day ? day[0].usd : null },
+    { finish: printing.name, usd: currentUsd(price), previousUsd: previousUsd(price) },
     currency,
     vndRate,
   );
