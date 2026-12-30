@@ -95,7 +95,8 @@ export function r2Storage(settings: R2Settings, fetchFn: typeof fetch = fetch): 
     },
     async delete(key) {
       const response = await send(key, { method: "DELETE" });
-      if (!response.ok && response.status !== 404) throw new Error(`deleting ${key}: HTTP ${response.status}`);
+      // A missing object answers 204, so a 404 means a wrong bucket or account.
+      if (!response.ok) throw new Error(`deleting ${key}: HTTP ${response.status}`);
     },
     url: (key) => imageSrc(key, settings.base)!,
   };

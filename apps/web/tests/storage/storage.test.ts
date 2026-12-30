@@ -80,7 +80,7 @@ describe("R2 storage", () => {
     expect(fetchFn.mock.calls[0][0].method).toBe("DELETE");
     const answering = (status: number) =>
       r2Storage(settings, (async () => new Response(null, { status })) as unknown as typeof fetch);
-    await expect(answering(404).delete("a")).resolves.toBeUndefined();
+    await expect(answering(404).delete("a")).rejects.toThrow("404");
     await expect(answering(403).delete("a")).rejects.toThrow("403");
   });
 

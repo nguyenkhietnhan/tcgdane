@@ -25,12 +25,20 @@ async function main(): Promise<number> {
     return EXIT_USAGE;
   }
 
-  const storage = createStorage();
+  let storage;
+  try {
+    storage = createStorage();
+  } catch (error) {
+    console.error(redact(error instanceof Error ? error.message : String(error), secrets));
+    return EXIT_USAGE;
+  }
   const mode = process.env.STORAGE_MODE || "local";
   const host = databaseHost(url);
   console.log(`Database: ${host}; storage: ${mode}`);
   if (isWrongStorage(host, mode)) {
-    console.error("This database is on another computer but the storage is the local folder. Set STORAGE_MODE=r2.");
+    console.error(
+      "The database and the storage do not match. Use the live database with STORAGE_MODE=r2, or both local.",
+    );
     return EXIT_USAGE;
   }
 

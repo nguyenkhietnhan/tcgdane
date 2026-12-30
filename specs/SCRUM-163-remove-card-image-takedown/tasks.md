@@ -20,3 +20,10 @@
 
 - [X] T008 `planning/takedown-steps.md`; note in `apps/web/CLAUDE.md` and `CLAUDE.md` data jobs line
 - [X] T009 Run quickstart.md against the local database
+
+## Review fixes (round 1)
+
+- [X] T010 R2 delete fails on 404 (`storage.ts`)
+- [X] T011 Refuse a local database with R2 (`takedown-cli.ts`)
+- [X] T012 Follow holders until none is new (`takedown.ts`)
+- [X] T013 Bad storage setting exits 2 (`image-takedown.ts`)

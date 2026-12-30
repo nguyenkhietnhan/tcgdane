@@ -39,6 +39,17 @@ describe("removeImage", () => {
     expect(removal?.failures).toEqual([]);
   });
 
+  it("follows the files of every holder found, so none is left pointing at a deleted one", async () => {
+    const next = "tcgdex/en/b.webp";
+    const second = card(2, { sourceUrl: "https://assets.tcgdex.net/en/b.webp" });
+    const third = card(3, { key: next, sourceUrl: null });
+    const { store, storage, steps } = fakes(card(1));
+    store.holding = async (keys) => (keys.includes(next) ? [second, third] : [second]);
+    const removal = await removeImage(store, storage, target);
+    expect(removal?.holders.map((h) => h.id)).toEqual([1, 2, 3]);
+    expect(steps).toContain(`delete ${next}`);
+  });
+
   it("marks a card that has no copy yet, so it is never copied", async () => {
     const { store, storage, steps } = fakes(card(1, { key: null }));
     await removeImage(store, storage, target);
@@ -102,10 +113,11 @@ describe("image:takedown arguments", () => {
     }
   });
 
-  it("refuses a remote database with local storage, and names only the host", () => {
+  it("refuses a database and storage on different sides, and names only the host", () => {
     expect(databaseHost("postgresql://user:secret@db.example.com:5432/x")).toBe("db.example.com");
     expect(isWrongStorage("db.example.com", "local")).toBe(true);
     expect(isWrongStorage("127.0.0.1", "local")).toBe(false);
     expect(isWrongStorage("db.example.com", "r2")).toBe(false);
+    expect(isWrongStorage("127.0.0.1", "r2")).toBe(true);
   });
 });

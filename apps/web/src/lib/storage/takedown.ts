@@ -22,7 +22,7 @@ export type Holder = {
 export type TakedownStore = {
   find(target: Target): Promise<Holder | null>;
   /** Every card and set that holds, held, or has as its source one of these. */
-  holding(keys: string[], sourceUrl: string | null): Promise<Holder[]>;
+  holding(keys: string[], sourceUrls: string[]): Promise<Holder[]>;
   mark(holder: Holder, removedKey: string | null): Promise<void>;
   clear(holder: Holder): Promise<void>;
 };
@@ -46,10 +46,10 @@ export function createTakedownStore(query: Query): TakedownStore {
           : await query<Holder>(`${SET} where g.slug = 'pokemon' and s.code = $1`, [target.code]);
       return rows[0] ?? null;
     },
-    async holding(keys, sourceUrl) {
+    async holding(keys, sourceUrls) {
       const cards = await query<Holder>(
-        `${CARD} where p.image_key = any($1) or p.image_removed_key = any($1) or p.image_url = $2 order by p.id`,
-        [keys, sourceUrl],
+        `${CARD} where p.image_key = any($1) or p.image_removed_key = any($1) or p.image_url = any($2) order by p.id`,
+        [keys, sourceUrls],
       );
       const sets = await query<Holder>(`${SET} where s.logo_key = any($1) or s.logo_removed_key = any($1) order by s.id`, [
         keys,
@@ -83,10 +83,23 @@ function keysOf(holder: Holder): string[] {
   return [...new Set(keys.filter((key): key is string => !!key))];
 }
 
-/** The target and every other holder of its files. */
+/**
+ * The target and every other holder of its files. A holder found can name further files, so this
+ * repeats until no new one appears: no card or set may be left pointing at a deleted file.
+ */
 async function affected(store: TakedownStore, target: Holder): Promise<Holder[]> {
-  const others = await store.holding(keysOf(target), target.sourceUrl);
-  return [target, ...others.filter((other) => other.table !== target.table || other.id !== target.id)];
+  const found = new Map([[`${target.table} ${target.id}`, target]]);
+  let size = 0;
+  while (found.size > size) {
+    size = found.size;
+    const holders = [...found.values()];
+    const sources = holders.flatMap((holder) => (holder.sourceUrl ? [holder.sourceUrl] : []));
+    for (const other of await store.holding([...new Set(holders.flatMap(keysOf))], [...new Set(sources)])) {
+      const id = `${other.table} ${other.id}`;
+      if (!found.has(id)) found.set(id, other);
+    }
+  }
+  return [...found.values()];
 }
 
 export type Removal = { holders: Holder[]; deleted: string[]; failures: { key: string; reason: string }[] };

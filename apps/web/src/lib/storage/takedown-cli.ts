@@ -25,9 +25,11 @@ export function databaseHost(url: string): string {
 }
 
 /**
- * A database on another computer with pictures in the local folder is almost certainly a mistake:
- * the database would say "removed" while the public file stayed.
+ * The database and the pictures must be on the same side. A remote database with the local folder
+ * would leave the public file; this computer's database with R2 would delete a public file and
+ * record it only here.
  */
 export function isWrongStorage(host: string, mode: string): boolean {
-  return mode === "local" && !["localhost", "127.0.0.1", "[::1]"].includes(host);
+  const here = ["localhost", "127.0.0.1", "[::1]"].includes(host);
+  return here !== (mode === "local");
 }
