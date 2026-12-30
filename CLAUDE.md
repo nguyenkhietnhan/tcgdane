@@ -24,7 +24,7 @@ Commands (Node.js 24): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`,
 - One Vitest file: `npm test -- tests/nav.test.ts` (the path is relative to `apps/web`).
 - One Playwright folder or file: `npm run e2e -w @tcgdane/e2e-web -- tickets/SCRUM-30` (use this form to pass flags).
 - Type check of the browser tests: `npm run typecheck -w @tcgdane/e2e-web` (neither `npm run typecheck` nor CI's type check covers them).
-- Data jobs: `npm run import:catalog -- [--set <id>]...`, `npm run ingest:prices`, `npm run ingest:fx`, and once `npm run backfill:prices` (price history, about 2 to 4 GB of archives kept in `.cache/`). `npm run copy:images` copies card images and set logos into our storage. They write to the database in `JOB_DATABASE_URL` (locally the login `tcgdane_jobs`); check which one `apps/web/.env.local` names first.
+- Data jobs: `npm run import:catalog -- [--set <id>]...`, `npm run ingest:prices`, `npm run ingest:fx`, and once `npm run backfill:prices` (price history, about 2 to 4 GB of archives kept in `.cache/`). `npm run copy:images` copies card images and set logos into our storage; `npm run image:takedown` removes one for good (`planning/takedown-steps.md`). They write to the database in `JOB_DATABASE_URL` (locally the login `tcgdane_jobs`); check which one `apps/web/.env.local` names first.
 
 Local services (need Docker): `npm run db:up` (`docker-compose.yml`: PostgreSQL 16 on 127.0.0.1:5432 and a Mailpit inbox, SMTP 1025, page http://localhost:8025), `npm run db:psql` (add `-- -c "..."` for one statement), `npm run db:down` (stop, keep data). `TCGDANE_DB_PORT`, `TCGDANE_SMTP_PORT` and `TCGDANE_INBOX_PORT` change the ports.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { copyImages, type ImageTask } from "../../src/lib/storage/copy.ts";
+import { copyImages, createCopyStore, type ImageTask } from "../../src/lib/storage/copy.ts";
 import type { Storage } from "../../src/lib/storage/storage.ts";
 
 const WEBP = new Uint8Array([..."RIFF0000WEBPVP8 "].map((c) => c.charCodeAt(0)));
@@ -11,6 +11,7 @@ function fakes(held: string[] = []) {
   const storage: Storage = {
     put: async (key) => void files.add(key),
     has: async (key) => files.has(key),
+    delete: async (key) => void files.delete(key),
     url: (key) => key,
   };
   const save = vi.fn<(task: ImageTask, key: string | null) => Promise<void>>(async () => {});
@@ -67,5 +68,25 @@ describe("copyImages", () => {
     expect(summary.failures.map((f) => f.what)).toEqual(["product 1", "product 2", "product 3"]);
     expect(download).toHaveBeenCalledTimes(3);
     expect(save).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("createCopyStore", () => {
+  it("leaves out every picture that would give a removed file (SCRUM-163)", async () => {
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([
+        { id: 2, image_url: source("removed"), image_key: null },
+        { id: 3, image_url: source("kept"), image_key: null },
+      ])
+      .mockResolvedValueOnce([{ id: 7, code: "s1", logo_key: null }])
+      .mockResolvedValueOnce([
+        { key: null, source_url: source("removed") },
+        { key: "tcgdex/en/logo.webp", source_url: null },
+      ]);
+    const tasks = await createCopyStore(query).listImages(new Map([["s1", source("logo")]]));
+    expect(tasks.map((t) => t.id)).toEqual([3]);
+    expect(query.mock.calls[0][0]).toContain("image_removed_at is null");
+    expect(query.mock.calls[1][0]).toContain("logo_removed_at is null");
   });
 });

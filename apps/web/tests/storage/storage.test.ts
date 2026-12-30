@@ -46,6 +46,10 @@ describe("local storage", () => {
     expect(await readLocal("a", directory)).toBeNull();
     expect(await readLocal("../b.webp", directory)).toBeNull();
     await expect(storage.put("../x", new Uint8Array(), "image/webp")).rejects.toThrow();
+    await storage.delete("a/b.webp");
+    expect(await storage.has("a/b.webp")).toBe(false);
+    await expect(storage.delete("a/b.webp")).resolves.toBeUndefined();
+    await expect(storage.delete("../x")).rejects.toThrow();
   });
 });
 
@@ -68,6 +72,16 @@ describe("R2 storage", () => {
     expect(await answering(404).has("a")).toBe(false);
     expect(await answering(200).has("a")).toBe(true);
     await expect(answering(403).has("a")).rejects.toThrow("403");
+  });
+
+  it("deletes an object, also one already gone", async () => {
+    const fetchFn = vi.fn<(request: Request) => Promise<Response>>(async () => new Response(null, { status: 204 }));
+    await r2Storage(settings, fetchFn as unknown as typeof fetch).delete("a/b.webp");
+    expect(fetchFn.mock.calls[0][0].method).toBe("DELETE");
+    const answering = (status: number) =>
+      r2Storage(settings, (async () => new Response(null, { status })) as unknown as typeof fetch);
+    await expect(answering(404).delete("a")).rejects.toThrow("404");
+    await expect(answering(403).delete("a")).rejects.toThrow("403");
   });
 
   it("is chosen only by STORAGE_MODE, with every setting", () => {
