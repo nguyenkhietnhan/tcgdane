@@ -1,6 +1,6 @@
 // Where the copied images are kept (SCRUM-130): a local folder now, Cloudflare R2 at deploy.
 
-import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { AwsClient } from "aws4fetch";
 import { imageSrc, isSafeKey } from "./keys.ts";
@@ -8,6 +8,8 @@ import { imageSrc, isSafeKey } from "./keys.ts";
 export type Storage = {
   put(key: string, body: Uint8Array<ArrayBuffer>, contentType: string): Promise<void>;
   has(key: string): Promise<boolean>;
+  /** A file that is already gone counts as deleted. */
+  delete(key: string): Promise<void>;
   url(key: string): string;
 };
 
@@ -33,6 +35,11 @@ export function localStorage(directory: string, base?: string): Storage {
       await rename(`${file}.part`, file);
     },
     has: (key) => stat(fileOf(directory, key)).then((found) => found.isFile(), () => false),
+    async delete(key) {
+      const file = fileOf(directory, key);
+      await rm(file, { force: true });
+      await rm(`${file}.part`, { force: true });
+    },
     url: (key) => imageSrc(key, base)!,
   };
 }
@@ -85,6 +92,10 @@ export function r2Storage(settings: R2Settings, fetchFn: typeof fetch = fetch): 
       if (response.status === 404) return false;
       if (!response.ok) throw new Error(`looking for ${key}: HTTP ${response.status}`);
       return true;
+    },
+    async delete(key) {
+      const response = await send(key, { method: "DELETE" });
+      if (!response.ok && response.status !== 404) throw new Error(`deleting ${key}: HTTP ${response.status}`);
     },
     url: (key) => imageSrc(key, settings.base)!,
   };

@@ -9,7 +9,10 @@ export type ImageTask = { table: "product" | "card_set"; id: number; sourceUrl: 
 export type CopySummary = { copied: number; held: number; failures: { what: string; reason: string }[] };
 
 export type CopyStore = {
-  /** Every card with a source image or a recorded copy, and every set with a logo at the source. */
+  /**
+   * Every card with a source image or a recorded copy, and every set with a logo at the source,
+   * without the pictures removed on request (SCRUM-163).
+   */
   listImages(logos: Map<string, string>): Promise<ImageTask[]>;
   saveKey(task: ImageTask, key: string | null): Promise<void>;
 };
@@ -20,13 +23,21 @@ export function createCopyStore(query: Query): CopyStore {
     async listImages(logos) {
       const cards = await query<{ id: number; image_url: string | null; image_key: string | null }>(
         `select id::int as id, image_url, image_key from public.product
-          where image_url is not null or image_key is not null order by id`,
+          where (image_url is not null or image_key is not null) and image_removed_at is null order by id`,
       );
       const sets = await query<{ id: number; code: string; logo_key: string | null }>(
         `select s.id::int as id, s.code, s.logo_key from public.card_set s
-           join public.game g on g.id = s.game_id where g.slug = 'pokemon' order by s.id`,
+           join public.game g on g.id = s.game_id
+          where g.slug = 'pokemon' and s.logo_removed_at is null order by s.id`,
       );
-      return [
+      // A removed file is blocked for every card and set that would give it.
+      const removed = await query<{ key: string | null; source_url: string | null }>(
+        `select image_removed_key as key, image_url as source_url from public.product where image_removed_at is not null
+         union all
+         select logo_removed_key, null from public.card_set where logo_removed_at is not null`,
+      );
+      const blocked = new Set(removed.flatMap((r) => [r.key, r.source_url && keyFor(r.source_url)]).filter(Boolean));
+      const tasks = [
         ...cards.map((c): ImageTask => ({ table: "product", id: c.id, sourceUrl: c.image_url, key: c.image_key })),
         // A set the source names no logo for keeps what it has.
         ...sets.flatMap((s): ImageTask[] => {
@@ -34,12 +45,13 @@ export function createCopyStore(query: Query): CopyStore {
           return sourceUrl ? [{ table: "card_set", id: s.id, sourceUrl, key: s.logo_key }] : [];
         }),
       ];
+      return tasks.filter((t) => !(t.sourceUrl && blocked.has(keyFor(t.sourceUrl))));
     },
     async saveKey(task, key) {
       await query(
         task.table === "product"
-          ? "update public.product set image_key = $2 where id = $1"
-          : "update public.card_set set logo_key = $2 where id = $1",
+          ? "update public.product set image_key = $2 where id = $1 and image_removed_at is null"
+          : "update public.card_set set logo_key = $2 where id = $1 and logo_removed_at is null",
         [task.id, key],
       );
     },
