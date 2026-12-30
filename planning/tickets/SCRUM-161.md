@@ -48,3 +48,7 @@ Owner's steps, no code:
 ## 8. Verdict
 
 Not ready for Claude: every step uses the owner's DNS, Resend and host settings. The automatic gate was not run for the same reason.
+
+## Result (2026-12-30)
+
+Both points of the definition of done are met, with no code change. Checked read-only in the Resend dashboard: `tcgdane.com` shows **Verified**, and "Verify your email" messages to addresses other than the account owner's show **Delivered** (addresses not recorded here). That the links were opened was not checked. SCRUM-161 moved to Done.
