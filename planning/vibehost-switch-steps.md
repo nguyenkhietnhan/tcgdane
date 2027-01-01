@@ -80,11 +80,11 @@ Without the secret the app counts Cloudflare's own address, so many visitors wou
 
 `HOST_APP_URL` in GitHub may keep the `n4.tinhgon.xyz` address. Remove `test.tcgdane.com` afterwards.
 
-**Rollback:** put the `app` record back to what you noted, with the proxy as it was, and take `app.tcgdane.com` out of the Cloudflare header rule. Do not remove the Vercel project or the Supabase database.
+**Rollback:** put the `app` record back to what you noted, with the proxy as it was, and turn off the Cloudflare header rule (`app.tcgdane.com` is its only name since `test` was removed). Do not remove the Vercel project or the Supabase database.
 
 ## 6. Measure
 
 - From a place in Vietnam (your phone on mobile data, or a test node in Vietnam), time `/`, `/sets`, one set page and one card page. Each should answer in under 1 second. Record the tool, the numbers and the date in `planning/acceptance/`.
 - Open the same pages 360px wide: nothing is cut off and there is no sideways scrolling.
 
-Then tell us, so SCRUM-147 can be closed. Google sign-in, uptime checks and the first week of price runs are SCRUM-153.
+Then tell us, so SCRUM-170 can be closed (SCRUM-147 was closed on 2027-01-01 without the switch). Google sign-in, uptime checks and the first week of price runs are SCRUM-153.
