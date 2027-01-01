@@ -1,11 +1,11 @@
 # Legal text draft (SCRUM-154)
 
-**Status:** Approved as is by the owner on 2026-12-26. Not legal advice. Built in SCRUM-154 on 2026-12-26 (the pages leave out this header and the notes); the owner decided on 2027-01-01 to skip the review by a Vietnamese lawyer. The remaining **[CHECK]** items are the owner's to settle.
+**Status:** Approved as is by the owner on 2026-12-26. Not legal advice. Built in SCRUM-154 on 2026-12-26 (the pages leave out this header and the notes); the owner decided on 2027-01-01 to skip the review by a Vietnamese lawyer. The owner confirmed the last open points on 2027-01-01.
 **Privacy wording on browser storage:** approved by the owner on 2026-12-26 (SCRUM-164).
 **Privacy wording on Google tokens, the email sender and reply times (SCRUM-167):** approved by the owner on 2027-01-01.
 **Operator:** TCGdane, Vietnam. **Contact and takedown address:** contact@tcgdane.com
 
-Items marked **[CHECK]** are facts or choices the owner must confirm or change.
+No items are left to confirm.
 
 ---
 
@@ -15,7 +15,7 @@ Items marked **[CHECK]** are facts or choices the owner must confirm or change.
 
 **1. Who we are.** TCG Dane ("we", "the service") is run by TCGdane in Vietnam. Write to us at contact@tcgdane.com.
 
-**2. What the service is.** TCG Dane is a tool to track a Pokémon trading card collection and see its estimated value. It is free. **[CHECK: free at launch; no billing]**
+**2. What the service is.** TCG Dane is a tool to track a Pokémon trading card collection and see its estimated value. It is free.
 
 **3. Your account.** You need an account to save a collection. You sign in with Google, or with an email address and password after verifying the email. You are responsible for your password and for what happens under your account. Give us a real email address that you control. You may delete your account at any time on the Account page.
 
@@ -58,7 +58,7 @@ We do **not** sell your data, show ads, or share your collection with other user
 
 **Why we use it:** to run your account, show and value your collection, keep the service secure and fix errors.
 
-**Who handles it for us:** our web host (MatBao, Vietnam), Cloudflare (network and image storage), Sentry (error reports), Umami (analytics), Google (only if you choose Google sign-in), and Resend (email sending). **[CHECK: final list at deploy]** Your data may be processed in the countries where these providers operate.
+**Who handles it for us:** our web host (MatBao, Vietnam), Cloudflare (network and image storage), Sentry (error reports), Umami (analytics), Google (only if you choose Google sign-in), and Resend (email sending). Your data may be processed in the countries where these providers operate.
 
 **How long we keep it:** while your account exists.
 
@@ -66,7 +66,7 @@ We do **not** sell your data, show ads, or share your collection with other user
 
 **Your rights:** you can ask us at contact@tcgdane.com to see, correct or delete your data, to withdraw your consent, or to restrict or object to how we use it. We reply within 2 working days. We then complete a request to see or correct your data within 10 days, to withdraw consent, restrict or object within 15 days, and to delete your data within 20 days. If a request is complex, we may extend that time once, by no more than the same number of days, and we tell you why. You can also delete your account yourself.
 
-**Children:** the service is not meant for children under 16. **[CHECK age]**
+**Children:** the service is not meant for children under 16.
 
 **Changes:** if we change this policy we update the date above.
 
@@ -76,7 +76,7 @@ We do **not** sell your data, show ads, or share your collection with other user
 
 If you own rights in a card image, set logo or other material shown on TCG Dane and want it removed, or if you have any other question or problem, write to **contact@tcgdane.com**.
 
-Please tell us: who you are, what material (the page address helps), why you say it is yours, and how to reach you. We will answer, and we can remove an image or a logo quickly (it is replaced by a placeholder or a text label) while we look at your request. **[CHECK: promise a time, for example 7 days]**
+Please tell us: who you are, what material (the page address helps), why you say it is yours, and how to reach you. We will answer, and we can remove an image or a logo quickly (it is replaced by a placeholder or a text label) while we look at your request.
 
 ---
 
