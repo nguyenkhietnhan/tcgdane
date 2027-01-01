@@ -21,7 +21,7 @@ describe("legal pages (SCRUM-154)", () => {
 
   it("dates the terms and the privacy policy", () => {
     expect(pages.terms).toContain("26 December 2026");
-    expect(pages.privacy).toContain("26 December 2026");
+    expect(pages.privacy).toContain("1 January 2027");
   });
 
   it("names what is kept in the browser (SCRUM-164)", () => {
