@@ -33,6 +33,7 @@ export function CardDetail({ card, now, currency = "USD", vndRate = null, add = 
       // Another card starts with its own choices.
       key={card.id}
       printings={card.variants.map((v) => printing(v, now))}
+      releaseDate={card.set.releaseDate}
       currency={currency}
       vndRate={vndRate}
       add={add}

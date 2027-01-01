@@ -30,7 +30,7 @@ export type CardDetailData = {
   number: string | null;
   rarity: string | null;
   imageUrl: string | null;
-  set: { gameSlug: string; code: string; name: string };
+  set: { gameSlug: string; code: string; name: string; releaseDate: string | null };
   variants: CardVariant[];
 };
 
@@ -45,7 +45,7 @@ type VariantRow = {
 };
 
 type GameEmbed = { slug: string } | { slug: string }[] | null;
-type SetEmbed = { code: string; name: string; game: GameEmbed };
+type SetEmbed = { code: string; name: string; release_date?: string | null; game: GameEmbed };
 
 type CardRow = {
   id: number;
@@ -85,7 +85,7 @@ export function mapCard(row: CardRow, runs: PriceRunRow[] = []): CardDetailData 
     number: row.number,
     rarity: row.rarity,
     imageUrl: imageSrc(row.image_url),
-    set: { gameSlug: game.slug, code: set.code, name: set.name },
+    set: { gameSlug: game.slug, code: set.code, name: set.name, releaseDate: set.release_date ?? null },
     variants,
   };
 }
@@ -93,7 +93,7 @@ export function mapCard(row: CardRow, runs: PriceRunRow[] = []): CardDetailData 
 // The card with its set, variants, checks and price history as one row. Points are newest first.
 const CARD_SQL = `
   select p.id, p.name, p.number, p.rarity, p.image_key as image_url,
-    json_build_object('code', s.code, 'name', s.name, 'game', json_build_object('slug', g.slug)) as card_set,
+    json_build_object('code', s.code, 'name', s.name, 'release_date', s.release_date, 'game', json_build_object('slug', g.slug)) as card_set,
     coalesce((
       select json_agg(json_build_object(
         'id', v.id, 'finish', v.finish, 'language', v.language,

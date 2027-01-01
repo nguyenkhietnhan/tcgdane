@@ -9,7 +9,7 @@ const card: CardDetailData = {
   number: "25",
   rarity: "Common",
   imageUrl: "https://example.com/p.png",
-  set: { gameSlug: "pokemon", code: "base 1", name: "Base Set" },
+  set: { gameSlug: "pokemon", code: "base 1", name: "Base Set", releaseDate: null },
   variants: [
     { id: 1, finish: "Normal", language: "en", grade: null, checkedOn: "2026-12-16", source: "tcgcsv", price: { end: "2026-12-16", points: [{ date: "2026-10-01", usd: 10 }, { date: "2026-12-10", usd: 12.34 }] } },
     { id: 2, finish: "Holofoil", language: "en", grade: null, checkedOn: null, source: null, price: null },
