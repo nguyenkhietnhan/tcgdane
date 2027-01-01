@@ -243,6 +243,19 @@ describe("signInWithGoogle", () => {
     const data = new FormData();
     data.set("next", "//example.com");
     await expect(signInWithGoogle(data)).rejects.toThrow("REDIRECT https://accounts.google.com/x");
-    expect(signInSocial.mock.calls[0][0].body).toMatchObject({ provider: "google", callbackURL: "/portfolio" });
+    expect(signInSocial.mock.calls[0][0].body).toMatchObject({
+      provider: "google",
+      callbackURL: "/portfolio",
+      newUserCallbackURL: "/portfolio?signup=google",
+    });
+  });
+
+  it("drops a sign-up marker that came with the wanted path", async () => {
+    google = {};
+    signInSocial.mockResolvedValue({ url: "https://accounts.google.com/x" });
+    const data = new FormData();
+    data.set("next", "/portfolio?signup=google");
+    await expect(signInWithGoogle(data)).rejects.toThrow("REDIRECT");
+    expect(signInSocial.mock.calls[0][0].body.callbackURL).toBe("/portfolio");
   });
 });

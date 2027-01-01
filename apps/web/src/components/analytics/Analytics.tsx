@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { countSignUp } from "@/lib/analytics/sign-up-marker";
 import { safePath, track } from "@/lib/analytics/track";
 import { umamiSender } from "@/lib/analytics/umami";
 
@@ -16,6 +17,21 @@ export function Analytics() {
       language: navigator.language,
       path: safePath(window.location.pathname),
     }));
+  }, []);
+
+  // A new Google account arrives on a marked address (SCRUM-151). Removed once counted.
+  useEffect(() => {
+    // Waits a tick: the router starts watching the history only after this effect, and unless it
+    // sees the change it writes the marker back. A null state is what makes it take the change.
+    const timer = setTimeout(() => {
+      const { pathname: path, search, hash } = window.location;
+      countSignUp(
+        `${path}${search}${hash}`,
+        () => track({ name: "sign_up" }),
+        (rest) => window.history.replaceState(null, "", rest),
+      );
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {

@@ -24,6 +24,8 @@ export type Printing = {
 
 type Props = {
   printings: Printing[];
+  /** The set's release date, "YYYY-MM-DD", or null when unknown. */
+  releaseDate: string | null;
   currency: Currency;
   /** VND for one USD today, used only with VND; null when there is no usable rate. */
   vndRate: number | null;
@@ -52,7 +54,7 @@ function describe(printing: Printing, currency: Currency, vndRate: number | null
 }
 
 /** The card with its printing tiles, the chosen printing's price box and its history (SCRUM-138). */
-export function CardView({ printings, currency, vndRate, image, intro, notes, add }: Props) {
+export function CardView({ printings, releaseDate, currency, vndRate, image, intro, notes, add }: Props) {
   const [picked, setPicked] = useState<number>();
   // One radio group per page: Next keeps earlier card pages in the document, hidden.
   const group = useId();
@@ -142,7 +144,7 @@ export function CardView({ printings, currency, vndRate, image, intro, notes, ad
       </div>
       {selected && money ? (
         selected.price ? (
-          <PriceChart label={selected.label} price={selected.price} currency={currency} vndRate={vndRate ?? undefined} />
+          <PriceChart label={selected.label} price={selected.price} releaseDate={releaseDate} currency={currency} vndRate={vndRate ?? undefined} />
         ) : (
           <p className="text-sm text-ink-muted">No price history for this printing yet.</p>
         )
