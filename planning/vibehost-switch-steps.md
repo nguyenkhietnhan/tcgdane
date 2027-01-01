@@ -87,4 +87,4 @@ Without the secret the app counts Cloudflare's own address, so many visitors wou
 - From a place in Vietnam (your phone on mobile data, or a test node in Vietnam), time `/`, `/sets`, one set page and one card page. Each should answer in under 1 second. Record the tool, the numbers and the date in `planning/acceptance/`.
 - Open the same pages 360px wide: nothing is cut off and there is no sideways scrolling.
 
-Then tell us, so SCRUM-147 can be closed. Google sign-in, uptime checks and the first week of price runs are SCRUM-153.
+Then tell us, so SCRUM-170 can be closed (SCRUM-147 was closed on 2027-01-01 without the switch). Google sign-in, uptime checks and the first week of price runs are SCRUM-153.
