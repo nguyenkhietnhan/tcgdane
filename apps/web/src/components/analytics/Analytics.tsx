@@ -21,12 +21,17 @@ export function Analytics() {
 
   // A new Google account arrives on a marked address (SCRUM-151). Removed once counted.
   useEffect(() => {
-    const { pathname: path, search, hash } = window.location;
-    countSignUp(
-      `${path}${search}${hash}`,
-      () => track({ name: "sign_up" }),
-      (rest) => window.history.replaceState(window.history.state, "", rest),
-    );
+    // Waits a tick: the router starts watching the history only after this effect, and unless it
+    // sees the change it writes the marker back. A null state is what makes it take the change.
+    const timer = setTimeout(() => {
+      const { pathname: path, search, hash } = window.location;
+      countSignUp(
+        `${path}${search}${hash}`,
+        () => track({ name: "sign_up" }),
+        (rest) => window.history.replaceState(null, "", rest),
+      );
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {

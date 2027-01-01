@@ -5,3 +5,8 @@
 - [x] T003 [US1] Record and remove the marker in `apps/web/src/components/analytics/Analytics.tsx`
 - [x] T004 Update `apps/web/CLAUDE.md` where it describes analytics
 - [x] T005 Run lint, typecheck and tests
+
+## Review fixes (round 1)
+
+- [x] T006 Remove the marker after the router watches the history, so it is not written back
+- [x] T007 Drop a marker that came with the wanted path
