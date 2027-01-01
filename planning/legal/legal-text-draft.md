@@ -1,8 +1,8 @@
 # Legal text draft (SCRUM-154)
 
-**Status:** Approved as is by the owner on 2026-12-26. Not legal advice. Built in SCRUM-154 on 2026-12-26 (the pages leave out this header and the notes); the **[CHECK]** items below stay open until a Vietnamese lawyer has read the text and the owner settles them before public launch.
+**Status:** Approved as is by the owner on 2026-12-26. Not legal advice. Built in SCRUM-154 on 2026-12-26 (the pages leave out this header and the notes); the owner decided on 2027-01-01 to skip the review by a Vietnamese lawyer. The remaining **[CHECK]** items are the owner's to settle.
 **Privacy wording on browser storage:** approved by the owner on 2026-12-26 (SCRUM-164).
-**Privacy wording on Google tokens, the email sender and reply times (SCRUM-167):** waiting for the owner's approval.
+**Privacy wording on Google tokens, the email sender and reply times (SCRUM-167):** approved by the owner on 2027-01-01.
 **Operator:** TCGdane, Vietnam. **Contact and takedown address:** contact@tcgdane.com
 
 Items marked **[CHECK]** are facts or choices the owner must confirm or change.
@@ -29,11 +29,11 @@ Items marked **[CHECK]** are facts or choices the owner must confirm or change.
 
 **8. Availability and changes.** We do our best but the service is provided "as is", without promises that it is always available, error-free or that data will never be lost. We may change or stop features, and we may update these terms; the date above shows the latest version. If you keep using the service after a change, you accept it.
 
-**9. Liability.** To the extent the law allows, we are not liable for losses that come from using the service, including decisions based on prices shown. Nothing in these terms limits rights you have by law that cannot be limited. **[CHECK with a Vietnamese lawyer before launch]**
+**9. Liability.** To the extent the law allows, we are not liable for losses that come from using the service, including decisions based on prices shown. Nothing in these terms limits rights you have by law that cannot be limited.
 
 **10. Takedown requests.** If you own rights in material on the service (for example an image or a logo) and want it removed, see the Takedown page.
 
-**11. Law.** These terms follow the laws of Vietnam. **[CHECK]**
+**11. Law.** These terms follow the laws of Vietnam.
 
 ---
 
@@ -64,7 +64,7 @@ We do **not** sell your data, show ads, or share your collection with other user
 
 **Deleting your account:** on the Account page you can delete your account. This removes your account, portfolios, holdings and watched cards from the live service straight away. **We also keep backup copies of the database for up to 8 weeks. Those copies still contain the data of deleted accounts until they expire, and we do not restore deleted accounts from them.** After that, the data is gone.
 
-**Your rights:** you can ask us at contact@tcgdane.com to see, correct or delete your data, to withdraw your consent, or to restrict or object to how we use it. We reply within 2 working days. We then complete a request to see or correct your data within 10 days, to withdraw consent, restrict or object within 15 days, and to delete your data within 20 days. If a request is complex, we may extend that time once, by no more than the same number of days, and we tell you why. You can also delete your account yourself. **[CHECK with a lawyer: Law 91/2025/QH15 on personal data protection and Decree 356/2025/ND-CP]**
+**Your rights:** you can ask us at contact@tcgdane.com to see, correct or delete your data, to withdraw your consent, or to restrict or object to how we use it. We reply within 2 working days. We then complete a request to see or correct your data within 10 days, to withdraw consent, restrict or object within 15 days, and to delete your data within 20 days. If a request is complex, we may extend that time once, by no more than the same number of days, and we tell you why. You can also delete your account yourself.
 
 **Children:** the service is not meant for children under 16. **[CHECK age]**
 

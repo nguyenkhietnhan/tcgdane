@@ -9,4 +9,4 @@ export const LEGAL_LINKS = [
 ] as const;
 /** The date the owner approved each page's wording. The two change separately. */
 export const TERMS_UPDATED = "26 December 2026";
-export const PRIVACY_UPDATED = "30 December 2026";
+export const PRIVACY_UPDATED = "1 January 2027";

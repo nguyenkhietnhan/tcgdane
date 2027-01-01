@@ -6,7 +6,8 @@ The host website is `tcgdane` (`app-am52uy.n4.tinhgon.xyz`). The old Vercel app 
 
 ## 0. Before you start
 
-- [ ] The **[CHECK]** items in `planning/legal/legal-text-draft.md` are settled with a lawyer.
+- [x] Lawyer review of the legal text: skipped by the owner on 2027-01-01.
+- [ ] The remaining **[CHECK]** items in `planning/legal/legal-text-draft.md` are settled by the owner.
 - [ ] A card image can be removed on request (SCRUM-163).
 
 Both are needed before step 5 (public launch). Steps 1 to 4 can be done earlier.
