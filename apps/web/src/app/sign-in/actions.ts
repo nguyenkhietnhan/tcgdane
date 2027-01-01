@@ -3,6 +3,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { withSignUpMarker, withoutSignUpMarker } from "@/lib/analytics/sign-up-marker";
 import { MESSAGES, mapSignInError, normalizeEmail, validateSignIn } from "@/lib/auth";
 import { RETURN_COOKIE, safeReturnPath } from "@/lib/return-path";
 import { errorCode, getAuth } from "@/lib/auth-server/auth";
@@ -76,12 +77,17 @@ export async function signOut() {
 
 export async function signInWithGoogle(formData: FormData) {
   if (!googleClient()) redirect("/sign-in");
+  const wanted = safeReturnPath(formData.get("next")) ?? "/portfolio";
+  // A link that carries the marker must not count a returning account.
+  const back = withoutSignUpMarker(wanted) ?? wanted;
   let url: string | undefined;
   try {
     const started = await getAuth().api.signInSocial({
       body: {
         provider: "google",
-        callbackURL: safeReturnPath(formData.get("next")) ?? "/portfolio",
+        callbackURL: back,
+        // Used instead when the return created the account (SCRUM-151).
+        newUserCallbackURL: withSignUpMarker(back),
         errorCallbackURL: "/sign-in?google=failed",
       },
       headers: await headers(),
