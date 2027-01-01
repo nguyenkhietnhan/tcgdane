@@ -6,9 +6,8 @@ import { formatDataDate } from "@/lib/browse/freshness";
 import {
   CARD_RANGES,
   type CardRangeKey,
+  chartSeries,
   checkedDays,
-  dailySeries,
-  historyDays,
   type PricePoint,
   type VariantPrice,
 } from "@/lib/browse/history";
@@ -118,15 +117,15 @@ function Plot({ series, checked, money }: { series: PricePoint[]; checked: boole
 }
 
 /** `vndRate` is used only with VND: VND for one USD, the same for every value. */
-type Props = { label: string; price: VariantPrice; currency: Currency; vndRate?: number };
+type Props = { label: string; price: VariantPrice; releaseDate: string | null; currency: Currency; vndRate?: number };
 
 /** The price history of one variant (P-04, SCRUM-138). */
-export function PriceChart({ label, price, currency, vndRate }: Props) {
+export function PriceChart({ label, price, releaseDate, currency, vndRate }: Props) {
   const [range, setRange] = useState<CardRangeKey>("1M");
   // One radio group per chart: Next keeps earlier card pages in the document, hidden.
   const rangeName = useId();
   const { days } = CARD_RANGES.find((r) => r.key === range)!;
-  const series = dailySeries(price, days ?? historyDays(price));
+  const series = chartSeries(price, days, releaseDate);
   const money: Money = (usd) => (currency === "VND" && vndRate ? formatVnd(usdToVnd(usd, vndRate)) : formatUsd(usd));
 
   const checked = series ? checkedDays(price, series) : [];
