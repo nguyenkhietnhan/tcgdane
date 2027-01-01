@@ -2,6 +2,7 @@
 
 import { connection } from "next/server";
 import pg from "pg";
+import { connectWithRetry } from "./connect";
 
 export type Query = <R extends object>(text: string, values?: unknown[]) => Promise<R[]>;
 
@@ -37,7 +38,7 @@ async function transaction<T>(
   begin: [text: string, values?: unknown[]][],
   run: (query: Query) => Promise<T>,
 ): Promise<T> {
-  const client = await pool().connect();
+  const client = await connectWithRetry(() => pool().connect());
   let broken = false;
   // A connection dropped during a statement also emits "error"; unheard, that ends the process.
   const dropped = () => {
