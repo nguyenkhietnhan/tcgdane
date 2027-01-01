@@ -37,7 +37,7 @@ export function exploreQuery(params: ExploreParams, owned: Owned): { text: strin
     const escaped = word.replace(/[\\%_]/g, "\\$&");
     const pattern = `'%' || public.search_text(${bind(escaped)}) || '%'`;
     where.push(
-      `(public.search_text(p.name) like ${pattern} or lower(coalesce(p.number, '')) like ${pattern})`,
+      `(p.search_name like ${pattern} or lower(coalesce(p.number, '')) like ${pattern})`,
     );
   }
   if (params.set !== null) where.push(`p.set_id = ${bind(params.set)}`);
