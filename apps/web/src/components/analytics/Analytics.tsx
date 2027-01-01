@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { countSignUp } from "@/lib/analytics/sign-up-marker";
 import { safePath, track } from "@/lib/analytics/track";
 import { umamiSender } from "@/lib/analytics/umami";
 
@@ -16,6 +17,16 @@ export function Analytics() {
       language: navigator.language,
       path: safePath(window.location.pathname),
     }));
+  }, []);
+
+  // A new Google account arrives on a marked address (SCRUM-151). Removed once counted.
+  useEffect(() => {
+    const { pathname: path, search, hash } = window.location;
+    countSignUp(
+      `${path}${search}${hash}`,
+      () => track({ name: "sign_up" }),
+      (rest) => window.history.replaceState(window.history.state, "", rest),
+    );
   }, []);
 
   useEffect(() => {
