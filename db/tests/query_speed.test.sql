@@ -4,7 +4,7 @@ create schema if not exists extensions;
 grant usage on schema extensions to public;
 create extension if not exists pgtap with schema extensions;
 set local search_path to public, extensions;
-select plan(7);
+select plan(8);
 
 insert into public.card_set (game_id, code, name)
   select id, 'speed-test', 'Pokémon Speed' from public.game where slug = 'pokemon';
@@ -32,6 +32,10 @@ reset role;
 select is(pg_get_constraintdef(oid), 'PRIMARY KEY (variant_id, source, effective_date) INCLUDE (market_price_usd)',
   'the price key carries the price')
   from pg_constraint where conrelid = 'public.price_point'::regclass and contype = 'p';
+
+select ok((select reloptions @> array['autovacuum_vacuum_insert_scale_factor=0', 'autovacuum_vacuum_insert_threshold=10000']
+             from pg_class where oid = 'public.price_point'::regclass),
+  'new price points are vacuumed soon, so the history stays readable from the index');
 
 create function pg_temp.point(price numeric) returns text language sql as $$
   select format($f$insert into public.price_point (variant_id, source, effective_date, market_price_usd)

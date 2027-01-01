@@ -10,3 +10,11 @@ create unique index price_point_pkey_covering on public.price_point (variant_id,
 alter table public.price_point
   drop constraint price_point_pkey,
   add constraint price_point_pkey primary key using index price_point_pkey_covering;
+
+-- An index-only read skips the table only for pages vacuum has seen. This table almost only grows,
+-- which by default is vacuumed after 20% growth (well over a million rows): instead after each
+-- day's worth of new points.
+alter table public.price_point set (
+  autovacuum_vacuum_insert_scale_factor = 0,
+  autovacuum_vacuum_insert_threshold = 10000
+);

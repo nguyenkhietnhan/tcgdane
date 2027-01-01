@@ -13,6 +13,7 @@ Measured 2027-01-01 on the local database (21,439 cards, 7,626,546 price points)
 - **Stored generated column** `search_name`. Follows every write, data loads included (`pg_dump` data leaves generated columns out). Rejected: a trigram index on the expression (the function cost stays for rows it does not narrow, short words get no help); filling a column from the import (other write paths would miss it).
 - **No trigram index**: without the function call the scan of about 500 pages is about 20 ms.
 - **Covering primary key**, built with `create unique index ... include` and swapped in with `add constraint ... using index`. Same name, so `on conflict` and later references keep working. Rejected: `cluster` (one-off, not kept up by new rows); a second index (about 0.5 GB more disk for good).
+- **Vacuum sooner** (code review): `autovacuum_vacuum_insert_threshold = 10000`, scale factor 0, so the pages of new points are soon marked all-visible. The owner also vacuums once on the host.
 - **Own migration file for the key**, so its index build does not run while `product` and `card_set` are locked.
 
 ## After (same database, both migrations applied, `price_point` vacuumed)

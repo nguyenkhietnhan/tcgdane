@@ -72,6 +72,18 @@ Then, on the database page, choose the website under **Website sử dụng** to 
    docker compose exec db psql "postgresql://<superuser>@<external-host>:<external-port>/<database>?sslmode=disable" -At -c $count
    ```
 
+### Applying the SCRUM-168 migrations to a host that already has data
+
+1. The database needs about 1 GB of free disk: the new price index is built beside the old one. Do not run it while the daily price job runs (22:30 UTC); price writes wait during the build.
+2. Apply the migrations as in point 3 above, **before** you redeploy: the new search needs the new columns.
+3. Tidy the price table once, as the superuser, so that the history is read from the index at once:
+
+   ```powershell
+   docker compose exec db psql "postgresql://<superuser>@<external-host>:<external-port>/<database>?sslmode=disable" -c "vacuum (analyze) public.price_point"
+   ```
+
+4. Redeploy, then turn the external connection off again. Open a card page and search in Explore; the runtime log should show no `57014`.
+
 ## 4. Check the site
 
 1. Home, `/sets` and `/explore` show data.
