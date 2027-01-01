@@ -70,11 +70,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const addDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 
-/** Days from the first saved price to the last checked date: the length of the whole history. */
-export function historyDays(price: VariantPrice): number {
-  return Math.max(0, Math.round((Date.parse(price.end) - Date.parse(price.points[0].date)) / DAY_MS));
-}
-
 /**
  * One price per day for the last `days` days up to the end date, both ends included: each day has
  * the last price saved on or before it. Null when the history does not reach back to the first day.
@@ -89,6 +84,19 @@ export function dailySeries(price: VariantPrice, days: number): PricePoint[] | n
     while (next < price.points.length && price.points[next].date <= date) usd = price.points[next++].usd;
     return { date, usd };
   });
+}
+
+/**
+ * The card chart's days: the last `days` days, or the whole history when null. No day is before the
+ * set's release (SCRUM-169): pre-release prices would flatten the line. A price saved before it and
+ * still in force counts from the release day. Null when the history does not reach the first day.
+ */
+export function chartSeries(price: VariantPrice, days: number | null, releaseDate: string | null): PricePoint[] | null {
+  const saved = price.points[0].date;
+  const first = releaseDate && releaseDate > saved ? releaseDate : saved;
+  if (first > price.end) return null;
+  const span = days ?? Math.round((Date.parse(price.end) - Date.parse(first)) / DAY_MS);
+  return addDays(price.end, -span) < first ? null : dailySeries(price, span);
 }
 
 /**

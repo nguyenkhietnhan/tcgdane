@@ -22,14 +22,14 @@ describe("mapCard", () => {
   it("maps the set and sorts variants by finish then language", () => {
     const card = mapCard({
       ...base,
-      card_set: { code: "base1", name: "Base Set", game: { slug: "pokemon" } },
+      card_set: { code: "base1", name: "Base Set", release_date: "1999-01-09", game: { slug: "pokemon" } },
       variant: [
         { id: 2, finish: "Reverse Holofoil", language: "en", grade_company: null, grade_value: null },
         { id: 1, finish: "Normal", language: "en", grade_company: null, grade_value: null },
         { id: 3, finish: "Normal", language: "de", grade_company: null, grade_value: null },
       ],
     });
-    expect(card?.set).toEqual({ gameSlug: "pokemon", code: "base1", name: "Base Set" });
+    expect(card?.set).toEqual({ gameSlug: "pokemon", code: "base1", name: "Base Set", releaseDate: "1999-01-09" });
     expect(card?.variants.map((v) => v.id)).toEqual([3, 1, 2]);
   });
 

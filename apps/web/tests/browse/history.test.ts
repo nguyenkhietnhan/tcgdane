@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARD_RANGES, checkedDays, currentUsd, dailySeries, historyDays, RANGES, variantPrice } from "@/lib/browse/history";
+import { CARD_RANGES, chartSeries, checkedDays, currentUsd, dailySeries, RANGES, variantPrice } from "@/lib/browse/history";
 
 const point = (effective_date: string, market_price_usd: number | string, source = "a") => ({ source, effective_date, market_price_usd });
 const check = (last_checked_on: string, source = "a") => ({ source, last_checked_on });
@@ -88,14 +88,46 @@ describe("the card page's ranges", () => {
 
   it("make All start at the first saved price", () => {
     const price = variantPrice([check("2026-01-10")], [point("2025-01-10", 1), point("2026-01-01", 2)])!;
-    expect(historyDays(price)).toBe(365);
-    const series = dailySeries(price, historyDays(price))!;
+    const series = chartSeries(price, null, null)!;
+    expect(series).toHaveLength(366);
     expect(series[0]).toEqual({ date: "2025-01-10", usd: 1 });
     expect(series.at(-1)).toEqual({ date: "2026-01-10", usd: 2 });
   });
 
   it("make a single day of history one point", () => {
     const price = variantPrice([check("2026-01-10")], [point("2026-01-10", 3)])!;
-    expect(dailySeries(price, historyDays(price))).toEqual([{ date: "2026-01-10", usd: 3 }]);
+    expect(chartSeries(price, null, null)).toEqual([{ date: "2026-01-10", usd: 3 }]);
+  });
+});
+
+describe("the chart and the set's release", () => {
+  // 49.99 before release, 2.28 from the release day on.
+  const price = variantPrice(
+    [check("2026-03-20")],
+    [point("2026-03-01", 49.99), point("2026-03-09", 43.72), point("2026-03-10", 2.28), point("2026-03-15", 3)],
+  )!;
+
+  it("starts All at the release date and drops the earlier prices", () => {
+    const series = chartSeries(price, null, "2026-03-10")!;
+    expect(series[0]).toEqual({ date: "2026-03-10", usd: 2.28 });
+    expect(Math.max(...series.map((p) => p.usd))).toBe(3);
+  });
+
+  it("counts a price still in force at release from that day", () => {
+    expect(chartSeries(price, null, "2026-03-05")![0]).toEqual({ date: "2026-03-05", usd: 49.99 });
+  });
+
+  it("says not enough history for a range reaching back before release", () => {
+    expect(chartSeries(price, 7, "2026-03-10")).toHaveLength(8);
+    expect(chartSeries(price, 30, "2026-03-10")).toBeNull();
+  });
+
+  it("has nothing before the release", () => {
+    expect(chartSeries(price, null, "2026-04-01")).toBeNull();
+  });
+
+  it("keeps the whole history without a release date, or with an earlier one", () => {
+    expect(chartSeries(price, null, null)![0]).toEqual({ date: "2026-03-01", usd: 49.99 });
+    expect(chartSeries(price, null, "2026-01-01")![0]).toEqual({ date: "2026-03-01", usd: 49.99 });
   });
 });
