@@ -2,7 +2,7 @@
 
 - **Run:** 2027-01-01, from a computer in Vietnam (Cloudflare reports `loc=VN`, edge `SIN`)
 - **Host version:** v14 (branch `dev`)
-- **Result so far:** switched and working. **Not complete:** the sign-up check is the owner's, and the speed target is not met on every request.
+- **Result:** **Passed.** On 2027-01-02 the owner accepted the speed result: every median is under 1 second, with a slower tail through Cloudflare.
 
 ## Rollback
 
@@ -26,10 +26,15 @@ HTTPS on `app` failed between the record change and the host certificate, about 
 | Images from `images.tcgdane.com`, price history on a card page | Shown |
 | `tcgdane.com` and `http://app.tcgdane.com` redirect to `https://app.tcgdane.com` | Yes (308, 301) |
 | 360px viewport (Playwright Chromium), four pages | No sideways scrolling, no broken image, no console error |
-| Sign-up with email, open the link, sign in | **Not done yet (owner)** |
-| One wrong password, then no `CF_ORIGIN_SECRET` warning in the log | **Not done yet** |
-| Umami page views and events; Sentry label | **Not checked yet** |
-| Remove `test.tcgdane.com` | Waits for the checks above |
+| Sign-up with email, open the link, sign in (owner) | Done |
+| One wrong password, then the log | `Invalid password` at 17:33 UTC, no `CF_ORIGIN_SECRET` warning |
+| Umami | Page views, `sign_up` and `search` in the last 24 hours, `add` in the last 7 days |
+| Sentry | Events are labelled `production` |
+| `test.tcgdane.com` | Removed (host domain, DNS record, header rule condition); `app` is now the host's primary address |
+
+## Seen in the log and Sentry
+
+About 25 seconds after v14 started (16:33 UTC), a few requests (`/`, and the explore queries) failed with `Connection terminated due to connection timeout` from the database pool. Seen once, not repeated in the log afterwards.
 
 ## Speed
 

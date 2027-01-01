@@ -10,12 +10,12 @@
 
 ## Checks
 
-- [ ] T006 Step 4 page checks on `app.tcgdane.com`, `tcgdane.com` redirect, website log
-- [ ] T007 Owner: sign up with email, open the link, sign in
+- [x] T006 Step 4 page checks on `app.tcgdane.com`, `tcgdane.com` redirect, website log
+- [x] T007 Owner: sign up with email, open the link, sign in
 - [x] T008 Time the four pages and check 360px
 
 ## Repository
 
 - [x] T009 Write `planning/acceptance/2027-01-01-host-switch.md`
 - [x] T010 Fix the ticket name in `planning/vibehost-switch-steps.md`
-- [ ] T011 Remove `test.tcgdane.com` after every check passes
+- [x] T011 Remove `test.tcgdane.com` after every check passes
