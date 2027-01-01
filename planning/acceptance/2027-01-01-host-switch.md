@@ -6,7 +6,7 @@
 
 ## Rollback
 
-Old record: `CNAME app -> 289ea5820f5b1c9a.vercel-dns-017.com`, DNS only, TTL Auto (300). To roll back, restore it and take `app.tcgdane.com` out of the Cloudflare header rule "tcgdane origin secret". The Vercel app and Supabase were not touched.
+Old record: `CNAME app -> 289ea5820f5b1c9a.vercel-dns-017.com`, DNS only, TTL Auto (300). To roll back, restore it and turn off the Cloudflare header rule "tcgdane origin secret" (`app.tcgdane.com` is its only name now). The Vercel app and Supabase were not touched.
 
 ## Changes made
 

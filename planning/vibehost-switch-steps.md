@@ -80,7 +80,7 @@ Without the secret the app counts Cloudflare's own address, so many visitors wou
 
 `HOST_APP_URL` in GitHub may keep the `n4.tinhgon.xyz` address. Remove `test.tcgdane.com` afterwards.
 
-**Rollback:** put the `app` record back to what you noted, with the proxy as it was, and take `app.tcgdane.com` out of the Cloudflare header rule. Do not remove the Vercel project or the Supabase database.
+**Rollback:** put the `app` record back to what you noted, with the proxy as it was, and turn off the Cloudflare header rule (`app.tcgdane.com` is its only name since `test` was removed). Do not remove the Vercel project or the Supabase database.
 
 ## 6. Measure
 

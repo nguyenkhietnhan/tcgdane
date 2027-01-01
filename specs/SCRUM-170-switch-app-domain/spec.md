@@ -56,12 +56,18 @@ Collectors open `app.tcgdane.com` and get the new host's app through Cloudflare;
 - **FR-008**: The switch guide MUST name SCRUM-170 as the ticket to close.
 - **FR-009**: `test.tcgdane.com` MUST be removed only after every check passes.
 
+## Clarifications
+
+### Session 2027-01-02
+
+- Q: Does the speed result pass (every median under 1 s, 6 of 80 requests through Cloudflare over 1 s)? → A: Yes, accepted by the owner; SC-002 is judged on the median, and the slow tail becomes a follow-up.
+
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
 - **SC-001**: All checks of the switch guide pass on `app.tcgdane.com`.
-- **SC-002**: Each of the four catalog pages answers in under 1 second from Vietnam.
+- **SC-002**: Each of the four catalog pages answers in under 1 second from Vietnam (median).
 - **SC-003**: No sideways scrolling at 360px on those pages.
 - **SC-004**: Rolling back takes one record change.
 
