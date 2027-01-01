@@ -47,6 +47,12 @@ describe("Explore query", () => {
     expect(text).not.toContain("pika");
   });
 
+  it("matches the stored name, without reworking each card's name (SCRUM-168)", () => {
+    const { text } = query({ q: "pika chu" });
+    expect(text).toContain("p.search_name like");
+    expect(text).not.toContain("search_text(p.name)");
+  });
+
   it("reads prices only for the price filter and sort", () => {
     expect(query({}).text).not.toContain("priced");
     expect(query({ priced: "1" }).text).toContain("priced.usd is not null");
