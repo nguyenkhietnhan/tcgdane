@@ -1,8 +1,6 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
-throw new Error("SCRUM-156: deliberate build failure, to be reverted");
-
 const nextConfig: NextConfig = {
   // Next 16 locks the build folder, so a second `next dev` in the same project fails. The e2e runner
   // (e2e/web/run-e2e.mjs) sets this to give its own app a separate folder. Unset: the usual ".next".
