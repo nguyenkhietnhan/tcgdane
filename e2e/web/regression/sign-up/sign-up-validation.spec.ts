@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 import { SignUpPage } from "../../pages/sign-up.page";
 
 // Test titles start with the ticket and the manual test case ID in
-// planning/testcases/. Validation fails before any call to Supabase, so these
-// tests need no database, no email and no Supabase variables.
+// planning/testcases/. Validation fails before any call to the server's sign-in, so these
+// tests need no database rows and no email.
 
 test.describe("sign-up form validation", () => {
   test("SCRUM-18 TC-008: a password of 7 characters is rejected as too weak", async ({ page }) => {

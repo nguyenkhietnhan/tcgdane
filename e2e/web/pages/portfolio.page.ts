@@ -14,7 +14,7 @@ export class PortfolioPage {
   constructor(private readonly page: Page) {
     const main = page.getByRole("main");
     this.heading = main.getByRole("heading", { name: "Portfolios", level: 1 });
-    this.items = main.getByRole("listitem");
+    this.items = main.getByTestId("portfolio-row");
     this.nameField = main.getByLabel("Portfolio name");
     this.create = main.getByRole("button", { name: "Create portfolio" });
     // Scoped to the page content: Next adds its own empty alert for route changes.

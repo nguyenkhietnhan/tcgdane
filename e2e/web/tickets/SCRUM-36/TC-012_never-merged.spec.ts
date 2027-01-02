@@ -1,10 +1,8 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { daysAgo } from "../../helpers/dates";
 import { holdCard } from "../../helpers/holding-seed";
 import { priced } from "../../helpers/holding-values";
 
-test.skip(!accountConfigured, "Needs the local Supabase");
 // The add form's date is the browser's today, which the seeded holding must match.
 test.use({ timezoneId: "UTC" });
 

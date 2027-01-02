@@ -1,0 +1,40 @@
+# Local services for development (SCRUM-122): PostgreSQL 16 and a mail inbox.
+# The schema is in db/migrations (SCRUM-123); npm run db:reset or db:migrate applies it.
+# Start: npm run db:up. Stop: npm run db:down. Empty the database: npm run db:reset.
+# The password is a public development default; every port listens on this computer only.
+name: tcgdane-local
+
+services:
+  db:
+    # postgres:16 with the pgTAP test tool added (db/docker/Dockerfile).
+    build: ./db/docker
+    image: tcgdane-postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: tcgdane
+      POSTGRES_DB: tcgdane
+    ports:
+      - "127.0.0.1:${TCGDANE_DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db/tests:/db-tests:ro
+    healthcheck:
+      # Over TCP: during the first start the image runs a temporary server on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "tcgdane"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  mail:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:${TCGDANE_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${TCGDANE_INBOX_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  db-data:

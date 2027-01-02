@@ -1,9 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { numberedCards, removeSets, seedConfigured, seedSets, uniqueTag } from "../../helpers/browse-seed";
+import { numberedCards, removeSets, seedSets, uniqueTag } from "../../helpers/browse-seed";
 import { CardPage } from "../../pages/card.page";
 import { SetsPage } from "../../pages/sets.page";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test.describe("set address names the game", () => {
   test("SCRUM-52 TC-001: the same set code in two games opens each game's own cards", async ({ page }) => {

@@ -1,10 +1,7 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { unpriced } from "../../helpers/dashboard-card";
 import { holdCard } from "../../helpers/holding-seed";
 import { DashboardPage } from "../../pages/dashboard.page";
-
-test.skip(!accountConfigured, "Needs the local Supabase");
 
 test("SCRUM-37 TC-011: without any price no line is drawn", async ({ page, cards, form, main }) => {
   void form; // Signs the collector in.

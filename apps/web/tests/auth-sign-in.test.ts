@@ -27,18 +27,18 @@ describe("validateNewPassword", () => {
 
 describe("mapSignInError", () => {
   it("gives one result for wrong password and unknown email", () => {
-    expect(mapSignInError({ code: "invalid_credentials" })).toEqual({
+    expect(mapSignInError("INVALID_EMAIL_OR_PASSWORD")).toEqual({
       kind: "invalid-credentials",
       message: MESSAGES.invalidCredentials,
     });
   });
 
   it("recognises an unverified email", () => {
-    expect(mapSignInError({ code: "email_not_confirmed" }).kind).toBe("unverified");
+    expect(mapSignInError("EMAIL_NOT_VERIFIED").kind).toBe("unverified");
   });
 
   it("reports anything unexpected", () => {
-    expect(mapSignInError({ code: "unexpected_failure" })).toMatchObject({
+    expect(mapSignInError("BOOM")).toMatchObject({
       kind: "failed",
       report: true,
     });

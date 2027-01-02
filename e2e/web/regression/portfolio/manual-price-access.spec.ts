@@ -1,12 +1,10 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured, createVerifiedAccount, deleteAccount } from "../../helpers/account";
+import { createVerifiedAccount, deleteAccount } from "../../helpers/account";
 import { holdCard } from "../../helpers/holding-seed";
 import { priced } from "../../helpers/holding-values";
 import { signInAs } from "../../helpers/sign-in";
 
 test.describe("Manual price access", () => {
-  test.skip(!accountConfigured, "Needs the local Supabase");
-
   test("SCRUM-36 TC-005: a visitor or another collector cannot reach the holding", async ({
     page,
     cards,

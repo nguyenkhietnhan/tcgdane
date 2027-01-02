@@ -1,8 +1,5 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { holdCard } from "../../helpers/holding-seed";
-
-test.skip(!accountConfigured, "Needs the local Supabase");
 
 import { priced } from "../../helpers/holding-values";
 

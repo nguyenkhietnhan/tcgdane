@@ -1,10 +1,7 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { historyVariant, unpriced } from "../../helpers/dashboard-card";
 import { holdCard } from "../../helpers/holding-seed";
 import { DashboardPage } from "../../pages/dashboard.page";
-
-test.skip(!accountConfigured, "Needs the local Supabase");
 
 test("SCRUM-37 TC-012: an unpriced holding does not blank the chart", async ({ page, cards, form, main }) => {
   void form; // Signs the collector in.

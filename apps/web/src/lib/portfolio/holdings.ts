@@ -1,8 +1,8 @@
 /** Reads one portfolio's holdings with the latest market price of each (SCRUM-31). */
 
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { newestCheck, type PriceCheckRow, type PricePointRow } from "@/lib/browse/history";
+import { newestCheck, type PriceCheckRow } from "@/lib/browse/history";
 import type { Currency } from "@/lib/currency";
+import type { Query } from "@/lib/db";
 import type { Cost } from "./holding";
 
 export type Holding = {
@@ -77,16 +77,11 @@ export function toHolding(row: HoldingRow, prices: Map<number, number>): Holding
   };
 }
 
-/** The most rows one read returns (`max_rows`). */
-const PAGE = 1000;
-/** Variant ids in one price read, so that the address stays short. */
-const BATCH = 200;
-
 /**
  * The latest price of each variant that has one. As on the card page, only the source checked most
  * recently counts, and one point of it is read.
  */
-async function latestPrices(supabase: SupabaseClient, rows: HoldingRow[]): Promise<Map<number, number>> {
+async function latestPrices(query: Query, rows: HoldingRow[]): Promise<Map<number, number>> {
   const idsBySource = new Map<string, Set<number>>();
   for (const row of rows) {
     const variant = one(row.variant);
@@ -95,22 +90,15 @@ async function latestPrices(supabase: SupabaseClient, rows: HoldingRow[]): Promi
   }
 
   const prices = new Map<number, number>();
-  for (const [source, all] of idsBySource) {
-    const ids = [...all];
-    for (let from = 0; from < ids.length; from += BATCH) {
-      const { data, error } = await supabase
-        .from("variant")
-        .select("id, price_point(source, effective_date, market_price_usd)")
-        .in("id", ids.slice(from, from + BATCH))
-        .eq("price_point.source", source)
-        .order("effective_date", { referencedTable: "price_point", ascending: false })
-        .limit(1, { referencedTable: "price_point" });
-      if (error) throw new Error(`price read failed (${error.code})`);
-      for (const row of data as { id: number; price_point: PricePointRow[] | null }[]) {
-        const point = row.price_point?.[0];
-        if (point) prices.set(row.id, Number(point.market_price_usd));
-      }
-    }
+  for (const [source, ids] of idsBySource) {
+    const points = await query<{ variant_id: number; market_price_usd: number }>(
+      `select distinct on (variant_id) variant_id, market_price_usd
+         from public.price_point
+        where source = $1 and variant_id = any($2::bigint[])
+        order by variant_id, effective_date desc`,
+      [source, [...ids]],
+    );
+    for (const point of points) prices.set(point.variant_id, Number(point.market_price_usd));
   }
   return prices;
 }
@@ -119,23 +107,27 @@ async function latestPrices(supabase: SupabaseClient, rows: HoldingRow[]): Promi
  * Every holding of one of the collector's portfolios, newest purchase first. Throws when anything
  * cannot be read, so that a list or total is never silently short.
  */
-export async function listHoldings(supabase: SupabaseClient, portfolioId: string): Promise<Holding[]> {
-  const rows: HoldingRow[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase
-      .from("holding")
-      .select(
-        "id, condition, quantity, purchase_date, cost_usd, cost_vnd, cost_currency, override_usd, override_vnd, override_currency, variant(id, finish, language, grade_company, grade_value, price_check(source, last_checked_on), product(id, name, number, card_set(name)))",
-      )
-      .eq("portfolio_id", portfolioId)
-      .order("purchase_date", { ascending: false })
-      .order("created_at", { ascending: false })
-      .order("id")
-      .range(from, from + PAGE - 1);
-    if (error) throw new Error(`holding read failed (${error.code})`);
-    rows.push(...(data as unknown as HoldingRow[]));
-    if (data.length < PAGE) break;
-  }
-  const prices = await latestPrices(supabase, rows);
+export async function listHoldings(query: Query, portfolioId: string): Promise<Holding[]> {
+  const rows = await query<HoldingRow>(
+    `select h.id, h.condition, h.quantity, h.purchase_date, h.cost_usd, h.cost_vnd, h.cost_currency,
+            h.override_usd, h.override_vnd, h.override_currency,
+            json_build_object(
+              'id', v.id, 'finish', v.finish, 'language', v.language,
+              'grade_company', v.grade_company, 'grade_value', v.grade_value,
+              'price_check', (select coalesce(json_agg(json_build_object(
+                                'source', c.source, 'last_checked_on', c.last_checked_on)), '[]'::json)
+                                from public.price_check c where c.variant_id = v.id),
+              'product', json_build_object('id', p.id, 'name', p.name, 'number', p.number,
+                                           'card_set', json_build_object('name', s.name))
+            ) as variant
+       from public.holding h
+       join public.variant v on v.id = h.variant_id
+       join public.product p on p.id = v.product_id
+       join public.card_set s on s.id = p.set_id
+      where h.portfolio_id = $1
+      order by h.purchase_date desc, h.created_at desc, h.id`,
+    [portfolioId],
+  );
+  const prices = await latestPrices(query, rows);
   return rows.map((row) => toHolding(row, prices));
 }

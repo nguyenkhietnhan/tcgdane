@@ -1,10 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { removeSets, seedConfigured, seedSets, uniqueTag } from "../../helpers/browse-seed";
+import { removeSets, seedSets, uniqueTag } from "../../helpers/browse-seed";
 import { CardPage } from "../../pages/card.page";
 
 // TC-002 also needs a reachable catalog: the page reads the database before it can answer "not found".
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
-
 test.describe("card page title and not found", () => {
   test("SCRUM-54 TC-001: the tab title and the page content show the same card", async ({ page }) => {
     const tag = uniqueTag();

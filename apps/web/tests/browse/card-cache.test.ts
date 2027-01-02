@@ -15,11 +15,10 @@ vi.mock("react", async (importOriginal) => {
   };
 });
 
-const maybeSingle = vi.fn();
-const from = vi.fn(() => ({
-  select: () => ({ eq: () => ({ eq: () => ({ order: () => ({ maybeSingle }) }) }) }),
+const read = vi.fn();
+vi.mock("@/lib/db", () => ({
+  readAsVisitor: (run: (query: typeof read) => unknown) => Promise.resolve(run(read)),
 }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from }) }));
 
 const row = {
   id: 5,
@@ -33,8 +32,7 @@ const row = {
 
 beforeEach(() => {
   vi.resetModules();
-  from.mockClear();
-  maybeSingle.mockReset();
+  read.mockReset();
 });
 
 async function load() {
@@ -43,33 +41,33 @@ async function load() {
 
 describe("getCard", () => {
   it("runs one query for two calls with the same id", async () => {
-    maybeSingle.mockResolvedValue({ data: row, error: null });
+    read.mockResolvedValue([row]);
     const getCard = await load();
     const [a, b] = await Promise.all([getCard(5), getCard(5)]);
-    expect(from).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledTimes(1);
     expect(a?.name).toBe("Pikachu");
     expect(b).toBe(a);
   });
 
   it("runs another query for a different id", async () => {
-    maybeSingle.mockResolvedValue({ data: row, error: null });
+    read.mockResolvedValue([row]);
     const getCard = await load();
     await getCard(5);
     await getCard(6);
-    expect(from).toHaveBeenCalledTimes(2);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 
   it("returns null for an unknown id", async () => {
-    maybeSingle.mockResolvedValue({ data: null, error: null });
+    read.mockResolvedValue([]);
     const getCard = await load();
     expect(await getCard(7)).toBeNull();
   });
 
   it("rejects on every call when the read fails", async () => {
-    maybeSingle.mockResolvedValue({ data: null, error: new Error("db down") });
+    read.mockRejectedValue(new Error("db down"));
     const getCard = await load();
     await expect(getCard(5)).rejects.toThrow("db down");
     await expect(getCard(5)).rejects.toThrow("db down");
-    expect(from).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });

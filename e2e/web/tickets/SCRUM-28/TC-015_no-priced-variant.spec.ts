@@ -1,9 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { removeSets, seedConfigured, seedSets, uniqueTag } from "../../helpers/browse-seed";
+import { removeSets, seedSets, uniqueTag } from "../../helpers/browse-seed";
 import { daysAgo } from "../../helpers/dates";
 import { CardPage } from "../../pages/card.page";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-28 TC-015: no priced variant means no chart", async ({ page }) => {
   const tag = uniqueTag();
@@ -27,10 +25,10 @@ test("SCRUM-28 TC-015: no priced variant means no chart", async ({ page }) => {
       for (const name of [unpriced, bare]) {
         await card.open(seed.ids[name]);
         await expect(card.name).toHaveText(name);
-        await expect(card.pricesSection).toBeVisible();
+        await expect(card.priceBox).toBeVisible();
         await expect(card.chart).toHaveCount(0);
-        await expect(card.pricesSection.getByRole("radio")).toHaveCount(0);
-        await expect(card.pricesSection.getByRole("combobox")).toHaveCount(0);
+        await expect(card.priceBox.getByRole("radio")).toHaveCount(0);
+        await expect(card.priceBox.getByRole("combobox")).toHaveCount(0);
       }
     });
   } finally {

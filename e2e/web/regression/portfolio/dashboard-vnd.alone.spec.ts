@@ -1,6 +1,5 @@
 // Alone: this stores exchange rates, which other tests expect to be absent.
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { historyVariant } from "../../helpers/dashboard-card";
 import { daysAgo } from "../../helpers/dates";
 import { holdCard } from "../../helpers/holding-seed";
@@ -10,7 +9,6 @@ import { DashboardPage } from "../../pages/dashboard.page";
 import { TopBarPage } from "../../pages/top-bar.page";
 
 test.describe("Dashboard in VND", () => {
-  test.skip(!accountConfigured, "Needs the local Supabase");
   // Rates are stored by UTC day.
   test.use({ timezoneId: "UTC" });
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { shownRarity } from "@/lib/cards/card";
 import type { Currency } from "@/lib/currency";
 import { CONVERTED_NOTE } from "@/lib/money";
 import { DASH, describeRowPrice } from "@/lib/search/price";
@@ -116,7 +117,7 @@ export function SearchPanel({ view, onPick, onOpenResult, onLeave, onClear, onRe
                     {card.setName}
                     {card.number ? ` · #${card.number}` : ""}
                   </span>
-                  <span className={styles.rarity}>{card.rarity ?? ""}</span>
+                  <span className={styles.rarity}>{shownRarity(card.rarity) ?? ""}</span>
                 </span>
                 <Price card={card} currency={currency} vndRate={view.vndRate ?? null} />
               </Link>

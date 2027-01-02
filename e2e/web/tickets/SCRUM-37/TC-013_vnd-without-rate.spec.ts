@@ -1,12 +1,9 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { historyVariant } from "../../helpers/dashboard-card";
 import { holdCard } from "../../helpers/holding-seed";
 import { costOf } from "../../helpers/holding-values";
 import { DashboardPage } from "../../pages/dashboard.page";
 import { TopBarPage } from "../../pages/top-bar.page";
-
-test.skip(!accountConfigured, "Needs the local Supabase");
 
 test("SCRUM-37 TC-013: without an exchange rate no amount is shown", async ({ page, cards, form, main }) => {
   void form; // Signs the collector in.

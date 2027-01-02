@@ -1,6 +1,5 @@
 // Alone: this stores exchange rates, which other tests expect to be absent.
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { daysAgo } from "../../helpers/dates";
 import { holdCard } from "../../helpers/holding-seed";
 import { priced } from "../../helpers/holding-values";
@@ -8,7 +7,6 @@ import { withRates } from "../../helpers/rate-seed";
 
 const rate = [{ date: daysAgo(0), usdVnd: 25_000 }];
 
-test.skip(!accountConfigured, "Needs the local Supabase");
 test.use({ timezoneId: "UTC" });
 
 test("SCRUM-36 TC-010: a price of 0 is valid", async ({ cards, form: _signedIn, holdings, main }) => {

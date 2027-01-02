@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { openMenu } from "../../helpers/menu";
 import { CHARIZARD, fakeSearchApi, PIKACHU } from "../../helpers/search-api";
-import { removeSeed, seedCards, seedConfigured, type SeededSet } from "../../helpers/catalog-seed";
+import { removeSeed, seedCards, type SeededSet } from "../../helpers/catalog-seed";
 import { SearchPage } from "../../pages/search.page";
 
 // The search answers come from a fake /api/search, so these tests need no catalog,
-// except TC-008, which uses real cards and skips without E2E_SUPABASE_SERVICE_ROLE_KEY.
+// except TC-008, which uses real cards.
 test.describe("search results", () => {
   test("SCRUM-22 TC-001: typing shows matching cards with image, name, set, number and rarity", async ({ page }) => {
     const search = new SearchPage(page);
@@ -82,7 +82,6 @@ test.describe("search results", () => {
   });
 
   test("SCRUM-22 TC-008: search matches part of a name, name plus number, case and accents", async ({ page }) => {
-    test.skip(!seedConfigured, "needs the local Supabase service role key (E2E_SUPABASE_SERVICE_ROLE_KEY)");
     const tag = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.replace(/[^a-z]/g, "q");
     const search = new SearchPage(page);
     let seeded: SeededSet | undefined;

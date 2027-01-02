@@ -8,12 +8,12 @@ export function SignInPrompt({ returnTo, heading: Heading = "h1" }: { returnTo: 
     <section className={styles.main} aria-labelledby="sign-in-prompt-title">
       <Heading id="sign-in-prompt-title">Sign in to continue</Heading>
       <p>You need an account to do this. Browsing the catalog stays open to everyone.</p>
-      <p>
+      <div className="mt-4 flex flex-wrap items-center gap-4">
         <Link href={withReturnPath("/sign-in", returnTo)} className={styles.submit}>
           Sign in
-        </Link>{" "}
+        </Link>
         <Link href={withReturnPath("/sign-up", returnTo)}>Create an account</Link>
-      </p>
+      </div>
     </section>
   );
 }

@@ -1,5 +1,4 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { beforeEnd, END, historyVariant } from "../../helpers/dashboard-card";
 import { shownDate } from "../../helpers/dates";
 import { holdCard } from "../../helpers/holding-seed";
@@ -10,8 +9,6 @@ const summary = (days: number, first: string, last: string, low: string, high: s
   `${shownDate(beforeEnd(days))} ${first} to ${shownDate(END)} ${last}. Lowest ${low}, highest ${high}.`;
 
 test.describe("Dashboard chart", () => {
-  test.skip(!accountConfigured, "Needs the local Supabase");
-
   test("SCRUM-37 TC-003: the 1M chart is shown by default with every range", async ({ page, cards, form, main }) => {
     void form; // Signs the collector in.
     const dashboard = new DashboardPage(page);

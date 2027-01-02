@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  type KeyboardEvent,
-  type MouseEvent,
-  type ReactNode,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import styles from "./shell.module.css";
 
 /**
@@ -15,7 +9,22 @@ import styles from "./shell.module.css";
  */
 export function MobileMenu({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const wrapper = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+
+  // The section bar is outside this menu, so using it (or the page) closes the menu.
+  useEffect(() => {
+    if (!open) return;
+    const leave = (event: Event) => {
+      if (!wrapper.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", leave);
+    document.addEventListener("focusin", leave);
+    return () => {
+      document.removeEventListener("pointerdown", leave);
+      document.removeEventListener("focusin", leave);
+    };
+  }, [open]);
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key !== "Escape" || !open) return;
@@ -28,7 +37,7 @@ export function MobileMenu({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className={styles.menu} onKeyDown={onKeyDown}>
+    <div ref={wrapper} className={styles.menu} onKeyDown={onKeyDown}>
       <button
         ref={button}
         type="button"
@@ -39,12 +48,7 @@ export function MobileMenu({ children }: { children: ReactNode }) {
       >
         Menu
       </button>
-      <div
-        id="main-menu"
-        className={styles.menuPanel}
-        data-open={open}
-        onClick={onClick}
-      >
+      <div id="main-menu" className={styles.menuPanel} data-open={open} onClick={onClick}>
         {children}
       </div>
     </div>

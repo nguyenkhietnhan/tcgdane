@@ -1,11 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { accountConfigured, createVerifiedAccount, deleteAccount, type TestAccount } from "../../helpers/account";
+import { createVerifiedAccount, deleteAccount, type TestAccount } from "../../helpers/account";
 import { SignInPage } from "../../pages/sign-in.page";
-
-// Needs a verified account, made through the Supabase admin API; skipped without it.
 test.describe("signed-in user on sign-in", () => {
-  test.skip(!accountConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
-
   let account: TestAccount;
   test.beforeEach(async () => {
     account = await createVerifiedAccount("tc013");

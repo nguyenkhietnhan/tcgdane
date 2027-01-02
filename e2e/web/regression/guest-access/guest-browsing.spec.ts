@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// A signed-out visitor needs no account and no Supabase for these.
+// A signed-out visitor needs no account and no database rows for these.
 test.describe("guest browsing", () => {
   test("SCRUM-20 TC-001: a guest opens home, Explore and Sets without a sign-in redirect", async ({ page }) => {
     // Precondition: a fresh browser context has no session.
@@ -27,8 +27,8 @@ test.describe("guest browsing", () => {
     await test.step("1. Open /portfolio", async () => {
       await page.goto("/portfolio");
       await expect(page.getByRole("heading", { name: "Sign in to continue" })).toBeVisible();
-      // The top bar stays, so a guest can still navigate.
-      await expect(page.getByRole("banner").getByRole("link", { name: "Explore" })).toBeVisible();
+      // The sections stay, so a guest can still navigate.
+      await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Explore" })).toBeVisible();
     });
 
     await test.step("2. Read the links in the prompt", async () => {

@@ -1,5 +1,5 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured, createVerifiedAccount, deleteAccount } from "../../helpers/account";
+import { createVerifiedAccount, deleteAccount } from "../../helpers/account";
 import { daysAgo } from "../../helpers/dates";
 import { changeHoldings, holdCard, mainPortfolioId } from "../../helpers/holding-seed";
 import { PortfolioPage } from "../../pages/portfolio.page";
@@ -9,8 +9,6 @@ import { TopBarPage } from "../../pages/top-bar.page";
 const priced = () => [{ finish: "Normal", checks: [{ date: daysAgo(1) }], price: { date: daysAgo(10), usd: 10 } }];
 
 test.describe("Editing and removing a holding", () => {
-  test.skip(!accountConfigured, "Needs the local Supabase");
-
   test("SCRUM-32 TC-001: editing the quantity updates the holding and the total", async ({
     cards,
     form: _signedIn,

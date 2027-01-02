@@ -1,10 +1,7 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { call } from "../../helpers/browse-seed";
 import { holdCard } from "../../helpers/holding-seed";
 import { priced } from "../../helpers/holding-values";
-
-test.skip(!accountConfigured, "Needs the local Supabase");
 
 test("SCRUM-36 TC-011: with no exchange rate a new price is refused", async ({
   cards,

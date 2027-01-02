@@ -1,7 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
 
-/** The card page's "Add to portfolio" form (SCRUM-31). Locators and actions only. */
+/** The card page's "Add to portfolio" button and the form in its dialog (SCRUM-31, SCRUM-138). */
 export class AddHoldingForm {
+  readonly opener: Locator;
   readonly region: Locator;
   readonly portfolio: Locator;
   readonly variant: Locator;
@@ -16,7 +17,8 @@ export class AddHoldingForm {
   readonly viewPortfolio: Locator;
 
   constructor(private readonly page: Page) {
-    this.region = page.getByRole("main").getByRole("region", { name: "Add to portfolio" });
+    this.opener = page.getByRole("main").getByTestId("price-box").getByRole("button", { name: "Add to portfolio" });
+    this.region = page.getByRole("dialog").getByRole("region", { name: "Add to portfolio" });
     this.portfolio = this.region.getByLabel("Portfolio", { exact: true });
     this.variant = this.region.getByLabel("Variant");
     this.condition = this.region.getByLabel("Condition");
@@ -30,18 +32,17 @@ export class AddHoldingForm {
     this.viewPortfolio = this.status.getByRole("link", { name: "View portfolio" });
   }
 
-  /** Opens the card and waits until the form takes input. */
+  /** Opens the card and its add form, and waits until the form takes input. */
   async open(cardId: number) {
     await this.page.goto(`/cards/${cardId}`);
+    await this.opener.click();
     await this.ready();
   }
 
   async ready() {
     await this.page.waitForFunction(() => {
-      const button = Array.from(document.querySelectorAll("main button")).find(
-        (b) => b.textContent === "Add to portfolio",
-      );
-      return button !== undefined && !(button as HTMLButtonElement).disabled;
+      const button = document.querySelector('dialog button[type="submit"]');
+      return button !== null && !(button as HTMLButtonElement).disabled;
     });
   }
 

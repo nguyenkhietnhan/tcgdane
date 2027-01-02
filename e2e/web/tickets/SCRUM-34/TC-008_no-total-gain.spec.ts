@@ -1,9 +1,6 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { holdCard } from "../../helpers/holding-seed";
 import { costOf, priced } from "../../helpers/holding-values";
-
-test.skip(!accountConfigured, "Needs the local Supabase");
 
 test("SCRUM-34 TC-008: no portfolio gain/loss when no holding qualifies", async ({ cards, form, holdings, main }) => {
   void form; // Signs the collector in.

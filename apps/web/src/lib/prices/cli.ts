@@ -6,7 +6,7 @@ export const EXIT_DONE = 0;
 export const EXIT_FAILED = 1;
 export const EXIT_USAGE = 2;
 
-export const REQUIRED_SETTINGS = ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"] as const;
+export const REQUIRED_SETTINGS = ["JOB_DATABASE_URL"] as const;
 
 export function missingSettings(env: Record<string, string | undefined>): string[] {
   return REQUIRED_SETTINGS.filter((name) => !env[name]);
@@ -40,4 +40,16 @@ export function summaryLines(summary: Summary, secrets: string[] = []) {
           ...summary.failures.map(({ what, reason }) => redact(`  ${what}: ${reason}`, secrets)),
         ];
   return { out, err };
+}
+
+export const BACKFILL_USAGE = "Usage: npm run backfill:prices -- [--to=YYYY-MM-DD | --variant=<variant id>]";
+
+/** The last day to read and the variant to rebuild, if one is named; null for wrong arguments. */
+export function parseBackfillArgs(args: string[], today: string): { to: string; variantId: number | null } | null {
+  if (args.length === 0) return { to: today, variantId: null };
+  if (args.length > 1) return null;
+  const to = /^--to=(\d{4}-\d{2}-\d{2})$/.exec(args[0])?.[1];
+  if (to) return Number.isNaN(Date.parse(to)) ? null : { to, variantId: null };
+  const variantId = /^--variant=([1-9]\d{0,14})$/.exec(args[0])?.[1];
+  return variantId ? { to: today, variantId: Number(variantId) } : null;
 }

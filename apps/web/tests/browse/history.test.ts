@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkedDays, currentUsd, dailySeries, RANGES, variantPrice } from "@/lib/browse/history";
+import { CARD_RANGES, chartSeries, checkedDays, currentUsd, dailySeries, RANGES, variantPrice } from "@/lib/browse/history";
 
 const point = (effective_date: string, market_price_usd: number | string, source = "a") => ({ source, effective_date, market_price_usd });
 const check = (last_checked_on: string, source = "a") => ({ source, last_checked_on });
@@ -62,9 +62,9 @@ describe("recorded price runs", () => {
     return checkedDays(price, dailySeries(price, 7)!);
   };
 
-  it("keeps the chosen source's first date, and only dates near the ranges", () => {
+  it("keeps the chosen source's first date and all its recorded dates", () => {
     const price = variantPrice([check("2026-12-10")], points, [run("2026-12-09"), run("2026-01-02"), run("2026-12-08", "b")]);
-    expect(price?.checked).toEqual({ since: "2026-01-02", dates: ["2026-12-09"] });
+    expect(price?.checked).toEqual({ since: "2026-01-02", dates: ["2026-01-02", "2026-12-09"] });
   });
 
   it("is absent when the source has no recorded date", () => {
@@ -78,5 +78,56 @@ describe("recorded price runs", () => {
 
   it("counts days before recording started", () => {
     expect(flags([run("2026-01-06")])).toEqual([true, true, true, true, true, false, false, true]);
+  });
+});
+
+describe("the card page's ranges", () => {
+  it("are 1W, 1M, 3M and the whole history", () => {
+    expect(CARD_RANGES.map((r) => [r.key, r.days])).toEqual([["1W", 7], ["1M", 30], ["3M", 90], ["All", null]]);
+  });
+
+  it("make All start at the first saved price", () => {
+    const price = variantPrice([check("2026-01-10")], [point("2025-01-10", 1), point("2026-01-01", 2)])!;
+    const series = chartSeries(price, null, null)!;
+    expect(series).toHaveLength(366);
+    expect(series[0]).toEqual({ date: "2025-01-10", usd: 1 });
+    expect(series.at(-1)).toEqual({ date: "2026-01-10", usd: 2 });
+  });
+
+  it("make a single day of history one point", () => {
+    const price = variantPrice([check("2026-01-10")], [point("2026-01-10", 3)])!;
+    expect(chartSeries(price, null, null)).toEqual([{ date: "2026-01-10", usd: 3 }]);
+  });
+});
+
+describe("the chart and the set's release", () => {
+  // 49.99 before release, 2.28 from the release day on.
+  const price = variantPrice(
+    [check("2026-03-20")],
+    [point("2026-03-01", 49.99), point("2026-03-09", 43.72), point("2026-03-10", 2.28), point("2026-03-15", 3)],
+  )!;
+
+  it("starts All at the release date and drops the earlier prices", () => {
+    const series = chartSeries(price, null, "2026-03-10")!;
+    expect(series[0]).toEqual({ date: "2026-03-10", usd: 2.28 });
+    expect(Math.max(...series.map((p) => p.usd))).toBe(3);
+  });
+
+  it("counts a price still in force at release from that day", () => {
+    expect(chartSeries(price, null, "2026-03-05")![0]).toEqual({ date: "2026-03-05", usd: 49.99 });
+  });
+
+  it("says not enough history for a range reaching back before release", () => {
+    expect(chartSeries(price, 7, "2026-03-10")).toHaveLength(8);
+    expect(chartSeries(price, 30, "2026-03-10")).toBeNull();
+  });
+
+  it("has nothing before the release", () => {
+    expect(chartSeries(price, null, "2026-04-01")).toBeNull();
+  });
+
+  it("keeps the whole history without a release date, or with an earlier one", () => {
+    expect(chartSeries(price, null, null)![0]).toEqual({ date: "2026-03-01", usd: 49.99 });
+    expect(chartSeries(price, null, "2026-01-01")![0]).toEqual({ date: "2026-03-01", usd: 49.99 });
   });
 });

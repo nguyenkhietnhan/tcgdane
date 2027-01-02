@@ -11,6 +11,7 @@ describe("AccountMenu", () => {
     expect(html).toMatch(/<a[^>]*href="\/sign-in"[^>]*>Sign in</);
     expect(html).toMatch(/<a[^>]*href="\/sign-up"[^>]*>Sign up</);
     expect(html).not.toContain("Sign out");
+    expect(html).not.toContain('href="/account"');
   });
 
   it("shows the account and a sign-out button when signed in", () => {
@@ -18,5 +19,6 @@ describe("AccountMenu", () => {
     expect(html).toContain("Signed in as me@example.com");
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Sign out</);
     expect(html).not.toContain('href="/sign-in"');
+    expect(html).toMatch(/<a[^>]*href="\/account"[^>]*>Delete account</);
   });
 });

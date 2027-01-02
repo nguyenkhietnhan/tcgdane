@@ -1,30 +1,22 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import type { Query } from "@/lib/db";
 import { listPortfolios, type PortfolioRow, toPortfolios } from "@/lib/portfolio/list";
 
 const row = (id: string, name: string, extra: Partial<PortfolioRow> = {}): PortfolioRow => ({
   id,
   name,
-  created_at: "2026-01-01",
-  holding: [{ count: 0 }],
+  is_default: false,
+  holdings: 0,
   ...extra,
 });
 
 describe("toPortfolios", () => {
-  it("puts the marked default first and counts holdings", () => {
-    const result = toPortfolios([
-      row("1", "Main", { is_default: false }),
-      row("2", "Vault", { is_default: true, holding: [{ count: 3 }] }),
-    ]);
+  it("puts the marked default first and keeps the holding counts", () => {
+    const result = toPortfolios([row("1", "Main"), row("2", "Vault", { is_default: true, holdings: 3 })]);
     expect(result.map((p) => [p.name, p.isDefault, p.holdings])).toEqual([
       ["Vault", true, 3],
       ["Main", false, 0],
     ]);
-  });
-
-  it("without the column, takes the oldest, so a renamed default stays protected", () => {
-    const result = toPortfolios([row("1", "Vault"), row("2", "Main")]);
-    expect(result.filter((p) => p.isDefault).map((p) => p.id)).toEqual(["1"]);
   });
 
   it("handles an account with none", () => {
@@ -32,29 +24,21 @@ describe("toPortfolios", () => {
   });
 });
 
-/** A client whose portfolio reads return the given pages in turn. */
-function client(pages: { data: PortfolioRow[] | null; error: { code: string } | null }[]) {
-  const range = vi.fn(async () => pages.shift()!);
-  const query = { select: () => query, order: () => query, range };
-  return { supabase: { from: () => query } as unknown as SupabaseClient, range };
-}
-
 describe("listPortfolios", () => {
-  it("reads past the 1,000-row limit, so none is left out", async () => {
-    const first = Array.from({ length: 1000 }, (_, i) => row(`a${i}`, `P${i}`));
-    const { supabase, range } = client([
-      { data: first, error: null },
-      { data: [row("last", "Last")], error: null },
-    ]);
-    expect(await listPortfolios(supabase)).toHaveLength(1001);
-    expect(range.mock.calls).toEqual([
-      [0, 999],
-      [1000, 1999],
-    ]);
+  it("reads them oldest first", async () => {
+    let sql = "";
+    const query = (async (text: string) => {
+      sql = text;
+      return [row("1", "Main", { is_default: true })];
+    }) as Query;
+    expect(await listPortfolios(query)).toHaveLength(1);
+    expect(sql).toContain("order by p.created_at, p.id");
   });
 
   it("throws on a failed read instead of returning an empty list", async () => {
-    const { supabase } = client([{ data: null, error: { code: "08006" } }]);
-    await expect(listPortfolios(supabase)).rejects.toThrow("portfolio read failed");
+    const query = (async () => {
+      throw new Error("connection lost");
+    }) as Query;
+    await expect(listPortfolios(query)).rejects.toThrow("connection lost");
   });
 });

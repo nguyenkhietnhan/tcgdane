@@ -1,8 +1,5 @@
-import { accountConfigured } from "../../helpers/account";
 import { removePortfolios } from "../../helpers/portfolio-seed";
 import { expect, test } from "../../fixtures/portfolio";
-
-test.skip(!accountConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-30 TC-023: an account with no portfolio can create one", async ({ account, portfolios }) => {
   await removePortfolios(account.id);

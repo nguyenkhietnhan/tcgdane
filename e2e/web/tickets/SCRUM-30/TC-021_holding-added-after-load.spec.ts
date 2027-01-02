@@ -1,4 +1,3 @@
-import { accountConfigured } from "../../helpers/account";
 import { addHolding, addPortfolios, removeSets, seedHeldCard } from "../../helpers/portfolio-seed";
 import { expect, test as base } from "../../fixtures/portfolio";
 
@@ -10,8 +9,6 @@ const test = base.extend<{ card: number }>({
     await removeSets(seed);
   },
 });
-
-test.skip(!accountConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-30 TC-021: a holding added after the page loaded still asks first", async ({ page, card, account, portfolios }) => {
   const [binder] = await addPortfolios(account.id, ["Binder"]);

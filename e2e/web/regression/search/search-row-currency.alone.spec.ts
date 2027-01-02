@@ -1,11 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { seedConfigured } from "../../helpers/browse-seed";
 import { daysAgo } from "../../helpers/dates";
 import { withRates } from "../../helpers/rate-seed";
 import { moved, withSearchCards } from "../../helpers/search-price";
 import { TopBarPage } from "../../pages/top-bar.page";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 // These store exchange rates, which other tests expect to be absent, so they run alone.
 test.describe("search row prices in VND", () => {

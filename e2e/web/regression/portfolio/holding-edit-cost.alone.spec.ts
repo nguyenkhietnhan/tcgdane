@@ -1,14 +1,11 @@
 // Alone: this stores exchange rates, which other tests expect to be absent.
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { daysAgo } from "../../helpers/dates";
 import { holdCard } from "../../helpers/holding-seed";
 import { withRates } from "../../helpers/rate-seed";
 import { TopBarPage } from "../../pages/top-bar.page";
 
 test.describe("Editing a holding's cost", () => {
-  test.skip(!accountConfigured, "Needs the local Supabase");
-
   test("SCRUM-32 TC-003: a new cost is converted at the purchase date's rate", async ({
     page,
     cards,

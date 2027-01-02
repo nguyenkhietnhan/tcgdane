@@ -1,25 +1,9 @@
 /**
- * Prepares portfolios and holdings for the portfolio tests (SCRUM-30) through the local Supabase
- * REST API with the service role key. Deleting the account removes all of them; remove the seeded
+ * Prepares portfolios and holdings for the portfolio tests (SCRUM-30) in the test database. Deleting the account removes all of them; remove the seeded
  * cards afterwards, because a held variant cannot be deleted.
  */
+import { call } from "./db";
 import { removeSets, seedSets, uniqueTag, type BrowseSeed } from "./browse-seed";
-
-async function call(method: string, path: string, body?: unknown): Promise<unknown[]> {
-  const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY as string;
-  const response = await fetch(`${process.env.E2E_SUPABASE_URL}/rest/v1/${path}`, {
-    method,
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      Prefer: "return=representation",
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!response.ok) throw new Error(`${method} ${path} failed: ${response.status} ${await response.text()}`);
-  return (await response.json()) as unknown[];
-}
 
 /** Adds portfolios to the account and returns their ids, in the given order. */
 export async function addPortfolios(userId: string, names: string[]): Promise<string[]> {

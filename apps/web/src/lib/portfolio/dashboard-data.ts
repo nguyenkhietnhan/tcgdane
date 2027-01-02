@@ -4,16 +4,11 @@
  * Throws when anything cannot be read, so that a total or chart is never silently short.
  */
 
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { newestCheck, type PriceCheckRow, type PricePoint } from "@/lib/browse/history";
 import type { Currency } from "@/lib/currency";
+import type { Query } from "@/lib/db";
 import { addDays, type DashboardHolding, HISTORY_DAYS } from "./dashboard";
 import type { Cost } from "./holding";
-
-/** The most rows one read returns (`max_rows`). */
-const PAGE = 1000;
-/** Variant ids in one price read, so that the address stays short. */
-const BATCH = 200;
 
 type One<T> = T | T[] | null;
 const one = <T>(value: One<T>): T | null => (Array.isArray(value) ? (value[0] ?? null) : value);
@@ -29,93 +24,74 @@ type Row = {
   variant: One<{ id: number; price_check: PriceCheckRow[] | null }>;
 };
 
-type PointRow = { effective_date: string; market_price_usd: number | string };
+type PointRow = { variant_id: number; effective_date: string; market_price_usd: number | string };
 
 const amount = (usd: number | string | null, vnd: number | string | null, currency: Currency | null): Cost | null =>
   usd === null || vnd === null || currency === null ? null : { usd: Number(usd), vnd: Number(vnd), currency };
 
 const toPoint = (row: PointRow): PricePoint => ({ date: row.effective_date, usd: Number(row.market_price_usd) });
 
-async function readRows(supabase: SupabaseClient): Promise<Row[]> {
-  const rows: Row[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase
-      .from("holding")
-      .select(
-        "quantity, cost_usd, cost_vnd, cost_currency, override_usd, override_vnd, override_currency, variant(id, price_check(source, last_checked_on))",
-      )
-      .order("id")
-      .range(from, from + PAGE - 1);
-    if (error) throw new Error(`holding read failed (${error.code})`);
-    rows.push(...(data as unknown as Row[]));
-    if (data.length < PAGE) return rows;
-  }
-}
+const readRows = (query: Query) =>
+  query<Row>(
+    `select h.quantity, h.cost_usd, h.cost_vnd, h.cost_currency,
+            h.override_usd, h.override_vnd, h.override_currency,
+            json_build_object(
+              'id', v.id,
+              'price_check', (select coalesce(json_agg(json_build_object(
+                                'source', c.source, 'last_checked_on', c.last_checked_on)), '[]'::json)
+                                from public.price_check c where c.variant_id = v.id)
+            ) as variant
+       from public.holding h
+       join public.variant v on v.id = h.variant_id
+      order by h.id`,
+  );
 
 /** Per variant, its last price on or before `start` and every later one, oldest first. */
 async function readPoints(
-  supabase: SupabaseClient,
+  query: Query,
   source: string,
   ids: number[],
   start: string,
 ): Promise<Map<number, PricePoint[]>> {
+  const before = await query<PointRow>(
+    `select distinct on (variant_id) variant_id, effective_date, market_price_usd
+       from public.price_point
+      where source = $1 and variant_id = any($2::bigint[]) and effective_date <= $3
+      order by variant_id, effective_date desc`,
+    [source, ids, start],
+  );
+  const after = await query<PointRow>(
+    `select variant_id, effective_date, market_price_usd
+       from public.price_point
+      where source = $1 and variant_id = any($2::bigint[]) and effective_date > $3
+      order by variant_id, effective_date`,
+    [source, ids, start],
+  );
   const points = new Map<number, PricePoint[]>();
-  const add = (id: number, point: PricePoint) => {
-    const own = points.get(id);
-    if (own) own.push(point);
-    else points.set(id, [point]);
-  };
-  for (let first = 0; first < ids.length; first += BATCH) {
-    const batch = ids.slice(first, first + BATCH);
-    const before = await supabase
-      .from("variant")
-      .select("id, price_point(effective_date, market_price_usd)")
-      .in("id", batch)
-      .eq("price_point.source", source)
-      .lte("price_point.effective_date", start)
-      .order("effective_date", { referencedTable: "price_point", ascending: false })
-      .limit(1, { referencedTable: "price_point" });
-    if (before.error) throw new Error(`price read failed (${before.error.code})`);
-    for (const row of before.data as { id: number; price_point: PointRow[] | null }[]) {
-      const point = row.price_point?.[0];
-      if (point) add(row.id, toPoint(point));
-    }
-    for (let from = 0; ; from += PAGE) {
-      const { data, error } = await supabase
-        .from("price_point")
-        .select("variant_id, effective_date, market_price_usd")
-        .eq("source", source)
-        .in("variant_id", batch)
-        .gt("effective_date", start)
-        .order("variant_id")
-        .order("effective_date")
-        .range(from, from + PAGE - 1);
-      if (error) throw new Error(`price read failed (${error.code})`);
-      for (const row of data as (PointRow & { variant_id: number })[]) add(row.variant_id, toPoint(row));
-      if (data.length < PAGE) break;
-    }
+  for (const row of [...before, ...after]) {
+    const own = points.get(row.variant_id);
+    if (own) own.push(toPoint(row));
+    else points.set(row.variant_id, [toPoint(row)]);
   }
   return points;
 }
 
-/** The recorded runs of a source (SCRUM-86); none while the database has no such table. */
-async function readRuns(supabase: SupabaseClient, source: string, start: string) {
-  const runs = () => supabase.from("price_run").select("data_date").eq("source", source);
-  const [first, recent] = await Promise.all([
-    runs().order("data_date").limit(1),
-    runs().gte("data_date", start).order("data_date"),
-  ]);
-  for (const { error } of [first, recent]) {
-    // PGRST205: the table is not there yet. Any other failure is a real one.
-    if (error && error.code !== "PGRST205") throw new Error(`price run read failed (${error.code})`);
-  }
-  const since = (first.data as { data_date: string }[] | null)?.[0]?.data_date;
-  if (!since) return undefined;
-  return { since, dates: ((recent.data ?? []) as { data_date: string }[]).map((r) => r.data_date) };
+/** The recorded runs of a source (SCRUM-86), or none yet. */
+async function readRuns(query: Query, source: string, start: string) {
+  const [first] = await query<{ data_date: string }>(
+    "select data_date from public.price_run where source = $1 order by data_date limit 1",
+    [source],
+  );
+  if (!first) return undefined;
+  const recent = await query<{ data_date: string }>(
+    "select data_date from public.price_run where source = $1 and data_date >= $2 order by data_date",
+    [source, start],
+  );
+  return { since: first.data_date, dates: recent.map((run) => run.data_date) };
 }
 
-export async function listDashboardHoldings(supabase: SupabaseClient): Promise<DashboardHolding[]> {
-  const rows = (await readRows(supabase)).map((row) => {
+export async function listDashboardHoldings(query: Query): Promise<DashboardHolding[]> {
+  const rows = (await readRows(query)).map((row) => {
     const variant = one(row.variant);
     if (!variant) throw new Error("holding without its card");
     const override = amount(row.override_usd, row.override_vnd, row.override_currency);
@@ -134,17 +110,12 @@ export async function listDashboardHoldings(supabase: SupabaseClient): Promise<D
   for (const { variantId, check } of rows) {
     if (check) bySource.set(check.source, (bySource.get(check.source) ?? new Set()).add(variantId));
   }
-  const histories = new Map(
-    await Promise.all(
-      [...bySource].map(async ([source, ids]) => {
-        const [points, checked] = await Promise.all([
-          readPoints(supabase, source, [...ids], start),
-          readRuns(supabase, source, start),
-        ]);
-        return [source, { points, checked }] as const;
-      }),
-    ),
-  );
+  // One after another: the statements share the collector's connection.
+  const histories = new Map<string, { points: Map<number, PricePoint[]>; checked: Awaited<ReturnType<typeof readRuns>> }>();
+  for (const [source, ids] of bySource) {
+    const points = await readPoints(query, source, [...ids], start);
+    histories.set(source, { points, checked: await readRuns(query, source, start) });
+  }
 
   return rows.map(({ row, variantId, override, check }) => {
     const history = check && histories.get(check.source);

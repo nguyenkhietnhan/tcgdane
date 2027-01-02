@@ -1,10 +1,10 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
-import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { getSessionUser } from "@/lib/auth-server/session";
 import { CURRENCY_COOKIE, CURRENCY_COOKIE_MAX_AGE_SECONDS, isCurrency } from "@/lib/currency";
-import { createClient } from "@/lib/supabase/server";
+import { withUser } from "@/lib/db";
 
 /**
  * Saves the choice in the browser and, for a signed-in collector, on the profile. Setting the
@@ -20,31 +20,15 @@ export async function setCurrency(value: string): Promise<void> {
   });
 
   try {
-    const supabase = await createClient();
-    const { data, error: authError } = await supabase.auth.getUser();
-    if (!data.user) {
-      // No session is the ordinary signed-out case. Anything else means a save was lost.
-      if (authError && !isAuthSessionMissingError(authError)) {
-        Sentry.captureException(new Error("currency save failed"), {
-          extra: { code: authError.code, status: authError.status },
-        });
-      }
-      return;
-    }
+    const user = await getSessionUser();
+    if (!user) return;
     // Row-level security refuses silently (no row), for example for an unverified account.
-    const { data: rows, error } = await supabase
-      .from("profile")
-      .update({ currency: value })
-      .eq("user_id", data.user.id)
-      .select("user_id");
-    if (error || !rows?.length) {
-      Sentry.captureException(new Error("currency save failed"), {
-        extra: { code: error?.code },
-      });
-    }
+    const rows = await withUser(user.id, (query) =>
+      query("update public.profile set currency = $1 where user_id = $2 returning user_id", [value, user.id]),
+    );
+    if (!rows.length) Sentry.captureException(new Error("currency save failed"));
   } catch (error) {
-    Sentry.captureException(new Error("currency save failed unexpectedly"), {
-      extra: { name: error instanceof Error ? error.name : undefined },
-    });
+    const { code } = error as { code?: string };
+    Sentry.captureException(new Error("currency save failed"), { extra: { code } });
   }
 }

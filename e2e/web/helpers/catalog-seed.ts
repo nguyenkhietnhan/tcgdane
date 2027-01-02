@@ -1,30 +1,7 @@
-/**
- * Puts a few cards into the local Supabase through its REST API with the service role key,
- * and removes them again. Needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY.
- * The key is read from the environment and never written anywhere.
- */
+/** Puts a few cards into the test database, and removes them again. */
+import { call } from "./db";
 
 export type SeedCard = { name: string; number: string; rarity?: string };
-
-export const seedConfigured = Boolean(
-  process.env.E2E_SUPABASE_URL && process.env.E2E_SUPABASE_SERVICE_ROLE_KEY,
-);
-
-async function call(method: string, path: string, body?: unknown): Promise<unknown[]> {
-  const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY as string;
-  const response = await fetch(`${process.env.E2E_SUPABASE_URL}/rest/v1/${path}`, {
-    method,
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      Prefer: "return=representation",
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!response.ok) throw new Error(`${method} ${path} failed: ${response.status} ${await response.text()}`);
-  return method === "DELETE" ? [] : ((await response.json()) as unknown[]);
-}
 
 export type SeededSet = { gameId: number; setId: number; setName: string };
 

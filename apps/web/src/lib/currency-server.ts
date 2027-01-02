@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { getSessionUser } from "@/lib/auth-server/session";
 import { CURRENCY_COOKIE, type Currency, isCurrency, parseCurrency } from "@/lib/currency";
-import { createClient } from "@/lib/supabase/server";
+import { withUser } from "@/lib/db";
 
 /**
  * The currency to show on this request: the profile's for a signed-in collector, else the
@@ -11,15 +12,12 @@ import { createClient } from "@/lib/supabase/server";
 export const getCurrency = cache(async (): Promise<Currency> => {
   const saved = parseCurrency((await cookies()).get(CURRENCY_COOKIE)?.value);
   try {
-    const supabase = await createClient();
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) return saved;
-    const profile = await supabase
-      .from("profile")
-      .select("currency")
-      .eq("user_id", data.user.id)
-      .maybeSingle();
-    const currency: unknown = profile.data?.currency;
+    const user = await getSessionUser();
+    if (!user) return saved;
+    const [profile] = await withUser(user.id, (query) =>
+      query<{ currency: string }>("select currency from public.profile where user_id = $1", [user.id]),
+    );
+    const currency: unknown = profile?.currency;
     return isCurrency(currency) ? currency : saved;
   } catch {
     return saved;

@@ -6,11 +6,11 @@ import { Suspense } from "react";
 import { SignInPrompt } from "@/components/auth/SignInPrompt";
 import { HoldingList } from "@/components/portfolio/HoldingList";
 import { Loading } from "@/components/states/Loading";
+import { getSessionUser } from "@/lib/auth-server/session";
 import { getCurrency } from "@/lib/currency-server";
+import { withUser } from "@/lib/db";
 import { getUsdVndRate } from "@/lib/fx/rate";
-import { isAuthServiceFailure } from "@/lib/portfolio/auth";
 import { listHoldings } from "@/lib/portfolio/holdings";
-import { createClient } from "@/lib/supabase/server";
 import { SITE_TITLE } from "@/lib/site";
 
 export const metadata: Metadata = { title: `Portfolio | ${SITE_TITLE}` };
@@ -27,37 +27,27 @@ async function Content({ params }: Props) {
   await connection();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  let supabase;
-  let signedIn = false;
-  let authError = null;
-  try {
-    supabase = await createClient();
-    const { data, error } = await supabase.auth.getUser();
-    authError = error;
-    signedIn = Boolean(data.user);
-  } catch {
-    // Supabase missing or unreachable: treat as signed out.
-  }
-  if (!signedIn && isAuthServiceFailure(authError)) throw new Error("portfolio sign-in check failed");
-  if (!supabase || !signedIn) return <SignInPrompt returnTo={`/portfolio/${id}`} />;
+  const user = await getSessionUser();
+  if (!user) return <SignInPrompt returnTo={`/portfolio/${id}`} />;
 
-  const portfolio = await supabase.from("portfolio").select("name").eq("id", id).maybeSingle();
   // A failed read throws to error.tsx; it must not look like an empty or missing portfolio.
-  if (portfolio.error) throw new Error(`portfolio read failed (${portfolio.error.code})`);
-  if (!portfolio.data) notFound();
+  const found = await withUser(user.id, async (query) => {
+    const [portfolio] = await query<{ name: string }>("select name from public.portfolio where id = $1", [id]);
+    return portfolio ? { name: portfolio.name, holdings: await listHoldings(query, id) } : null;
+  });
+  if (!found) notFound();
 
-  const holdings = await listHoldings(supabase, id);
   const currency = await getCurrency();
   let vndRate: number | null = null;
   if (currency === "VND") {
     try {
-      vndRate = await getUsdVndRate(supabase, new Date().toISOString().slice(0, 10));
+      vndRate = await getUsdVndRate(new Date().toISOString().slice(0, 10));
     } catch (error) {
       Sentry.captureException(error);
     }
   }
   return (
-    <HoldingList portfolioId={id} name={String(portfolio.data.name)} holdings={holdings} currency={currency} vndRate={vndRate} />
+    <HoldingList portfolioId={id} name={found.name} holdings={found.holdings} currency={currency} vndRate={vndRate} />
   );
 }
 

@@ -5,12 +5,12 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { CardDetail } from "@/components/browse/CardDetail";
 import { AddHolding } from "@/components/portfolio/AddHolding";
+import { AddToPortfolio } from "@/components/portfolio/AddToPortfolio";
 import { Loading } from "@/components/states/Loading";
 import { getCard, parseCardId } from "@/lib/browse/card";
 import { getCurrency } from "@/lib/currency-server";
 import { getUsdVndRate } from "@/lib/fx/rate";
 import { SITE_TITLE } from "@/lib/site";
-import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** Today's VND rate (D19), or null when none is stored or it cannot be read: the card still shows, without amounts. */
 async function todaysRate(now: Date): Promise<number | null> {
   try {
-    return await getUsdVndRate(await createClient(), now.toISOString().slice(0, 10));
+    return await getUsdVndRate(now.toISOString().slice(0, 10));
   } catch (error) {
     Sentry.captureException(error);
     return null;
@@ -42,13 +42,20 @@ async function Content({ params }: Props) {
   const currency = await getCurrency();
   const vndRate = currency === "VND" ? await todaysRate(now) : null;
   return (
-    <>
-      <CardDetail card={card} now={now} currency={currency} vndRate={vndRate} />
-      {/* A part of its own, so that reading the collector does not hold the card back. */}
-      <Suspense fallback={null}>
-        <AddHolding card={card} />
-      </Suspense>
-    </>
+    <CardDetail
+      card={card}
+      now={now}
+      currency={currency}
+      vndRate={vndRate}
+      add={
+        card.variants.length > 0 ? (
+          // A part of its own, so that reading the collector does not hold the card back.
+          <Suspense fallback={<AddToPortfolio />}>
+            <AddHolding card={card} />
+          </Suspense>
+        ) : null
+      }
+    />
   );
 }
 

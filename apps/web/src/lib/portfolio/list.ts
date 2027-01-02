@@ -1,46 +1,23 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Query } from "@/lib/db";
 
 export type Portfolio = { id: string; name: string; holdings: number; isDefault: boolean };
 
-export type PortfolioRow = {
-  id: string;
-  name: string;
-  created_at: string;
-  /** Missing on a database that does not have the SCRUM-30 migration yet. */
-  is_default?: boolean;
-  holding: { count: number }[];
-};
+export type PortfolioRow = { id: string; name: string; is_default: boolean; holdings: number };
 
-/** The most rows one read returns (`max_rows`). */
-const PAGE = 1000;
-
-/** The default first, the others oldest first. `rows` must be oldest first. */
+/** The default first, the others in the order given (oldest first). */
 export function toPortfolios(rows: PortfolioRow[]): Portfolio[] {
-  const marked = rows.some((row) => row.is_default !== undefined);
-  // Without the column, the default is the oldest: the one made at sign-up, whatever its name now.
   return rows
-    .map((row) => ({
-      id: row.id,
-      name: row.name,
-      holdings: row.holding[0]?.count ?? 0,
-      isDefault: marked ? row.is_default === true : row === rows[0],
-    }))
+    .map((row) => ({ id: row.id, name: row.name, holdings: row.holdings, isDefault: row.is_default }))
     .sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
 }
 
-/** Every portfolio of the signed-in collector (row-level security limits the rows). */
-export async function listPortfolios(supabase: SupabaseClient): Promise<Portfolio[]> {
-  const rows: PortfolioRow[] = [];
-  for (let from = 0; ; from += PAGE) {
-    // "*" rather than a column list, so the read works before is_default exists.
-    const { data, error } = await supabase
-      .from("portfolio")
-      .select("*, holding(count)")
-      .order("created_at")
-      .order("id")
-      .range(from, from + PAGE - 1);
-    if (error) throw new Error(`portfolio read failed (${error.code})`);
-    rows.push(...(data as PortfolioRow[]));
-    if (data.length < PAGE) return toPortfolios(rows);
-  }
+/** Every portfolio of the collector `query` runs as (row-level security limits the rows). */
+export async function listPortfolios(query: Query): Promise<Portfolio[]> {
+  const rows = await query<PortfolioRow>(
+    `select p.id, p.name, p.is_default,
+            (select count(*)::int from public.holding h where h.portfolio_id = p.id) as holdings
+       from public.portfolio p
+      order by p.created_at, p.id`,
+  );
+  return toPortfolios(rows);
 }

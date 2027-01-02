@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { SignInPage } from "../../pages/sign-in.page";
 
-// Validation fails before any call to Supabase, so this needs no database.
+// Validation fails before any call to the server's sign-in, so this needs no database.
 test("SCRUM-19 TC-009: empty or badly formed sign-in fields show an error on that field", async ({ page }) => {
   const signIn = new SignInPage(page);
 

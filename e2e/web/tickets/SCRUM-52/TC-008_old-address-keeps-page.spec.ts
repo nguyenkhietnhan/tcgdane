@@ -1,8 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { numberedCards, removeSets, seedConfigured, seedSets, uniqueTag } from "../../helpers/browse-seed";
+import { numberedCards, removeSets, seedSets, uniqueTag } from "../../helpers/browse-seed";
 import { SetsPage } from "../../pages/sets.page";
-
-test.skip(!seedConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
 
 test("SCRUM-52 TC-008: the old address keeps the page number", async ({ page }) => {
   const tag = uniqueTag();

@@ -1,5 +1,5 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured, createVerifiedAccount, deleteAccount } from "../../helpers/account";
+import { createVerifiedAccount, deleteAccount } from "../../helpers/account";
 import { daysAgo, localDay } from "../../helpers/dates";
 import { mainPortfolioId, seedHolding } from "../../helpers/holding-seed";
 import { addPortfolios } from "../../helpers/portfolio-seed";
@@ -8,8 +8,6 @@ import { SignInPage } from "../../pages/sign-in.page";
 const priced = (usd: number) => ({ checks: [{ date: daysAgo(1) }], price: { date: daysAgo(10), usd } });
 
 test.describe("Holdings in a portfolio", () => {
-  test.skip(!accountConfigured, "Needs the local Supabase");
-
   test("SCRUM-31 TC-002: a holding without a cost is added as entered", async ({ page, cards, form, holdings }) => {
     const card = await cards([{ finish: "Normal" }]);
     await test.step("1. Open the card page", async () => {

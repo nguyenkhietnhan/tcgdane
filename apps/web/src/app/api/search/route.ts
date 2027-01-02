@@ -1,10 +1,11 @@
 import * as Sentry from "@sentry/nextjs";
 import { type NextRequest, NextResponse } from "next/server";
 import { getCurrency } from "@/lib/currency-server";
+import { readAsVisitor } from "@/lib/db";
 import { getUsdVndRate } from "@/lib/fx/rate";
 import { cleanQuery, isSearchable, type RowPrice, type SearchResult } from "@/lib/search/query";
 import { loadRowPrices } from "@/lib/search/row-prices";
-import { createClient } from "@/lib/supabase/server";
+import { imageSrc } from "@/lib/storage/keys";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -37,16 +38,16 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const supabase = await createClient();
-    const { data, error } = await supabase.rpc("search_cards", { q, max_results: 20 });
-    if (error) throw error;
+    const rows = await readAsVisitor((query) =>
+      query<Row>("select * from public.search_cards(q => $1, max_results => $2)", [q, 20]),
+    );
 
-    const results: SearchResult[] = ((data ?? []) as Row[]).map((row) => ({
+    const results: SearchResult[] = rows.map((row) => ({
       id: row.id,
       name: row.name,
       number: row.number,
       rarity: row.rarity,
-      imageUrl: row.image_url,
+      imageUrl: imageSrc(row.image_url),
       setName: row.set_name,
       setCode: row.set_code,
     }));
@@ -54,7 +55,7 @@ export async function GET(request: NextRequest) {
 
     // A price or rate that cannot be read leaves dashes in the rows; the search still answers.
     const [prices, currency] = await Promise.all([
-      loadRowPrices(supabase, results.map((card) => card.id)).catch((error: unknown) => {
+      loadRowPrices(results.map((card) => card.id)).catch((error: unknown) => {
         report(error, "search prices failed");
         return new Map<number, RowPrice>();
       }),
@@ -63,7 +64,7 @@ export async function GET(request: NextRequest) {
     let vndRate: number | null = null;
     if (currency === "VND") {
       try {
-        vndRate = await getUsdVndRate(supabase, new Date().toISOString().slice(0, 10));
+        vndRate = await getUsdVndRate(new Date().toISOString().slice(0, 10));
       } catch (error) {
         report(error, "search rate failed");
       }

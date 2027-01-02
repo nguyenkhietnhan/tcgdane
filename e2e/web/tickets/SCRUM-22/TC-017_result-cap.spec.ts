@@ -1,9 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { removeSeed, seedCards, seedConfigured, type SeededSet } from "../../helpers/catalog-seed";
+import { removeSeed, seedCards, type SeededSet } from "../../helpers/catalog-seed";
 import { SearchPage } from "../../pages/search.page";
 
 test("SCRUM-22 TC-017: at most 20 results are shown", async ({ page }) => {
-  test.skip(!seedConfigured, "needs the local Supabase service role key (E2E_SUPABASE_SERVICE_ROLE_KEY)");
   const tag = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.replace(/[^a-z]/g, "q");
   const search = new SearchPage(page);
   let seeded: SeededSet | undefined;

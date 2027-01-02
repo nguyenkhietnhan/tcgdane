@@ -3,7 +3,7 @@
 import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
-import { type FormEvent, useState, useSyncExternalStore, useTransition } from "react";
+import { type FormEvent, Fragment, useState, useSyncExternalStore, useTransition } from "react";
 import { editHolding, type HoldingResult, removeHolding } from "@/app/portfolio/[id]/actions";
 import { CURRENCIES, type Currency } from "@/lib/currency";
 import { formatUsd, formatVnd } from "@/lib/money";
@@ -13,6 +13,7 @@ import type { Holding } from "@/lib/portfolio/holdings";
 import { PORTFOLIO_MESSAGES } from "@/lib/portfolio/name";
 import { Field } from "./AddHoldingForm";
 import styles from "./portfolio.module.css";
+import { BODY, Cell, CELL, Headings, ROW, TABLE } from "./table";
 
 const noSubscription = () => () => {};
 
@@ -197,84 +198,107 @@ export function HoldingItems({ portfolioId, holdings, currency, figures }: Props
           {notice}
         </p>
       )}
-      <ul className={styles.list}>
-        {holdings.map((h) => (
-          <li key={h.id} className={styles.item} data-testid="holding">
-            <Link href={`/cards/${h.cardId}`} className={styles.name}>
-              {h.cardName}
-            </Link>
-            <div className={styles.holdings}>
-              <span>{[h.setName, h.cardNumber].filter(Boolean).join(" · ")}</span>
-              <span>{h.variant}</span>
-              {h.condition && <span>Condition: {h.condition}</span>}
-              <span>Quantity: {h.quantity}</span>
-              <span>Bought: {h.purchaseDate}</span>
-              <span>
-                Cost per unit:{" "}
-                {h.cost === null ? "—" : money(h.cost, currency)}
-              </span>
-              {h.override && <span>Manual price: {money(h.override, currency)}</span>}
-              {figures?.[h.id] && <span>Value: {figures[h.id].value}</span>}
-              {figures?.[h.id]?.gain && <span>Gain/loss: {figures[h.id].gain}</span>}
-            </div>
-            {open?.id !== h.id && (
-              <div className={styles.row}>
-                <button
-                  type="button"
-                  className={styles.button}
-                  onClick={() => show({ id: h.id, kind: "edit", shown: shownOf(h) })}
-                  disabled={busy}
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  className={styles.button}
-                  onClick={() => show({ id: h.id, kind: "remove", shown: shownOf(h) })}
-                  disabled={busy}
-                >
-                  Remove
-                </button>
-              </div>
-            )}
-            {open?.id === h.id && open.kind === "edit" && (
-              <EditForm
-                shown={open.shown}
-                currency={currency}
-                failed={failed}
-                busy={busy}
-                onSave={(input) =>
-                  run(() => editHolding(portfolioId, h.id, open.shown, input), HOLDING_MESSAGES.notEdited)
-                }
-                onCancel={() => show()}
-              />
-            )}
-            {open?.id === h.id && open.kind === "remove" && (
-              <div role="alertdialog" aria-label={`Remove ${h.cardName}`} className={styles.confirm}>
-                <p>Remove “{h.cardName}” from this portfolio?</p>
-                <div className={styles.row}>
-                  <button
-                    type="button"
-                    className={styles.button}
-                    onClick={() => run(() => removeHolding(portfolioId, h.id, open.shown), HOLDING_MESSAGES.notRemoved)}
-                    disabled={busy}
-                  >
-                    Remove holding
-                  </button>
-                  <button type="button" className={styles.button} onClick={() => show()} disabled={busy} autoFocus>
-                    Cancel
-                  </button>
-                </div>
-                {failed?.message && (
-                  <p role="alert" className={styles.error}>
-                    {failed.message}
-                  </p>
+      {holdings.length > 0 && (
+        <table className={TABLE}>
+          <Headings names={["Card", "Details", "Quantity", "Cost per unit", "Value", "Profit/loss", "Actions"]} />
+          <tbody className={BODY}>
+            {holdings.map((h) => (
+              <Fragment key={h.id}>
+                <tr className={ROW} data-testid="holding">
+                  <td className={CELL}>
+                    <Link href={`/cards/${h.cardId}`} className={styles.name}>
+                      {h.cardName}
+                    </Link>
+                    <span className="block text-xs text-ink-muted">
+                      {[h.setName, h.cardNumber].filter(Boolean).join(" \u00b7 ")}
+                    </span>
+                  </td>
+                  <td className={`${CELL} text-xs`}>
+                    <span className="block">{h.variant}</span>
+                    {h.condition && <span className="block">Condition: {h.condition}</span>}
+                    <span className="block">Bought: {h.purchaseDate}</span>
+                    {h.override && <span className="block">Manual price: {money(h.override, currency)}</span>}
+                  </td>
+                  <Cell label="Quantity">{h.quantity}</Cell>
+                  <Cell label="Cost per unit">{h.cost === null ? "\u2014" : money(h.cost, currency)}</Cell>
+                  <Cell label="Value">{figures?.[h.id]?.value}</Cell>
+                  <Cell label="Gain/loss">{figures?.[h.id]?.gain}</Cell>
+                  <td className={CELL}>
+                    {open?.id !== h.id && (
+                      <div className={styles.row}>
+                        <button
+                          type="button"
+                          className={styles.button}
+                          onClick={() => show({ id: h.id, kind: "edit", shown: shownOf(h) })}
+                          disabled={busy}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.button}
+                          onClick={() => show({ id: h.id, kind: "remove", shown: shownOf(h) })}
+                          disabled={busy}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+                {open?.id === h.id && (
+                  <tr className="max-sm:block">
+                    <td colSpan={7} className={CELL}>
+                      {open.kind === "edit" ? (
+                        <EditForm
+                          shown={open.shown}
+                          currency={currency}
+                          failed={failed}
+                          busy={busy}
+                          onSave={(input) =>
+                            run(() => editHolding(portfolioId, h.id, open.shown, input), HOLDING_MESSAGES.notEdited)
+                          }
+                          onCancel={() => show()}
+                        />
+                      ) : (
+                        <div role="alertdialog" aria-label={`Remove ${h.cardName}`} className={styles.confirm}>
+                          <p>Remove “{h.cardName}” from this portfolio?</p>
+                          <div className={styles.row}>
+                            <button
+                              type="button"
+                              className={styles.button}
+                              onClick={() =>
+                                run(() => removeHolding(portfolioId, h.id, open.shown), HOLDING_MESSAGES.notRemoved)
+                              }
+                              disabled={busy}
+                            >
+                              Remove holding
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.button}
+                              onClick={() => show()}
+                              disabled={busy}
+                              autoFocus
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                          {failed?.message && (
+                            <p role="alert" className={styles.error}>
+                              {failed.message}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
                 )}
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      )}
     </>
   );
 }

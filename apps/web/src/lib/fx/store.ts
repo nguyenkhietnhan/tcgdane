@@ -1,6 +1,6 @@
 // The rate job's database reads and writes.
 
-import { createClient } from "@supabase/supabase-js";
+import type { Query } from "../jobs-db.ts";
 
 export type FxRate = { date: string; usdVnd: number; source: string };
 
@@ -12,45 +12,24 @@ export type FxStore = {
   insertRates(rates: FxRate[]): Promise<void>;
 };
 
-const PAGE_SIZE = 1000;
-
-/** `url` and `serviceRoleKey` are server-only; the key skips all access rules. */
-export function createSupabaseFxStore(
-  url: string,
-  serviceRoleKey: string,
-  fetchFn?: typeof fetch,
-): FxStore {
-  const client = createClient(url, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    ...(fetchFn ? { global: { fetch: fetchFn } } : {}),
-  });
-
+/** `query` runs as `service_role`, which alone may write rates. */
+export function createPgFxStore(query: Query): FxStore {
   return {
     async listDates() {
-      const dates: string[] = [];
-      let last = "0001-01-01";
-      // Pages by date until an empty one, so a lower row limit on the server loses nothing.
-      for (;;) {
-        const { data, error } = await client
-          .from("fx_rate")
-          .select("rate_date")
-          .gt("rate_date", last)
-          .order("rate_date")
-          .limit(PAGE_SIZE);
-        if (error) throw new Error(error.message);
-        const rows = data as { rate_date: string }[];
-        if (rows.length === 0) return dates;
-        for (const row of rows) dates.push(row.rate_date);
-        last = rows[rows.length - 1].rate_date;
-      }
+      const rows = await query<{ rate_date: string }>(
+        "select rate_date::text as rate_date from public.fx_rate order by rate_date",
+      );
+      return rows.map((row) => row.rate_date);
     },
 
     async insertRates(rates) {
-      const { error } = await client.from("fx_rate").upsert(
-        rates.map(({ date, usdVnd, source }) => ({ rate_date: date, usd_vnd: usdVnd, source })),
-        { onConflict: "rate_date", ignoreDuplicates: true },
+      await query(
+        `insert into public.fx_rate (rate_date, usd_vnd, source)
+         select rate_date, usd_vnd, source
+           from jsonb_to_recordset($1::jsonb) as r(rate_date date, usd_vnd numeric, source text)
+         on conflict (rate_date) do nothing`,
+        [JSON.stringify(rates.map(({ date, usdVnd, source }) => ({ rate_date: date, usd_vnd: usdVnd, source })))],
       );
-      if (error) throw new Error(error.message);
     },
   };
 }

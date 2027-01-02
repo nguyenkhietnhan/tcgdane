@@ -3,9 +3,9 @@
   flex-direction: column;
   gap: 1rem;
   width: 100%;
-  max-width: 40rem;
+  max-width: 60rem;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: 1rem 0;
 }
 
 /* The portfolio list below brings its own top space. */
@@ -88,13 +88,6 @@
 
 .error {
   color: #b00020;
-}
-
-.add {
-  width: 100%;
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 0 1rem 2rem;
 }
 
 .addForm {

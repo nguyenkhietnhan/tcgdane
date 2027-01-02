@@ -1,12 +1,9 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { holdCard } from "../../helpers/holding-seed";
 import { priced } from "../../helpers/holding-values";
 
 const usd = "Enter an amount from 0 to 1,000,000 with at most 2 decimals, without commas.";
 const vnd = "Enter a whole number of dong from 0 to 25,000,000,000, without commas.";
-
-test.skip(!accountConfigured, "Needs the local Supabase");
 
 test("SCRUM-36 TC-007: invalid prices are refused", async ({ cards, form: _signedIn, holdings, main }) => {
   const card = await cards([priced(12.34)]);

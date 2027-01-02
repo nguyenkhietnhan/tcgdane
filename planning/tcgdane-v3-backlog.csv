@@ -1,0 +1,9 @@
+Sprint,Epic,ID,Story,Points,MoSCoW,Status,Dependencies
+Sprint 1,EP-H Host gate,H-01,"H-01 Trial host: answer Q1-Q6, run empty Next.js and Postgres, decide option A or B",3,Must,To Do,
+Sprint 1,EP-D Database and data access,D-01,"D-01 Schema on host Postgres: 17 migrations, roles, own users table, session-user function, RLS and pgTAP green",8,Must,To Do,H-01
+Sprint 1,EP-D Database and data access,D-02,"D-02 Data access layer: replace Supabase client with a Postgres client across the app",13,Must,To Do,D-01
+Sprint 2,EP-A Sign-in,A-01,"A-01 Sign-in: Google and email with verification, password reset, session handling, email sender",8,Must,Backlog,D-01
+Sprint 2,EP-J Data jobs and images,J-01,"J-01 Catalog, price and FX jobs write to host Postgres and run daily",5,Must,Backlog,D-01
+Sprint 2,EP-J Data jobs and images,J-02,"J-02 Card and set images copied to R2, pages use our own storage",3,Should,Backlog,J-01
+Sprint 2,EP-T Tests and CI,T-01,"T-01 Rewrite Supabase mocks, CI database job on plain Postgres, tests for sign-in, ownership and money",8,Must,Backlog,D-02;A-01
+Sprint 2,EP-C Cutover,C-01,"C-01 Cutover: Cloudflare, Sentry, analytics, backup restore tested, domain switch",5,Must,Backlog,T-01;J-01

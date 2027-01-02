@@ -25,5 +25,5 @@ export function pageOffset(page: number): number {
 
 /** The address of a page. Page 1 has no parameter. */
 export function pageHref(base: string, page: number): string {
-  return page <= 1 ? base : `${base}?page=${page}`;
+  return page <= 1 ? base : `${base}${base.includes("?") ? "&" : "?"}page=${page}`;
 }

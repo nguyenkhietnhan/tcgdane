@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { accountConfigured, createVerifiedAccount, deleteAccount, type TestAccount } from "../../helpers/account";
+import { createVerifiedAccount, deleteAccount, type TestAccount } from "../../helpers/account";
 import { openMenu } from "../../helpers/menu";
 import { SignInPage } from "../../pages/sign-in.page";
 
@@ -9,8 +9,7 @@ test.describe("home page account menu", () => {
     // Precondition: a fresh browser context has no session.
     await test.step("1. Open /", async () => {
       await page.goto("/");
-      await expect(page.getByRole("heading", { name: "TCG Dane", level: 1 })).toBeVisible();
-      await expect(page.getByText("Pokémon TCG portfolio tracker. Coming soon.")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Welcome to TCG Dane", level: 1 })).toBeVisible();
     });
 
     await test.step("2. Look at the account menu in the top bar", async () => {
@@ -23,9 +22,6 @@ test.describe("home page account menu", () => {
   });
 
   test.describe("signed in", () => {
-    // Needs a verified account, made through the Supabase admin API; skipped without it.
-    test.skip(!accountConfigured, "needs E2E_SUPABASE_URL and E2E_SUPABASE_SERVICE_ROLE_KEY");
-
     let account: TestAccount;
     test.beforeEach(async () => {
       account = await createVerifiedAccount("tc003");
@@ -43,7 +39,7 @@ test.describe("home page account menu", () => {
 
       await test.step("1. Open /", async () => {
         await page.goto("/");
-        await expect(page.getByRole("heading", { name: "TCG Dane", level: 1 })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Welcome to TCG Dane", level: 1 })).toBeVisible();
       });
 
       await test.step("2. Look at the account menu", async () => {

@@ -1,12 +1,11 @@
 /**
- * Seeds sets and cards for the set-browsing tests (SCRUM-23) through the local Supabase REST API
- * with the service role key, and removes them again. If a request fails part way, `seedSets` removes what
- * it had already created (never a game that existed before) and rethrows the original error. Needs E2E_SUPABASE_URL and
- * E2E_SUPABASE_SERVICE_ROLE_KEY (see catalog-seed.ts). Everything is named from a unique tag.
+ * Seeds sets and cards for the set-browsing tests (SCRUM-23) into the test database, and removes them again. If a request fails part way, `seedSets` removes what
+ * it had already created (never a game that existed before) and rethrows the original error.
+ * Everything is named from a unique tag.
  */
-import { seedConfigured } from "./catalog-seed";
+import { call } from "./db";
 
-export { seedConfigured };
+export { call };
 
 export type SeedVariant = {
   finish: string;
@@ -25,6 +24,8 @@ export type BrowseCard = {
   number: string | null;
   rarity?: string | null;
   imageUrl?: string | null;
+  /** Our stored copy, shown from /media/<key> (SCRUM-130). */
+  imageKey?: string | null;
   /** Defaults to "card". */
   type?: "card" | "sealed";
   /** Variants to add to the card (SCRUM-24); none by default. Language defaults to "en". */
@@ -58,22 +59,6 @@ export type BrowseSeed = {
 /** A short unique tag for one test run. */
 export function uniqueTag(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-}
-
-export async function call(method: string, path: string, body?: unknown): Promise<unknown[]> {
-  const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY as string;
-  const response = await fetch(`${process.env.E2E_SUPABASE_URL}/rest/v1/${path}`, {
-    method,
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      Prefer: "return=representation",
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!response.ok) throw new Error(`${method} ${path} failed: ${response.status} ${await response.text()}`);
-  return method === "DELETE" ? [] : ((await response.json()) as unknown[]);
 }
 
 export type SeedOptions = {
@@ -140,6 +125,7 @@ async function createSeed(tag: string, sets: BrowseSet[], options: SeedOptions, 
       number: card.number,
       rarity: card.rarity ?? null,
       image_url: card.imageUrl ?? null,
+      image_key: card.imageKey ?? null,
     })),
   );
   const ids: Record<string, number> = {};

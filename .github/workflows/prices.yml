@@ -1,5 +1,5 @@
 # Daily price job (SCRUM-25). Only the schedule and a manual start run it: it writes to the
-# hosted database. GitHub runs schedules from the default branch only, and disables them after
+# app's database (secret JOB_DATABASE_URL, set at deploy; SCRUM-128). GitHub runs schedules from the default branch only, and disables them after
 # 60 days without repository activity.
 name: Prices
 
@@ -30,13 +30,11 @@ jobs:
       - run: npm ci
       - name: Save today's prices
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          JOB_DATABASE_URL: ${{ secrets.JOB_DATABASE_URL }}
         run: npm run ingest:prices
       # USD to VND (SCRUM-27). A failed price step does not stop this one.
       - name: Save the exchange rates
         if: ${{ !cancelled() }}
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          JOB_DATABASE_URL: ${{ secrets.JOB_DATABASE_URL }}
         run: npm run ingest:fx

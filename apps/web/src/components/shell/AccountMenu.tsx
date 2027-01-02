@@ -34,6 +34,9 @@ export function AccountMenu({ email }: { email?: string }) {
         {email ? (
           <>
             <span className={styles.hint}>Signed in as {email}</span>
+            <Link href="/account" className={styles.button} onClick={() => setOpen(false)}>
+              Delete account
+            </Link>
             <form action={signOut}>
               <button type="submit" className={styles.button}>
                 Sign out

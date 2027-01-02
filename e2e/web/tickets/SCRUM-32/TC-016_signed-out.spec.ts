@@ -1,9 +1,6 @@
 import { expect, test } from "../../fixtures/holding";
-import { accountConfigured } from "../../helpers/account";
 import { call } from "../../helpers/browse-seed";
 import { holdCard } from "../../helpers/holding-seed";
-
-test.skip(!accountConfigured, "Needs the local Supabase");
 
 test("SCRUM-32 TC-016: a signed-out collector is sent to sign in", async ({ page, cards, form: _signedIn, holdings, main }) => {
   const card = await cards([{ finish: "Normal" }]);
